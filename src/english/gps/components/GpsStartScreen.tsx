@@ -1,0 +1,198 @@
+import { useState } from "react";
+import { A11yBar } from "../../../shared/A11yBar";
+import { InstallShareRow } from "../../../shared/InstallShareRow";
+import { copyShareUrl } from "../../../shared/shareLink";
+import { TONAL_BTN_SHADOW, YEAR_THEME } from "../../../shared/yearMeta";
+import {
+  GPS_PRACTICE_GROUPS,
+  type GpsPaperKind,
+  type GpsPracticeGroup,
+} from "../types";
+
+export type GpsMode = "practice" | "test";
+
+interface GpsStartScreenProps {
+  mode: GpsMode;
+  practiceGroup: GpsPracticeGroup;
+  selectedPaper: GpsPaperKind;
+  weakCount: number;
+  isInstalled: boolean;
+  embedded?: boolean;
+  onExit?: () => void;
+  canPromptInstall: boolean;
+  showIosInstallHint: boolean;
+  onModeChange: (mode: GpsMode) => void;
+  onPracticeGroupChange: (group: GpsPracticeGroup) => void;
+  onPaperChange: (paper: GpsPaperKind) => void;
+  onOpenTracker: () => void;
+  onStart: () => void;
+  onInstall: () => void;
+}
+
+const PAPERS: Array<{ id: GpsPaperKind; title: string; meta: string }> = [
+  { id: "paper1_2026", title: "2026 Paper 1", meta: "Grammar & Punctuation • 50 Qs • 45 min" },
+  { id: "mini_mock", title: "Quick Mini-Mock", meta: "Mixed G1–G7 • 20 Qs • 15 min" },
+  { id: "paper2_2026", title: "2026 Spelling", meta: "Paper 2 • 20 words • Audio" },
+  { id: "paper2_2025", title: "2025 Spelling", meta: "Paper 2 • 20 words • Audio" },
+  { id: "paper2_2024", title: "2024 Spelling", meta: "Paper 2 • 20 words • Audio" },
+];
+
+export function GpsStartScreen({
+  mode,
+  practiceGroup,
+  selectedPaper,
+  weakCount,
+  isInstalled,
+  embedded = false,
+  onExit,
+  canPromptInstall,
+  showIosInstallHint,
+  onModeChange,
+  onPracticeGroupChange,
+  onPaperChange,
+  onOpenTracker,
+  onStart,
+  onInstall,
+}: GpsStartScreenProps) {
+  const [copied, setCopied] = useState(false);
+  const isTest = mode === "test";
+  const y6 = YEAR_THEME[6];
+
+  const handleShare = async () => {
+    const ok = await copyShareUrl(
+      isTest ? { mode: "test", paper: selectedPaper } : { mode: "practice", topic: practiceGroup }
+    );
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  return (
+    <section
+      className="card card--rainbow card--start start-screen blast-start-card gps-start-card"
+      aria-label="Year 6 SATs SPaG"
+    >
+      <div className="hub-nav-row hub-nav-row--split">
+        {embedded && onExit ? (
+          <button type="button" className="back-link back-link--btn" onClick={onExit}>
+            ← Year 6
+          </button>
+        ) : !isInstalled ? (
+          <a className="back-link" href="/english/">← All Years</a>
+        ) : (
+          <span />
+        )}
+        <A11yBar allowReadAloud />
+      </div>
+
+      <div className="blast-start-body blast-start-body--wide">
+        <div className="blast-hero">
+          <h1 className="title">Year 6 SATs SPaG</h1>
+          <p className="subtitle">
+            {isTest
+              ? "2024–2026 KS2 GPS Paper 1 & Paper 2 audio tests."
+              : "Quick-fire grammar, punctuation & vocabulary drills."}
+          </p>
+        </div>
+
+        <div className={`blast-controls-col${isTest ? " blast-controls-col--wide" : ""}`}>
+          <div className="mode-toggle" role="tablist" aria-label="Choose mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isTest}
+              className={`mode-btn${!isTest ? " mode-btn--active" : ""}`}
+              style={!isTest ? { background: y6.accent, color: "#FFFFFF" } : undefined}
+              onClick={() => onModeChange("practice")}
+            >
+              Quick-Fire
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isTest}
+              className={`mode-btn${isTest ? " mode-btn--active" : ""}`}
+              style={isTest ? { background: y6.accent, color: "#FFFFFF" } : undefined}
+              onClick={() => onModeChange("test")}
+            >
+              Official Test
+            </button>
+          </div>
+
+          {!isTest ? (
+            <div className={`topic-grid topic-grid--${GPS_PRACTICE_GROUPS.length}`} aria-label="Choose topic">
+              {GPS_PRACTICE_GROUPS.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  className={`chip${practiceGroup === g.id ? " chip--active" : ""}`}
+                  style={
+                    practiceGroup === g.id
+                      ? { backgroundColor: y6.accent, borderColor: y6.accent, color: "#FFFFFF" }
+                      : undefined
+                  }
+                  onClick={() => onPracticeGroupChange(g.id)}
+                >
+                  {g.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="gps-paper-grid" role="radiogroup" aria-label="Choose SATs GPS paper">
+              {PAPERS.map((p) => {
+                const active = selectedPaper === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`y6-paper-btn${active ? " y6-paper-btn--active" : ""}`}
+                    onClick={() => onPaperChange(p.id)}
+                  >
+                    <span className="y6-paper-title">{p.title}</span>
+                    <span className="y6-paper-meta">{p.meta}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ background: y6.accent, boxShadow: TONAL_BTN_SHADOW }}
+            onClick={onStart}
+          >
+            {isTest ? "Start Test" : "Start Quick-Fire (10 Qs)"}
+          </button>
+
+          <div className="sub-actions-row">
+            <button type="button" className="sub-chip" onClick={onOpenTracker}>
+              Topic Tracker{weakCount > 0 ? ` (${weakCount} weak)` : ""}
+            </button>
+            <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=year-6-gps">
+              📺 TV
+            </a>
+          </div>
+
+          {!embedded && (
+            <InstallShareRow
+              isInstalled={isInstalled}
+              canPromptInstall={canPromptInstall}
+              showIosInstallHint={showIosInstallHint}
+              onInstall={onInstall}
+              onShare={() => void handleShare()}
+              copied={copied}
+            />
+          )}
+        </div>
+      </div>
+
+      <p className="hub-footer-note">
+        2024–2026 papers: © Crown copyright (STA / GOV.UK) • Open Government Licence v3.0
+      </p>
+    </section>
+  );
+}

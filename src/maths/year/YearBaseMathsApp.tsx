@@ -1,0 +1,439 @@
+import { useEffect, useState } from "react";
+import { A11yBar } from "../../shared/A11yBar";
+import { CertificateModal } from "../../shared/CertificateModal";
+import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
+import {
+  loadA11yPrefs,
+  speakQuestionText,
+  stopQuestionSpeech,
+  type A11yPrefs,
+} from "../../shared/a11y";
+import { TONAL_BTN_SHADOW, YEAR_THEME } from "../../shared/yearMeta";
+import { ClockSvg } from "../quick/ClockSvg";
+import { EquationPrompt } from "../components/EquationPrompt";
+import type { QuickMathsQuestion } from "../quick/generator";
+import { Y6QuestionCard } from "../year6/components/Y6QuestionCard";
+import { diagnoseY6Mistake } from "../year6/diagnostics";
+import { checkY6Answer } from "../year6/marking";
+import type { Y6Question } from "../year6/types";
+import {
+  YEAR_MATHS_SUMMARY,
+  YEAR_MATHS_TOPICS,
+  generateYear5Maths,
+  generateYearQuickMaths,
+  type YearMathsLevel,
+} from "./yearMathsGenerator";
+
+interface YearBaseMathsAppProps {
+  year: YearMathsLevel;
+  onExit: () => void;
+}
+
+const PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
+  const theme = YEAR_THEME[year];
+  const topics = YEAR_MATHS_TOPICS[year];
+  const [phase, setPhase] = useState<"start" | "active" | "results">("start");
+  const [topic, setTopic] = useState("mixed");
+  const [quickQs, setQuickQs] = useState<QuickMathsQuestion[]>([]);
+  const [y5Qs, setY5Qs] = useState<Y6Question[]>([]);
+  const [index, setIndex] = useState(0);
+  const [input, setInput] = useState("");
+  const [y5Choices, setY5Choices] = useState<string[]>([]);
+  const [checked, setChecked] = useState<{ ok: boolean; hint?: string } | null>(null);
+  const [results, setResults] = useState<
+    Array<{ prompt: string; user: string; expected: string; ok: boolean }>
+  >([]);
+  const [showCert, setShowCert] = useState(false);
+  const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
+
+  const total = year === 5 ? y5Qs.length : quickQs.length;
+  const isLast = index + 1 >= total;
+  const qQuick = year !== 5 ? quickQs[index] : undefined;
+  const qY5 = year === 5 ? y5Qs[index] : undefined;
+
+  useEffect(() => {
+    stopQuestionSpeech();
+  }, [index, phase]);
+
+  useEffect(() => {
+    if (phase !== "active" || !qQuick || qQuick.inputType !== "number") return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key >= "0" && e.key <= "9" && checked === null) {
+        e.preventDefault();
+        setInput((v) => (v.length < 4 ? v + e.key : v));
+      } else if (e.key === "Backspace" && checked === null) {
+        e.preventDefault();
+        setInput((v) => v.slice(0, -1));
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (checked !== null) {
+          setInput("");
+          setY5Choices([]);
+          setChecked(null);
+          if (isLast) setPhase("results");
+          else setIndex((i) => i + 1);
+        } else if (input.trim()) {
+          const ok = input.trim() === qQuick.answer;
+          setChecked({ ok, hint: qQuick.explanation });
+          setResults((prev) => [
+            ...prev,
+            { prompt: qQuick.prompt, user: input.trim(), expected: qQuick.answer, ok },
+          ]);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [phase, qQuick, checked, input, isLast]);
+
+  const start = () => {
+    if (year === 5) {
+      setY5Qs(generateYear5Maths(topic, 10));
+      setQuickQs([]);
+    } else {
+      setQuickQs(generateYearQuickMaths(year, topic, 10));
+      setY5Qs([]);
+    }
+    setIndex(0);
+    setInput("");
+    setY5Choices([]);
+    setChecked(null);
+    setResults([]);
+    setPhase("active");
+  };
+
+  const submitQuick = (ans: string) => {
+    if (!qQuick || checked !== null) return;
+    const ok = ans.trim() === qQuick.answer;
+    setInput(ans);
+    setChecked({ ok, hint: qQuick.explanation });
+    setResults((prev) => [
+      ...prev,
+      { prompt: qQuick.prompt, user: ans.trim(), expected: qQuick.answer, ok },
+    ]);
+  };
+
+  const submitY5 = () => {
+    if (!qY5 || checked !== null) return;
+    const res = checkY6Answer(qY5, input, y5Choices);
+    const hint = !res.correct ? (diagnoseY6Mistake(qY5, input, y5Choices) ?? undefined) : undefined;
+    setChecked({ ok: res.correct, hint });
+    setResults((prev) => [
+      ...prev,
+      {
+        prompt: qY5.prompt,
+        user: input.trim() || "(blank)",
+        expected: qY5.acceptedAnswers[0] ?? "",
+        ok: res.correct,
+      },
+    ]);
+  };
+
+  const next = () => {
+    setInput("");
+    setY5Choices([]);
+    setChecked(null);
+    if (isLast) setPhase("results");
+    else setIndex((i) => i + 1);
+  };
+
+  return (
+    <main className="app-shell">
+      {phase === "start" && (
+        <section
+          className="card card--rainbow card--start start-screen blast-start-card"
+          aria-label={`Year ${year} Numbers`}
+        >
+          <div className="hub-nav-row hub-nav-row--split">
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Year {year}
+            </button>
+            <A11yBar allowReadAloud onPrefsChange={setA11y} />
+          </div>
+
+          <div className="blast-start-body">
+            <div className="blast-hero">
+              <h1 className="title">Year {year} Numbers</h1>
+              <p className="subtitle">{YEAR_MATHS_SUMMARY[year]}</p>
+            </div>
+
+            <div className="blast-controls-col">
+              <div className={`topic-grid topic-grid--${topics.length}`} aria-label="Choose topic">
+                {topics.map((t) => {
+                  const active = topic === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className={`chip${active ? " chip--active" : ""}`}
+                      style={
+                        active
+                          ? { backgroundColor: theme.accent, borderColor: theme.accent }
+                          : undefined
+                      }
+                      onClick={() => setTopic(t.id)}
+                    >
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                className="btn-primary blast-start-btn"
+                style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
+                onClick={start}
+              >
+                Start Practice (10 Qs)
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {phase === "active" && qY5 && (
+        <Y6QuestionCard
+          question={qY5}
+          index={index}
+          total={total}
+          isTest={false}
+          value={input}
+          selectedChoices={y5Choices}
+          answeredSet={new Set(results.map((_, i) => i))}
+          flaggedSet={new Set()}
+          checkedResult={
+            checked
+              ? { correct: checked.ok, marksAwarded: checked.ok ? 1 : 0, mistakeHint: checked.hint }
+              : null
+          }
+          onChangeValue={setInput}
+          onToggleChoice={(choice, multi) => {
+            setY5Choices((prev) =>
+              multi
+                ? prev.includes(choice)
+                  ? prev.filter((c) => c !== choice)
+                  : [...prev, choice]
+                : [choice]
+            );
+          }}
+          onToggleFlag={() => {}}
+          onJump={() => {}}
+          onCheckPractice={submitY5}
+          onNext={next}
+          onPrev={() => {}}
+          onFinishTest={next}
+          onBack={() => setPhase("start")}
+        />
+      )}
+
+      {phase === "active" && qQuick && (
+        <section
+          className={`card card--rainbow y6-q-card${
+            checked ? (checked.ok ? " card--answer-correct" : " card--answer-wrong") : ""
+          }`}
+          aria-label={`Question ${index + 1} of ${total}`}
+        >
+          <div className="top-bar">
+            <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>
+              ← Back
+            </button>
+            <span className="q-label">
+              Q{index + 1}/{total}
+            </span>
+            <div className="top-right">
+              {a11y.readAloud && (
+                <button
+                  type="button"
+                  className="sub-chip"
+                  aria-label="Read question aloud"
+                  onClick={() => speakQuestionText(qQuick.prompt, index + 1)}
+                >
+                  🔊
+                </button>
+              )}
+              <A11yBar allowReadAloud onPrefsChange={setA11y} />
+            </div>
+          </div>
+
+          <div className="y6-q-body">
+            <div className="y6-q-left">
+              <div
+                className={`y6-prompt-box${
+                  qQuick.clock ? " y6-prompt-box--compact" : " y6-prompt-box--equation"
+                }`}
+              >
+                <EquationPrompt
+                  prompt={qQuick.prompt}
+                  answer={input}
+                  correctAnswer={qQuick.answer}
+                  state={checked ? (checked.ok ? "ok" : "bad") : "idle"}
+                  showSlot={qQuick.inputType === "number"}
+                />
+              </div>
+
+              {qQuick.clock && (
+                <div className="y6-diagram-box">
+                  <ClockSvg hours={qQuick.clock.hours} minutes={qQuick.clock.minutes} />
+                </div>
+              )}
+            </div>
+
+            <div className="y6-q-right">
+              {qQuick.inputType === "choice" && qQuick.choices ? (
+                <div className="y6-choices y6-choices--grid">
+                  {qQuick.choices.map((c) => {
+                    const picked = input === c;
+                    const showOk = checked !== null && c === qQuick.answer;
+                    const showBad = checked !== null && picked && c !== qQuick.answer;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        disabled={checked !== null}
+                        className={`y6-choice-btn y6-choice-btn--center${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                        onClick={() => submitQuick(c)}
+                      >
+                        {showOk && <span className="y6-choice-check">✓</span>}
+                        {showBad && <span className="y6-choice-check">✗</span>}
+                        <span>{c}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                checked === null && (
+                  <div className="y6-keypad" role="group" aria-label="Number keypad">
+                    {PAD.map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        className="key-btn y6-key"
+                        onClick={() => setInput((v) => (v.length < 4 ? v + d : v))}
+                      >
+                        {d}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className="key-btn key-btn--back y6-key"
+                      onClick={() => setInput((v) => v.slice(0, -1))}
+                    >
+                      ⌫
+                    </button>
+                    <button
+                      type="button"
+                      className="key-btn y6-key"
+                      onClick={() => setInput((v) => (v.length < 4 ? v + "0" : v))}
+                    >
+                      0
+                    </button>
+                    <button
+                      type="button"
+                      className="key-btn key-btn--enter y6-key"
+                      disabled={!input.trim()}
+                      onClick={() => submitQuick(input)}
+                    >
+                      ✓
+                    </button>
+                  </div>
+                )
+              )}
+
+              {checked !== null && (
+                <div
+                  className={`feedback ${checked.ok ? "feedback--correct" : "feedback--wrong"}`}
+                  role="status"
+                >
+                  <div className="feedback-head">
+                    <span className={`feedback-badge${checked.ok ? "" : " feedback-badge--wrong"}`}>
+                      {checked.ok ? "Correct!" : `Answer: ${qQuick.answer}`}
+                    </span>
+                  </div>
+                  <p className="y6-explanation">{checked.hint}</p>
+                </div>
+              )}
+
+              {checked !== null && (
+                <div className="y6-q-actions">
+                  <button
+                    type="button"
+                    className="btn-primary blast-start-btn"
+                    style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
+                    onClick={next}
+                  >
+                    {isLast ? "See Results →" : "Next Question →"}
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {phase === "results" && (() => {
+        const okCount = results.filter((r) => r.ok).length;
+        const pct = total > 0 ? Math.round((okCount / total) * 100) : 0;
+        const msg = getWellDoneMessage(okCount, total);
+        return (
+          <section
+            className="card card--rainbow card--results"
+            aria-label={`Year ${year} Numbers Results`}
+          >
+            <CelebrationEffect score={okCount} total={total} />
+            <div className="results-header">
+              <div>
+                <h2 className="results-message">{msg}</h2>
+              </div>
+              <div className="score-ring" aria-label={`Score ${okCount} out of ${total}`}>
+                <span className="score-main">{okCount}</span>
+                <span className="score-total">/ {total}</span>
+              </div>
+              <span className="pill pill--mint">{pct}%</span>
+            </div>
+
+            <div className="results-list">
+              {results.map((r, i) => (
+                <div key={i} className={`result-row ${r.ok ? "result-row--correct" : "result-row--wrong"}`}>
+                  <span className="result-num">{i + 1}</span>
+                  <span className="result-eq">{r.prompt}</span>
+                  <span className={`result-answer ${r.ok ? "result-answer--ok" : "result-answer--bad"}`}>
+                    {r.ok ? `✓ ${r.user}` : `${r.user} → ${r.expected}`}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="results-actions">
+              <button
+                type="button"
+                className="btn-primary"
+                style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
+                onClick={start}
+              >
+                Play Again
+              </button>
+              <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
+                🏆 Certificate
+              </button>
+              <button type="button" className="btn-secondary" onClick={onExit}>
+                ← Year {year}
+              </button>
+            </div>
+
+            {showCert && (
+              <CertificateModal
+                title={`Year ${year} Numbers`}
+                scoreText={`${okCount} / ${total} (${pct}%)`}
+                onClose={() => setShowCert(false)}
+              />
+            )}
+          </section>
+        );
+      })()}
+    </main>
+  );
+}

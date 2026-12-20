@@ -1,0 +1,229 @@
+import { generateQuickMaths, type QuickMathsQuestion } from "../quick/generator";
+import { generateArithmeticByDomain } from "../year6/paper1Generator";
+import type { Y6Domain, Y6Question } from "../year6/types";
+
+export type YearMathsLevel = 1 | 2 | 3 | 4 | 5;
+
+export interface YearMathsTopicMeta {
+  id: string;
+  label: string;
+}
+
+export const YEAR_MATHS_TOPICS: Record<YearMathsLevel, YearMathsTopicMeta[]> = {
+  1: [
+    { id: "mixed", label: "Mixed (10)" },
+    { id: "bonds", label: "Bonds to 20" },
+    { id: "doubles", label: "Doubles" },
+    { id: "time", label: "O'clock & Half" },
+  ],
+  2: [
+    { id: "mixed", label: "Mixed (10)" },
+    { id: "bonds", label: "Bonds" },
+    { id: "tables", label: "2×, 5×, 10×" },
+    { id: "time", label: "Time" },
+  ],
+  3: [
+    { id: "mixed", label: "Mixed (10)" },
+    { id: "tables", label: "2,3,4,5,8,10×" },
+    { id: "division", label: "Division" },
+    { id: "bonds", label: "Bonds to 100" },
+    { id: "time", label: "Time" },
+  ],
+  4: [
+    { id: "mixed", label: "Mixed (10)" },
+    { id: "bonds", label: "Bonds" },
+    { id: "doubles", label: "Doubles" },
+    { id: "division", label: "Division" },
+    { id: "time", label: "Time" },
+  ],
+  5: [
+    { id: "mixed", label: "Mixed (10)" },
+    { id: "operations", label: "Operations" },
+    { id: "fractions", label: "Fractions" },
+    { id: "decimals", label: "Decimals" },
+    { id: "place_value", label: "Place Value" },
+  ],
+};
+
+export const YEAR_MATHS_SUMMARY: Record<YearMathsLevel, string> = {
+  1: "Bonds to 20, doubles & o'clock / half-past.",
+  2: "Bonds to 100, 5-min clocks & 2×/5×/10× tables.",
+  3: "2, 3, 4, 5, 8, 10× tables, division, bonds & time.",
+  4: "Bonds, doubles, division facts & clock reading.",
+  5: "Arithmetic, fractions, decimals & place value.",
+};
+
+function cryptoRng(): number {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return buf[0] / 0x100000000;
+}
+
+function randInt(rng: () => number, min: number, max: number): number {
+  return min + Math.floor(rng() * (max - min + 1));
+}
+
+function pick<T>(rng: () => number, arr: readonly T[]): T {
+  return arr[Math.floor(rng() * arr.length)];
+}
+
+function fmtTime(h: number, m: number): string {
+  const hh = ((h - 1 + 12) % 12) + 1;
+  return `${hh}:${String(m).padStart(2, "0")}`;
+}
+
+function makeY1Bond(id: string, rng: () => number): QuickMathsQuestion {
+  const target = pick(rng, [10, 20]);
+  const a = randInt(rng, 1, target - 1);
+  const ans = target - a;
+  return {
+    id,
+    topic: "bonds",
+    prompt: `${a} + ? = ${target}`,
+    inputType: "number",
+    answer: String(ans),
+    explanation: `${target} − ${a} = ${ans}, so ${a} + ${ans} = ${target}.`,
+  };
+}
+
+function makeY1Double(id: string, rng: () => number): QuickMathsQuestion {
+  if (rng() < 0.6) {
+    const n = randInt(rng, 1, 10);
+    return {
+      id,
+      topic: "doubles",
+      prompt: `Double ${n} =`,
+      inputType: "number",
+      answer: String(n * 2),
+      explanation: `${n} + ${n} = ${n * 2}.`,
+    };
+  }
+  const half = randInt(rng, 1, 10);
+  const n = half * 2;
+  return {
+    id,
+    topic: "doubles",
+    prompt: `Half of ${n} =`,
+    inputType: "number",
+    answer: String(half),
+    explanation: `${n} ÷ 2 = ${half}.`,
+  };
+}
+
+function makeY1Time(id: string, rng: () => number): QuickMathsQuestion {
+  const hours = randInt(rng, 1, 12);
+  const minutes = pick(rng, [0, 30]);
+  const ans = fmtTime(hours, minutes);
+  const pool = new Set<string>([ans]);
+  const candidates = [
+    fmtTime(hours + 1, minutes),
+    fmtTime(hours, minutes === 0 ? 30 : 0),
+    fmtTime(hours - 1, minutes),
+    fmtTime(hours + 2, minutes),
+  ];
+  for (const c of candidates) {
+    if (pool.size < 4) pool.add(c);
+  }
+  const choices = Array.from(pool).sort(() => rng() - 0.5);
+  return {
+    id,
+    topic: "time",
+    prompt: "What time does this clock show?",
+    inputType: "choice",
+    answer: ans,
+    choices,
+    clock: { hours, minutes },
+    explanation:
+      minutes === 0
+        ? `Long hand on 12, short hand on ${hours}: ${ans}.`
+        : `Long hand on 6 (half past), short hand past ${hours}: ${ans}.`,
+  };
+}
+
+function makeTableOrDiv(
+  id: string,
+  tables: readonly number[],
+  rng: () => number,
+  divOnly = false
+): QuickMathsQuestion {
+  const d = pick(rng, tables);
+  const q = randInt(rng, 1, 12);
+  const total = d * q;
+  if (divOnly) {
+    return {
+      id,
+      topic: "division",
+      prompt: `${total} ÷ ${d} =`,
+      inputType: "number",
+      answer: String(q),
+      explanation: `${d} × ${q} = ${total}, so ${total} ÷ ${d} = ${q}.`,
+    };
+  }
+  return {
+    id,
+    topic: "division",
+    prompt: `${d} × ${q} =`,
+    inputType: "number",
+    answer: String(total),
+    explanation: `${d} × ${q} = ${total}.`,
+  };
+}
+
+export function generateYearQuickMaths(
+  year: 1 | 2 | 3 | 4,
+  topic: string,
+  count = 10,
+  rng: () => number = cryptoRng
+): QuickMathsQuestion[] {
+  if (year === 4) {
+    const t =
+      topic === "bonds" || topic === "doubles" || topic === "division" || topic === "time"
+        ? topic
+        : "mixed";
+    return generateQuickMaths(t, count, rng);
+  }
+
+  const tag = Math.floor(rng() * 1e6);
+  const out: QuickMathsQuestion[] = [];
+
+  for (let i = 0; i < count; i += 1) {
+    const id = `ym-y${year}-${tag}-${i}`;
+    if (year === 1) {
+      const choice =
+        topic === "mixed" ? pick(rng, ["bonds", "doubles", "time"] as const) : topic;
+      if (choice === "bonds") out.push(makeY1Bond(id, rng));
+      else if (choice === "doubles") out.push(makeY1Double(id, rng));
+      else out.push(makeY1Time(id, rng));
+    } else if (year === 2) {
+      const choice =
+        topic === "mixed" ? pick(rng, ["bonds", "tables", "time"] as const) : topic;
+      if (choice === "bonds") out.push(generateQuickMaths("bonds", 1, rng)[0]);
+      else if (choice === "tables") out.push(makeTableOrDiv(id, [2, 5, 10], rng, false));
+      else out.push(generateQuickMaths("time", 1, rng)[0]);
+    } else {
+      // Year 3
+      const choice =
+        topic === "mixed"
+          ? pick(rng, ["tables", "division", "bonds", "time"] as const)
+          : topic;
+      if (choice === "tables") out.push(makeTableOrDiv(id, [2, 3, 4, 5, 8, 10], rng, false));
+      else if (choice === "division") out.push(makeTableOrDiv(id, [2, 3, 4, 5, 8, 10], rng, true));
+      else if (choice === "bonds") out.push(generateQuickMaths("bonds", 1, rng)[0]);
+      else out.push(generateQuickMaths("time", 1, rng)[0]);
+    }
+  }
+
+  return out;
+}
+
+export function generateYear5Maths(
+  topic: string,
+  count = 10,
+  rng: () => number = cryptoRng
+): Y6Question[] {
+  const validDomains: Y6Domain[] = ["operations", "fractions", "decimals", "place_value"];
+  const domains = validDomains.includes(topic as Y6Domain)
+    ? [topic as Y6Domain]
+    : validDomains;
+  return generateArithmeticByDomain(domains, count, rng);
+}

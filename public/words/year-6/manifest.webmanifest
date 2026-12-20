@@ -1,0 +1,16 @@
+{
+  "id": "/words/year-6/",
+  "name": "Year 6 Words",
+  "short_name": "Y6 Words",
+  "description": "UK Year 6 Words: statutory spelling, SATs SPaG, quick reading & 5-Min Blast.",
+  "start_url": "/words/year-6/",
+  "scope": "/words/year-6/",
+  "display": "standalone",
+  "background_color": "#F4F7FF",
+  "theme_color": "#E11D48",
+  "icons": [
+    { "src": "/icons/year-6/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/year-6/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/year-6/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

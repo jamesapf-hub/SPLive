@@ -1,0 +1,134 @@
+export const A11Y_STORAGE_KEY = "learn_a11y_v1";
+
+export type ReadSpeed = "slow" | "normal" | "fast";
+
+export const READ_SPEED_ORDER: ReadSpeed[] = ["slow", "normal", "fast"];
+
+export interface A11yPrefs {
+  creamTint: boolean;
+  wideText: boolean;
+  readAloud: boolean;
+  readSpeed: ReadSpeed;
+}
+
+const DEFAULT_PREFS: A11yPrefs = {
+  creamTint: false,
+  wideText: false,
+  readAloud: false,
+  readSpeed: "normal",
+};
+
+const READ_SPEED_RATE: Record<ReadSpeed, number> = {
+  slow: 0.72,
+  normal: 0.92,
+  fast: 1.15,
+};
+
+const READ_SPEED_LABEL: Record<ReadSpeed, string> = {
+  slow: "🐢 Slow",
+  normal: "Normal",
+  fast: "⚡ Fast",
+};
+
+export function nextReadSpeed(cur: ReadSpeed): ReadSpeed {
+  const idx = READ_SPEED_ORDER.indexOf(cur);
+  return READ_SPEED_ORDER[(idx + 1) % READ_SPEED_ORDER.length];
+}
+
+export function getReadSpeedRate(speed: ReadSpeed): number {
+  return READ_SPEED_RATE[speed] ?? READ_SPEED_RATE.normal;
+}
+
+export function getReadSpeedLabel(speed: ReadSpeed): string {
+  return READ_SPEED_LABEL[speed] ?? READ_SPEED_LABEL.normal;
+}
+
+export function loadA11yPrefs(): A11yPrefs {
+  if (typeof window === "undefined") return { ...DEFAULT_PREFS };
+  try {
+    const raw = window.localStorage.getItem(A11Y_STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_PREFS };
+    const parsed = JSON.parse(raw) as Partial<A11yPrefs>;
+    const readSpeed: ReadSpeed =
+      parsed.readSpeed && READ_SPEED_ORDER.includes(parsed.readSpeed)
+        ? parsed.readSpeed
+        : "normal";
+    return {
+      creamTint: Boolean(parsed.creamTint),
+      wideText: Boolean(parsed.wideText),
+      readAloud: Boolean(parsed.readAloud),
+      readSpeed,
+    };
+  } catch {
+    return { ...DEFAULT_PREFS };
+  }
+}
+
+export function saveA11yPrefs(prefs: A11yPrefs): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(A11Y_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+export function applyA11yClasses(prefs: A11yPrefs): void {
+  if (typeof document === "undefined") return;
+  document.body.classList.toggle("a11y-cream", prefs.creamTint);
+  document.body.classList.toggle("a11y-wide", prefs.wideText);
+}
+
+/** Cleans symbols for natural en-GB speech and optionally announces the question number. */
+export function formatSpokenQuestion(text: string, questionNumber?: number): string {
+  const cleaned = text
+    .replace(/□/g, "blank")
+    .replace(/(^|\s)\?(?=\s|[=+\-×÷]|$)/g, "$1what number")
+    .replace(/\+/g, " plus ")
+    .replace(/−/g, " minus ")
+    .replace(/×/g, " times ")
+    .replace(/÷/g, " divided by ")
+    .replace(/=/g, " equals ")
+    .replace(/(\d+)\/(\d+)/g, "$1 over $2")
+    .replace(/_____+/g, "blank")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (questionNumber !== undefined && questionNumber > 0) {
+    return `Question ${questionNumber}. ${cleaned}`;
+  }
+  return cleaned;
+}
+
+export function speakQuestionText(
+  text: string,
+  questionNumber?: number,
+  speed?: ReadSpeed
+): void {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const spoken = formatSpokenQuestion(text, questionNumber);
+    const activeSpeed = speed ?? loadA11yPrefs().readSpeed;
+    const utt = new SpeechSynthesisUtterance(spoken);
+    utt.lang = "en-GB";
+    utt.rate = getReadSpeedRate(activeSpeed);
+    const voices = window.speechSynthesis.getVoices();
+    const gb =
+      voices.find((v) => /en[-_]GB/i.test(v.lang) && /libby|sonia|maisie|serena|female/i.test(v.name)) ||
+      voices.find((v) => /en[-_]GB/i.test(v.lang));
+    if (gb) utt.voice = gb;
+    window.speechSynthesis.speak(utt);
+  } catch {
+    // Ignore speech synthesis errors.
+  }
+}
+
+export function stopQuestionSpeech(): void {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+  } catch {
+    // Ignore.
+  }
+}

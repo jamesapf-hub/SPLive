@@ -1,0 +1,65 @@
+import { isValidRoomCode, normalizeRoomCode } from "../src/tv/protocol";
+import { TvRelayDO, type TvEnv } from "./TvRelayDO";
+
+export { TvRelayDO };
+
+function randomFourDigitCode(): string {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  const num = 1000 + (buf[0] % 9000);
+  return String(num);
+}
+
+export default {
+  async fetch(request: Request, env: TvEnv): Promise<Response> {
+    const url = new URL(request.url);
+
+    // Allocate a collision-free 4-digit TV pairing code.
+    if (url.pathname === "/api/tv/room" && request.method === "POST") {
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        const code = randomFourDigitCode();
+        const stub = env.TV_ROOMS.get(env.TV_ROOMS.idFromName(code));
+        const res = await stub.fetch("https://tv-relay/status");
+        const data = (await res.json()) as { active?: boolean };
+        if (!data.active) {
+          return Response.json(
+            { code },
+            {
+              headers: {
+                "Cache-Control": "no-store",
+              },
+            }
+          );
+        }
+      }
+      return Response.json(
+        { error: "Unable to allocate TV code. Please try again." },
+        { status: 503, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
+    // Upgrade WebSocket connection for TV Display or Phone Remote.
+    const wsMatch = /^\/ws\/tv\/(\d{4})$/.exec(url.pathname);
+    if (wsMatch) {
+      const code = normalizeRoomCode(wsMatch[1]);
+      if (!isValidRoomCode(code)) {
+        return new Response("Invalid TV code", { status: 400 });
+      }
+      const role = url.searchParams.get("role");
+      if (role !== "tv" && role !== "phone") {
+        return new Response("Invalid role", { status: 400 });
+      }
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return new Response("Expected WebSocket upgrade", { status: 426 });
+      }
+      const stub = env.TV_ROOMS.get(env.TV_ROOMS.idFromName(code));
+      return stub.fetch(request);
+    }
+
+    if (url.pathname.startsWith("/api/tv/") || url.pathname.startsWith("/ws/tv/")) {
+      return Response.json({ error: "Not found" }, { status: 404 });
+    }
+
+    return env.ASSETS.fetch(request);
+  },
+} satisfies ExportedHandler<TvEnv>;

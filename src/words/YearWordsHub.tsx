@@ -1,0 +1,226 @@
+import { useState, type CSSProperties } from "react";
+import { DailyBlastApp } from "../daily/DailyBlastApp";
+import type { BlastYear } from "../daily/blastBuilder";
+import { Year6GpsApp } from "../english/gps/Year6GpsApp";
+import { PhonicsApp } from "../english/phonics/PhonicsApp";
+import { ReadingApp } from "../english/reading/ReadingApp";
+import { A11yBar } from "../shared/A11yBar";
+import { InstallShareRow } from "../shared/InstallShareRow";
+import { copyShareUrl } from "../shared/shareLink";
+import { usePwa } from "../shared/usePwa";
+import { useVoice } from "../shared/voice";
+import { YEAR_THEME, type PrimaryYear } from "../shared/yearMeta";
+import { WordsApp } from "./WordsApp";
+import type { YearLevel } from "./data";
+import { useOfflineAudio } from "./lib/offlineAudio";
+
+type View = "hub" | "base" | "phonics" | "spag" | "reading" | "blast";
+
+interface HubTile {
+  view: Exclude<View, "hub">;
+  title: string;
+  sub: string;
+  accent: string;
+  bg: string;
+  border: string;
+}
+
+function getTilesForYear(year: PrimaryYear): HubTile[] {
+  const theme = YEAR_THEME[year];
+  if (year === 1) {
+    return [
+      {
+        view: "phonics",
+        title: "Phonics Screening",
+        sub: "2024–2025 real & alien words",
+        accent: theme.accent,
+        bg: theme.bg,
+        border: theme.border,
+      },
+      {
+        view: "blast",
+        title: "5-Min Blast",
+        sub: "Daily 10-question challenge",
+        accent: "#D97706",
+        bg: "#FFFBEB",
+        border: "#FDE68A",
+      },
+    ];
+  }
+  if (year === 6) {
+    return [
+      {
+        view: "base",
+        title: "Year 6 Spelling",
+        sub: "50 statutory words & audio",
+        accent: theme.accent,
+        bg: theme.bg,
+        border: theme.border,
+      },
+      {
+        view: "spag",
+        title: "SATs SPaG",
+        sub: "2024–2026 papers & drills",
+        accent: "#1E293B",
+        bg: "#F1F5F9",
+        border: "#CBD5E1",
+      },
+      {
+        view: "reading",
+        title: "Quick-Fire Reading",
+        sub: "6 short passages & SATs Qs",
+        accent: "#0D9488",
+        bg: "#F0FDFA",
+        border: "#99F6E4",
+      },
+      {
+        view: "blast",
+        title: "5-Min Blast",
+        sub: "Daily 10-question challenge",
+        accent: "#D97706",
+        bg: "#FFFBEB",
+        border: "#FDE68A",
+      },
+    ];
+  }
+  const sub =
+    year === 2
+      ? "50 common exception words & audio"
+      : `50 Year ${year} statutory words & audio`;
+  return [
+    {
+      view: "base",
+      title: `Year ${year} Spelling`,
+      sub,
+      accent: theme.accent,
+      bg: theme.bg,
+      border: theme.border,
+    },
+    {
+      view: "blast",
+      title: "5-Min Blast",
+      sub: "Daily 10-question challenge",
+      accent: "#D97706",
+      bg: "#FFFBEB",
+      border: "#FDE68A",
+    },
+  ];
+}
+
+export function YearWordsHub({ year }: { year: PrimaryYear }) {
+  const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
+  const [voice] = useVoice();
+  const [view, setView] = useState<View>("hub");
+  const [copied, setCopied] = useState(false);
+
+  // Pre-cache spelling audio for Years 2–6 as soon as the parent/child opens the Year Words PWA.
+  const audioYear = (year >= 2 ? year : 3) as YearLevel;
+  const offlineAudio = useOfflineAudio(audioYear, year >= 2 && isOnline, voice);
+
+  const tiles = getTilesForYear(year);
+  const gridCls = tiles.length === 4 ? "hub-grid hub-grid--four" : "hub-grid hub-grid--two";
+
+  const handleShare = async () => {
+    const ok = await copyShareUrl({});
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  if (view === "blast") {
+    return (
+      <DailyBlastApp
+        fixedYear={year as BlastYear}
+        embedded
+        onExit={() => setView("hub")}
+      />
+    );
+  }
+
+  if (view === "phonics" && year === 1) {
+    return <PhonicsApp embedded onExit={() => setView("hub")} />;
+  }
+
+  if (view === "base" && year >= 2) {
+    return <WordsApp year={year as YearLevel} embedded onExit={() => setView("hub")} />;
+  }
+
+  if (view === "spag" && year === 6) {
+    return <Year6GpsApp embedded onExit={() => setView("hub")} />;
+  }
+
+  if (view === "reading" && year === 6) {
+    return <ReadingApp embedded onExit={() => setView("hub")} />;
+  }
+
+  return (
+    <main className="app-shell">
+      {!isOnline && <div className="offline-pill" role="status">Offline mode • ready to play</div>}
+
+      <section
+        className="card card--rainbow card--wide start-screen"
+        aria-label={`Year ${year} Words`}
+      >
+        <div className="hub-nav-row hub-nav-row--split">
+          {!isInstalled ? <a className="back-link" href="/english/">← All Years</a> : <span />}
+          <A11yBar allowReadAloud={false} />
+        </div>
+
+        <h1 className="title">Year {year} Words</h1>
+        <p className="subtitle">Pick an activity to start.</p>
+
+        <div className={gridCls}>
+          {tiles.map((t) => {
+            const tileStyle = {
+              borderColor: t.border,
+              backgroundColor: t.bg,
+              "--blast-hover": t.accent,
+            } as CSSProperties;
+            return (
+              <button
+                key={t.view}
+                type="button"
+                className="hub-card hub-card--blast-year hub-card--btn"
+                style={tileStyle}
+                onClick={() => setView(t.view)}
+              >
+                <span
+                  className="hub-card-title hub-card-title--blast-year"
+                  style={{ color: t.accent }}
+                >
+                  {t.title}
+                </span>
+                <span className="hub-card-sub">{t.sub}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="hub-footer-controls">
+          {!isInstalled && (
+            <InstallShareRow
+              isInstalled={isInstalled}
+              canPromptInstall={canPromptInstall}
+              showIosInstallHint={showIosInstallHint}
+              onInstall={() => void promptInstall()}
+              onShare={() => void handleShare()}
+              copied={copied}
+            />
+          )}
+
+          {year >= 2 && offlineAudio.status === "ready" && (
+            <span className="audio-sync-pill audio-sync-pill--ready" role="status">
+              Offline audio ready ✓
+            </span>
+          )}
+          {year >= 2 && offlineAudio.status === "caching" && (
+            <span className="audio-sync-pill" role="status" aria-live="polite">
+              Saving Year {year} audio {offlineAudio.cachedCount}/{offlineAudio.totalCount}…
+            </span>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}

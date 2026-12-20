@@ -1,0 +1,16 @@
+{
+  "id": "/words/year-3/",
+  "name": "Year 3 Words",
+  "short_name": "Y3 Words",
+  "description": "UK Year 3 Words: 50 statutory spelling words with offline audio & 5-Min Blast.",
+  "start_url": "/words/year-3/",
+  "scope": "/words/year-3/",
+  "display": "standalone",
+  "background_color": "#F4F7FF",
+  "theme_color": "#2563EB",
+  "icons": [
+    { "src": "/icons/year-3/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/year-3/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/year-3/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

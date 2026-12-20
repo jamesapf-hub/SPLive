@@ -1,0 +1,859 @@
+import { useEffect, useRef, useState } from "react";
+import { GpsQuestionCard } from "../english/gps/components/GpsQuestionCard";
+import { checkGpsAnswer, diagnoseGpsMistake } from "../english/gps/marking";
+import type { GpsDraft } from "../english/gps/types";
+import { AlienSvg } from "../english/phonics/AlienSvg";
+import { ClockSvg } from "../maths/quick/ClockSvg";
+import { EquationPrompt } from "../maths/components/EquationPrompt";
+import { Y6QuestionCard } from "../maths/year6/components/Y6QuestionCard";
+import { diagnoseY6Mistake } from "../maths/year6/diagnostics";
+import { checkY6Answer } from "../maths/year6/marking";
+import { A11yBar } from "../shared/A11yBar";
+import { CertificateModal } from "../shared/CertificateModal";
+import { InstallShareRow } from "../shared/InstallShareRow";
+import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
+import { TONAL_BTN_SHADOW } from "../shared/yearMeta";
+import {
+  loadA11yPrefs,
+  speakQuestionText,
+  stopQuestionSpeech,
+  type A11yPrefs,
+} from "../shared/a11y";
+import { copyShareUrl } from "../shared/shareLink";
+import { usePwa } from "../shared/usePwa";
+import { resolveVoiceAudioUrl } from "../shared/voice";
+import { speakSentence, speakWord, stopSpeaking } from "../words/lib/speech";
+import {
+  BLAST_YEARS,
+  BLAST_YEAR_META,
+  buildDailyBlast,
+  buildDailyChallenge,
+  formatShortDate,
+  getTodayDateKey,
+  type BlastItem,
+  type BlastMode,
+  type BlastYear,
+} from "./blastBuilder";
+
+const YEAR_KEY = "learn_daily_year_v1";
+const PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+function loadSavedYear(): BlastYear {
+  if (typeof window === "undefined") return 4;
+  const qp = Number(new URLSearchParams(window.location.search).get("year"));
+  if (Number.isInteger(qp) && qp >= 1 && qp <= 6) return qp as BlastYear;
+  try {
+    const saved = Number(window.localStorage.getItem(YEAR_KEY));
+    if (Number.isInteger(saved) && saved >= 1 && saved <= 6) return saved as BlastYear;
+  } catch {
+    // Ignore storage errors.
+  }
+  return 4;
+}
+
+function loadInitialMode(): BlastMode {
+  if (typeof window === "undefined") return "daily";
+  const m = new URLSearchParams(window.location.search).get("mode");
+  if (m === "test" || m === "practice" || m === "daily") return m;
+  return "daily";
+}
+
+function getModeLabel(mode: BlastMode): string {
+  if (mode === "daily") return "Today's Challenge";
+  if (mode === "test") return "5-Min Test";
+  return "Practice";
+}
+
+function formatDuration(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return m > 0 ? `${m}m ${String(rem).padStart(2, "0")}s` : `${rem}s`;
+}
+
+function formatClock(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const rem = s % 60;
+  return `${m}:${String(rem).padStart(2, "0")}`;
+}
+
+interface ScoreRow {
+  label: string;
+  user: string;
+  expected: string;
+  ok: boolean;
+  hint?: string;
+}
+
+interface DailyBlastAppProps {
+  fixedYear?: BlastYear;
+  embedded?: boolean;
+  onExit?: () => void;
+  hideInstall?: boolean;
+}
+
+export function DailyBlastApp({
+  fixedYear,
+  embedded = false,
+  onExit,
+  hideInstall = true,
+}: DailyBlastAppProps = {}) {
+  const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
+  const [phase, setPhase] = useState<"start" | "active" | "results">("start");
+  const [year, setYear] = useState<BlastYear>(() => fixedYear ?? loadSavedYear());
+  const [mode, setMode] = useState<BlastMode>(() => loadInitialMode());
+  const [items, setItems] = useState<BlastItem[]>([]);
+  const [index, setIndex] = useState(0);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [activeDateKey, setActiveDateKey] = useState(() => getTodayDateKey());
+  const [finishedAt, setFinishedAt] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [scoreCopied, setScoreCopied] = useState(false);
+
+  // Per-question draft states
+  const [numVal, setNumVal] = useState("");
+  const [mathsChoices, setMathsChoices] = useState<string[]>([]);
+  const [gpsDraft, setGpsDraft] = useState<GpsDraft>({});
+  const [spellVal, setSpellVal] = useState("");
+  const [checked, setChecked] = useState<{ correct: boolean; marksAwarded: number; mistakeHint?: string } | null>(null);
+  const [scores, setScores] = useState<ScoreRow[]>([]);
+  const [showCert, setShowCert] = useState(false);
+  const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
+  const phonicsAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (fixedYear) return;
+    try {
+      window.localStorage.setItem(YEAR_KEY, String(year));
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [fixedYear, year]);
+
+  useEffect(() => {
+    if (phase !== "active") return undefined;
+    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [phase]);
+
+  const cur = items[index];
+  const isLast = index + 1 >= items.length;
+  const isDaily = mode === "daily";
+  const isSilent = mode === "test" || isDaily;
+  const todayShort = formatShortDate(getTodayDateKey());
+  const activeShort = formatShortDate(activeDateKey);
+  const yearMeta = BLAST_YEAR_META[year];
+  const cardFeedbackCls = checked ? (checked.correct ? " card--answer-correct" : " card--answer-wrong") : "";
+
+  // Keyboard entry for numeric Blast questions (quick_maths number & times_table).
+  useEffect(() => {
+    const isNumBlast =
+      phase === "active" &&
+      (cur?.kind === "times_table" || (cur?.kind === "quick_maths" && cur.q.inputType === "number"));
+    if (!isNumBlast || !cur) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key >= "0" && e.key <= "9" && checked === null) {
+        e.preventDefault();
+        setNumVal((p) => (p.length < 4 ? p + e.key : p));
+      } else if (e.key === "Backspace" && checked === null) {
+        e.preventDefault();
+        setNumVal((p) => p.slice(0, -1));
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (checked) {
+          advanceAfterFeedback();
+        } else {
+          const ans = numVal.trim();
+          if (!ans) return;
+          const label = cur.kind === "times_table" ? `${cur.left} × ${cur.right} =` : cur.q.prompt;
+          const expected = cur.kind === "times_table" ? String(cur.answer) : cur.q.answer;
+          recordAndMaybeAdvance({
+            label,
+            user: ans,
+            expected,
+            ok: ans === expected,
+          });
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
+  // Auto-play voice audio when arriving at a spelling question.
+  useEffect(() => {
+    stopSpeaking();
+    stopQuestionSpeech();
+    if (phase === "active" && cur?.kind === "spelling") {
+      speakWord(cur.entry.id, false);
+    }
+    return () => {
+      stopSpeaking();
+      stopQuestionSpeech();
+    };
+  }, [cur, phase]);
+
+  const start = () => {
+    const dateKey = getTodayDateKey();
+    setActiveDateKey(dateKey);
+    setItems(mode === "daily" ? buildDailyChallenge(year, dateKey) : buildDailyBlast(year));
+    setIndex(0);
+    setElapsedSec(0);
+    setFinishedAt("");
+    setScoreCopied(false);
+    setNumVal("");
+    setMathsChoices([]);
+    setGpsDraft({});
+    setSpellVal("");
+    setChecked(null);
+    setScores([]);
+    setPhase("active");
+  };
+
+  const resetInputs = () => {
+    setNumVal("");
+    setMathsChoices([]);
+    setGpsDraft({});
+    setSpellVal("");
+    setChecked(null);
+  };
+
+  const finishBlast = (nextScores: ScoreRow[]) => {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    setFinishedAt(`${hh}:${mm}`);
+    setScores(nextScores);
+    setPhase("results");
+  };
+
+  const recordAndMaybeAdvance = (row: ScoreRow) => {
+    const nextScores = [...scores, row];
+    if (isSilent) {
+      resetInputs();
+      if (isLast) finishBlast(nextScores);
+      else {
+        setScores(nextScores);
+        setIndex((i) => i + 1);
+      }
+      return;
+    }
+    setScores(nextScores);
+    setChecked({
+      correct: row.ok,
+      marksAwarded: row.ok ? 1 : 0,
+      mistakeHint: row.hint,
+    });
+  };
+
+  const advanceAfterFeedback = () => {
+    resetInputs();
+    if (isLast) finishBlast(scores);
+    else setIndex((i) => i + 1);
+  };
+
+  const handleShare = async () => {
+    const isYearRoute =
+      typeof window !== "undefined" && /^\/blast\/year-[1-6]\/?/.test(window.location.pathname);
+    const ok = await copyShareUrl(isYearRoute && fixedYear ? { mode } : { year, mode });
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleShareScore = async (okCount: number) => {
+    const grid = scores.map((s) => (s.ok ? "🟩" : "🟥")).join("");
+    const text = [
+      `5-Min Blast • Year ${year} • ${activeShort}`,
+      `${grid} ${okCount}/${scores.length} (${formatDuration(elapsedSec)})`,
+      `https://learn.splive.uk/blast/year-${year}/?mode=daily`,
+    ].join("\n");
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      try {
+        window.prompt("Copy your score:", text);
+        ok = true;
+      } catch {
+        ok = false;
+      }
+    }
+    if (ok) {
+      setScoreCopied(true);
+      window.setTimeout(() => setScoreCopied(false), 2200);
+    }
+  };
+
+  const playPhonicsWord = (url?: string) => {
+    if (!url) return;
+    const a = phonicsAudioRef.current ?? new Audio();
+    phonicsAudioRef.current = a;
+    a.src = resolveVoiceAudioUrl(url);
+    a.play().catch(() => {});
+  };
+
+  return (
+    <main className="app-shell">
+      {!isOnline && <div className="offline-pill" role="status">Offline mode • ready to play</div>}
+
+      {phase === "start" && (
+          <section
+            className="card card--rainbow card--start start-screen blast-start-card"
+            aria-label={fixedYear ? `Year ${fixedYear} Blast` : "5-Min Blast"}
+          >
+            <div className="hub-nav-row hub-nav-row--split">
+              {embedded && onExit ? (
+                <button type="button" className="back-link back-link--btn" onClick={onExit}>
+                  ← Year {year}
+                </button>
+              ) : fixedYear ? (
+                !isInstalled ? <a className="back-link" href="/blast/">← All Years</a> : <span />
+              ) : (
+                <a className="back-link" href="/">← Home</a>
+              )}
+              <A11yBar allowReadAloud onPrefsChange={setA11y} />
+            </div>
+
+            <div className="blast-start-body">
+              <div className="blast-hero">
+                <h1 className="title">{fixedYear ? `Year ${fixedYear} Blast` : "5-Min Blast"}</h1>
+                <p className="subtitle">
+                  {mode === "daily"
+                    ? `${todayShort} daily mix • ${yearMeta.summary}`
+                    : mode === "test"
+                      ? `Score at the end • ${yearMeta.summary}`
+                      : `Instant feedback • ${yearMeta.summary}`}
+                </p>
+              </div>
+
+              {!fixedYear && (
+                <div className="daily-year-grid" role="radiogroup" aria-label="Choose year group">
+                  {BLAST_YEARS.map((y) => {
+                    const active = year === y;
+                    return (
+                      <button
+                        key={y}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        className={`chip daily-year-btn${active ? " chip--active" : ""}`}
+                        style={
+                          active
+                            ? {
+                                backgroundColor: BLAST_YEAR_META[y].accent,
+                                borderColor: BLAST_YEAR_META[y].accent,
+                                color: "#FFFFFF",
+                              }
+                            : undefined
+                        }
+                        onClick={() => setYear(y)}
+                      >
+                        Year {y}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="blast-controls-col">
+                <div className="mode-toggle mode-toggle--three" role="tablist" aria-label="Choose mode">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === "daily"}
+                    className={`mode-btn${mode === "daily" ? " mode-btn--daily-active" : ""}`}
+                    style={mode === "daily" ? { background: yearMeta.accent, color: "#FFFFFF" } : undefined}
+                    onClick={() => setMode("daily")}
+                  >
+                    Today&apos;s
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === "test"}
+                    className={`mode-btn${mode === "test" ? " mode-btn--active" : ""}`}
+                    style={mode === "test" ? { background: yearMeta.accent, color: "#FFFFFF" } : undefined}
+                    onClick={() => setMode("test")}
+                  >
+                    5-Min Test
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === "practice"}
+                    className={`mode-btn${mode === "practice" ? " mode-btn--active" : ""}`}
+                    style={mode === "practice" ? { background: yearMeta.accent, color: "#FFFFFF" } : undefined}
+                    onClick={() => setMode("practice")}
+                  >
+                    Practice
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-primary blast-start-btn"
+                  style={{
+                    background: yearMeta.accent,
+                    boxShadow: TONAL_BTN_SHADOW,
+                  }}
+                  onClick={start}
+                >
+                  {isDaily
+                    ? `Start Today's Year ${year}`
+                    : `Start Year ${year} ${mode === "test" ? "Test" : "Practice"}`}
+                </button>
+
+                {!embedded && (
+                  <InstallShareRow
+                    isInstalled={isInstalled}
+                    canPromptInstall={canPromptInstall}
+                    showIosInstallHint={showIosInstallHint}
+                    onInstall={() => void promptInstall()}
+                    onShare={() => void handleShare()}
+                    copied={copied}
+                    hideInstall={hideInstall}
+                  />
+                )}
+              </div>
+            </div>
+          </section>
+      )}
+
+      {phase === "active" && cur?.kind === "y6_maths" && (
+        <Y6QuestionCard
+          question={cur.q}
+          index={index}
+          total={items.length}
+          isTest={false}
+          value={numVal}
+          selectedChoices={mathsChoices}
+          answeredSet={new Set()}
+          flaggedSet={new Set()}
+          checkedResult={checked}
+          onChangeValue={setNumVal}
+          onToggleChoice={(c, multi) =>
+            setMathsChoices((prev) =>
+              multi ? (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]) : [c]
+            )
+          }
+          onToggleFlag={() => {}}
+          onJump={() => {}}
+          onCheckPractice={() => {
+            const res = checkY6Answer(cur.q, numVal, mathsChoices);
+            const hint = res.correct ? undefined : diagnoseY6Mistake(cur.q, numVal, mathsChoices) ?? undefined;
+            recordAndMaybeAdvance({
+              label: cur.q.prompt,
+              user: numVal || mathsChoices.join(", ") || "(blank)",
+              expected: cur.q.acceptedAnswers[0],
+              ok: res.correct,
+              hint,
+            });
+          }}
+          onNext={advanceAfterFeedback}
+          onPrev={() => {}}
+          onFinishTest={advanceAfterFeedback}
+          onBack={() => setPhase("start")}
+        />
+      )}
+
+      {phase === "active" && cur?.kind === "y6_gps" && (
+        <GpsQuestionCard
+          question={cur.q}
+          index={index}
+          total={items.length}
+          isTest={false}
+          draft={gpsDraft}
+          answeredSet={new Set()}
+          flaggedSet={new Set()}
+          checkedResult={checked}
+          onChangeDraft={setGpsDraft}
+          onToggleFlag={() => {}}
+          onJump={() => {}}
+          onCheckPractice={() => {
+            const res = checkGpsAnswer(cur.q, gpsDraft);
+            const hint = res.correct ? undefined : diagnoseGpsMistake(cur.q, gpsDraft) ?? undefined;
+            recordAndMaybeAdvance({
+              label: cur.q.prompt,
+              user: res.correct ? "✓" : "Check answer",
+              expected: cur.q.explanation,
+              ok: res.correct,
+              hint,
+            });
+          }}
+          onNext={advanceAfterFeedback}
+          onPrev={() => {}}
+          onFinishTest={advanceAfterFeedback}
+          onBack={() => setPhase("start")}
+        />
+      )}
+
+      {phase === "active" && cur?.kind === "phonics" && (
+        <section className="card card--rainbow phonics-card" aria-label={`Question ${index + 1} of ${items.length}`}>
+          <div className="top-bar">
+            <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>← Back</button>
+            <span className="q-label">Q{index + 1}/{items.length}</span>
+            <span className="exam-timer">{formatClock(elapsedSec)}</span>
+          </div>
+
+          <div className="phonics-stage">
+            <div className="phonics-kind-pill">
+              <span className={`badge${cur.word.isAlien ? " badge--orange" : " badge--teal"}`}>
+                {cur.word.isAlien ? "👾 Alien Word" : "✓ Real Word"}
+              </span>
+            </div>
+            {cur.word.isAlien && <AlienSvg variant={cur.word.alienVariant ?? 0} />}
+            <div className="phonics-big-word">{cur.word.word}</div>
+            {cur.word.audioUrl && (
+              <button type="button" className="sub-chip" onClick={() => playPhonicsWord(cur.word.audioUrl)}>
+                🔊 Hear real word
+              </button>
+            )}
+          </div>
+
+          <div className="phonics-score-row">
+            <button
+              type="button"
+              className="btn-secondary phonics-btn-bad"
+              onClick={() => {
+                const nextScores = [
+                  ...scores,
+                  { label: `Phonics: ${cur.word.word}`, user: "Tricky", expected: cur.word.word, ok: false },
+                ];
+                resetInputs();
+                if (isLast) finishBlast(nextScores);
+                else {
+                  setScores(nextScores);
+                  setIndex((i) => i + 1);
+                }
+              }}
+            >
+              ✗ Tricky
+            </button>
+            <button
+              type="button"
+              className="btn-primary btn-primary--mint"
+              style={{ maxWidth: "none" }}
+              onClick={() => {
+                const nextScores = [
+                  ...scores,
+                  { label: `Phonics: ${cur.word.word}`, user: "Got it", expected: cur.word.word, ok: true },
+                ];
+                resetInputs();
+                if (isLast) finishBlast(nextScores);
+                else {
+                  setScores(nextScores);
+                  setIndex((i) => i + 1);
+                }
+              }}
+            >
+              ✓ Got it!
+            </button>
+          </div>
+        </section>
+      )}
+
+      {phase === "active" && cur?.kind === "spelling" && (() => {
+        const parts = cur.entry.sentence.split("_____");
+        return (
+          <section className={`card card--rainbow y6-q-card${cardFeedbackCls}`} aria-label={`Question ${index + 1} of ${items.length}`}>
+            <div className="top-bar">
+              <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>← Back</button>
+              <span className="q-label">Q{index + 1}/{items.length}</span>
+              <span className="exam-timer">{formatClock(elapsedSec)}</span>
+            </div>
+
+            <div className="gps-q-body">
+              <div className="gps-context-box gps-spelling-sentence">
+                {parts[0]}
+                <span className="blank-line blank-line--test">&nbsp;</span>
+                {parts[1]}
+              </div>
+
+              <div className="audio-row">
+                <button type="button" className="sub-chip" onClick={() => speakWord(cur.entry.id, false)}>
+                  🔊 Say word
+                </button>
+                <button type="button" className="sub-chip" onClick={() => speakSentence(cur.entry.id)}>
+                  🗣️ Hear sentence
+                </button>
+              </div>
+
+              <form
+                className="typing-form"
+                style={{ width: "100%", maxWidth: 420, margin: "0 auto" }}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (checked) {
+                    advanceAfterFeedback();
+                    return;
+                  }
+                  const typed = spellVal.trim();
+                  const ok = typed.toLowerCase() === cur.entry.word.toLowerCase();
+                  recordAndMaybeAdvance({
+                    label: `Spell: ${cur.entry.word}`,
+                    user: typed || "(blank)",
+                    expected: cur.entry.word,
+                    ok,
+                  });
+                }}
+              >
+                <input
+                  type="text"
+                  autoFocus
+                  className="word-input"
+                  value={spellVal}
+                  readOnly={checked !== null}
+                  onChange={(e) => setSpellVal(e.target.value)}
+                  placeholder="Type the missing word…"
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                />
+
+                {checked && (
+                  <div className={`feedback ${checked.correct ? "feedback--correct" : "feedback--wrong"}`} role="status">
+                    <div className="feedback-head">
+                      <span className={`feedback-badge${checked.correct ? "" : " feedback-badge--wrong"}`}>
+                        {checked.correct ? "Correct!" : `Spelling: ${cur.entry.word}`}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="btn-primary btn-primary--amber"
+                  style={{ maxWidth: "none" }}
+                >
+                  {checked ? (isLast ? "See Results →" : "Next →") : isSilent ? (isLast ? "Finish Test" : "Next →") : "Check Answer"}
+                </button>
+              </form>
+            </div>
+          </section>
+        );
+      })()}
+
+      {phase === "active" && (cur?.kind === "times_table" || cur?.kind === "quick_maths") && (() => {
+        const promptText = cur.kind === "times_table" ? `${cur.left} × ${cur.right} =` : cur.q.prompt;
+        const expected = cur.kind === "times_table" ? String(cur.answer) : cur.q.answer;
+        const isClock = cur.kind === "quick_maths" && cur.q.clock;
+        return (
+          <section className={`card card--rainbow y6-q-card${cardFeedbackCls}`} aria-label={`Question ${index + 1} of ${items.length}`}>
+            <div className="top-bar">
+              <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>← Back</button>
+              <span className="q-label">Q{index + 1}/{items.length}</span>
+              <div className="top-right">
+                {a11y.readAloud && (
+                  <button
+                    type="button"
+                    className="sub-chip"
+                    aria-label="Read question aloud"
+                    onClick={() => speakQuestionText(promptText, index + 1)}
+                  >
+                    🔊
+                  </button>
+                )}
+                <span className="exam-timer">{formatClock(elapsedSec)}</span>
+                <A11yBar allowReadAloud onPrefsChange={setA11y} />
+              </div>
+            </div>
+
+            <div className="y6-q-body">
+              <div className="y6-q-left">
+                <div className={`y6-prompt-box${isClock ? " y6-prompt-box--compact" : " y6-prompt-box--equation"}`}>
+                  <EquationPrompt
+                    prompt={promptText}
+                    answer={numVal}
+                    correctAnswer={expected}
+                    state={checked ? (checked.correct ? "ok" : "bad") : "idle"}
+                    showSlot={cur.kind === "times_table" || cur.q.inputType === "number"}
+                  />
+                </div>
+                {cur.kind === "quick_maths" && cur.q.clock && (
+                  <div className="y6-diagram-box">
+                    <ClockSvg hours={cur.q.clock.hours} minutes={cur.q.clock.minutes} />
+                  </div>
+                )}
+              </div>
+
+              <div className="y6-q-right">
+                {cur.kind === "quick_maths" && cur.q.inputType === "choice" ? (
+                  <div className="y6-choices y6-choices--grid">
+                    {cur.q.choices?.map((c) => {
+                      const isPicked = numVal === c;
+                      const showOk = checked !== null && c === expected;
+                      const showBad = checked !== null && isPicked && c !== expected;
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          disabled={checked !== null}
+                          className={`y6-choice-btn y6-choice-btn--center${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                          onClick={() => {
+                            setNumVal(c);
+                            recordAndMaybeAdvance({
+                              label: promptText,
+                              user: c,
+                              expected,
+                              ok: c === expected,
+                            });
+                          }}
+                        >
+                          {showOk && <span className="y6-choice-check">✓</span>}
+                          {showBad && <span className="y6-choice-check">✗</span>}
+                          <span>{c}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  checked === null && (
+                    <div className="y6-keypad" role="group" aria-label="Number keypad">
+                      {PAD.map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          className="key-btn y6-key"
+                          onClick={() => setNumVal((p) => (p.length < 4 ? p + d : p))}
+                        >
+                          {d}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        className="key-btn key-btn--back y6-key"
+                        onClick={() => setNumVal((p) => p.slice(0, -1))}
+                      >
+                        ⌫
+                      </button>
+                      <button
+                        type="button"
+                        className="key-btn y6-key"
+                        onClick={() => setNumVal((p) => (p.length < 4 ? p + "0" : p))}
+                      >
+                        0
+                      </button>
+                      <button
+                        type="button"
+                        className="key-btn key-btn--enter y6-key"
+                        disabled={!numVal.trim()}
+                        onClick={() => {
+                          const ans = numVal.trim();
+                          if (!ans) return;
+                          recordAndMaybeAdvance({
+                            label: promptText,
+                            user: ans,
+                            expected,
+                            ok: ans === expected,
+                          });
+                        }}
+                      >
+                        ✓
+                      </button>
+                    </div>
+                  )
+                )}
+                {checked && (
+                  <div className={`feedback ${checked.correct ? "feedback--correct" : "feedback--wrong"}`} role="status">
+                    <div className="feedback-head">
+                      <span className={`feedback-badge${checked.correct ? "" : " feedback-badge--wrong"}`}>
+                        {checked.correct ? "Correct!" : `Answer: ${expected}`}
+                      </span>
+                    </div>
+                  </div>
+                )}
+                {checked && (
+                  <div className="y6-q-actions">
+                    <button type="button" className="btn-primary btn-primary--amber" onClick={advanceAfterFeedback}>
+                      {isLast ? "See Results →" : "Next →"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
+      {phase === "results" && (() => {
+        const okCount = scores.filter((s) => s.ok).length;
+        const pct = scores.length > 0 ? Math.round((okCount / scores.length) * 100) : 0;
+        return (
+          <>
+            <CelebrationEffect score={okCount} total={scores.length} />
+            <section className="card card--rainbow card--results" aria-label="5-Min Blast Results">
+              <div className="results-header">
+                <span className="badge badge--orange">
+                  Year {year} • {isDaily ? `Today's Challenge (${activeShort})` : getModeLabel(mode)}
+                </span>
+                <div className="score-ring">
+                  <span className="score-main">{okCount}</span>
+                  <span className="score-total">/ {scores.length}</span>
+                </div>
+                <h2 className="results-message">{getWellDoneMessage(okCount, scores.length)}</h2>
+                <div className="info-pills">
+                  <span className="pill pill--mint">{pct}%</span>
+                  <span className="pill pill--soft">
+                    Finished at {finishedAt} • Took {formatDuration(elapsedSec)}
+                  </span>
+                </div>
+              </div>
+
+            <div className="results-list" role="list">
+              {scores.map((s, i) => (
+                <div key={i} className={`result-row y6-res-row ${s.ok ? "result-row--correct" : "result-row--wrong"}`}>
+                  <div className="y6-res-top">
+                    <span className="result-num">Q{i + 1}</span>
+                    <span className="y6-res-prompt">{s.label}</span>
+                    <span className={`result-answer ${s.ok ? "result-answer--ok" : "result-answer--bad"}`}>
+                      {s.ok ? "✓" : s.user}
+                    </span>
+                  </div>
+                  {!s.ok && (
+                    <div className="y6-res-detail">
+                      <span>Expected: <strong>{s.expected}</strong></span>
+                      {s.hint && <span className="y6-res-hint">💡 {s.hint}</span>}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            <div className="results-actions">
+              {isDaily && (
+                <button type="button" className="btn-primary btn-primary--amber" onClick={() => void handleShareScore(okCount)}>
+                  {scoreCopied ? "✓ Score copied!" : "📋 Share Score"}
+                </button>
+              )}
+              <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
+                🖨 Print Certificate
+              </button>
+              <button type="button" className={isDaily ? "btn-secondary" : "btn-primary btn-primary--amber"} onClick={start}>
+                {isDaily ? "Retry Today's" : "Do Another"}
+              </button>
+              <button type="button" className="btn-secondary" onClick={() => setPhase("start")}>
+                {fixedYear ? "Back to Start" : "Change Year"}
+              </button>
+            </div>
+
+            {showCert && (
+              <CertificateModal
+                title={`Year ${year} • 5-Min Blast`}
+                scoreText={`${okCount} / ${scores.length}`}
+                subtitle={`Finished at ${finishedAt} • Took ${formatDuration(elapsedSec)}`}
+                onClose={() => setShowCert(false)}
+              />
+            )}
+            </section>
+          </>
+        );
+      })()}
+    </main>
+  );
+}

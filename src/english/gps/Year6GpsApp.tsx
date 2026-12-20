@@ -1,0 +1,349 @@
+import { useCallback, useEffect, useState } from "react";
+import { usePwa } from "../../shared/usePwa";
+import { GpsQuestionCard } from "./components/GpsQuestionCard";
+import { GpsResultsScreen } from "./components/GpsResultsScreen";
+import { GpsSpellingTest } from "./components/GpsSpellingTest";
+import { GpsStartScreen, type GpsMode } from "./components/GpsStartScreen";
+import { GpsTrackerView } from "./components/GpsTrackerView";
+import { generateGpsByDomains, generateGpsMiniMock, generateGpsPractice } from "./gpsGenerator";
+import { checkGpsAnswer, diagnoseGpsMistake, isGpsDraftComplete } from "./marking";
+import { PAPER1_GPS_2026 } from "./paper1_2026";
+import {
+  clearGpsTracker,
+  getWeakGpsDomains,
+  loadGpsTracker,
+  recordGpsDomainResult,
+  saveGpsTracker,
+  type GpsTrackerStore,
+} from "./tracker";
+import {
+  GPS_DOMAIN_META,
+  GPS_PRACTICE_GROUPS,
+  type GpsAttempt,
+  type GpsDomain,
+  type GpsDraft,
+  type GpsPaperKind,
+  type GpsPracticeGroup,
+  type GpsQuestion,
+} from "./types";
+
+type Phase = "start" | "tracker" | "active" | "spelling" | "results";
+
+interface Year6GpsAppProps {
+  embedded?: boolean;
+  onExit?: () => void;
+}
+
+export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {}) {
+  const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
+  const [phase, setPhase] = useState<Phase>("start");
+  const [mode, setMode] = useState<GpsMode>(() => {
+    const m = new URLSearchParams(window.location.search).get("mode");
+    return m === "test" ? "test" : "practice";
+  });
+  const [practiceGroup, setPracticeGroup] = useState<GpsPracticeGroup>(() => {
+    const t = new URLSearchParams(window.location.search).get("topic");
+    return GPS_PRACTICE_GROUPS.some((g) => g.id === t) ? (t as GpsPracticeGroup) : "mixed";
+  });
+  const [selectedPaper, setSelectedPaper] = useState<GpsPaperKind>(() => {
+    const p = new URLSearchParams(window.location.search).get("paper");
+    const valid: GpsPaperKind[] = ["paper1_2026", "mini_mock", "paper2_2026", "paper2_2025", "paper2_2024"];
+    return p && valid.includes(p as GpsPaperKind) ? (p as GpsPaperKind) : "paper1_2026";
+  });
+  const [tracker, setTracker] = useState<GpsTrackerStore>(() => loadGpsTracker());
+
+  const [questions, setQuestions] = useState<GpsQuestion[]>([]);
+  const [sessionTitle, setSessionTitle] = useState("");
+  const [includeOgl, setIncludeOgl] = useState(false);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [drafts, setDrafts] = useState<Record<number, GpsDraft>>({});
+  const [flagged, setFlagged] = useState<Set<number>>(new Set());
+  const [checkedPractice, setCheckedPractice] = useState<{
+    correct: boolean;
+    marksAwarded: number;
+    mistakeHint?: string;
+  } | null>(null);
+  const [practiceAttempts, setPracticeAttempts] = useState<GpsAttempt[]>([]);
+  const [finalAttempts, setFinalAttempts] = useState<GpsAttempt[]>([]);
+  const [remainingSec, setRemainingSec] = useState(45 * 60);
+
+  useEffect(() => {
+    saveGpsTracker(tracker);
+  }, [tracker]);
+
+  useEffect(() => {
+    const isExam = mode === "test" && (phase === "active" || phase === "spelling");
+    document.body.classList.toggle("exam-body", isExam);
+    return () => {
+      document.body.classList.remove("exam-body");
+    };
+  }, [mode, phase]);
+
+  const finishOfficialTest = useCallback(() => {
+    const nextAttempts: GpsAttempt[] = questions.map((q, i) => {
+      const d = drafts[i] ?? {};
+      if (q.kind === "self_mark") {
+        const hasText = (d.texts?.[0] ?? "").trim().length > 0;
+        return {
+          question: q,
+          draft: d,
+          correct: hasText,
+          marksAwarded: hasText ? q.marks : 0,
+          selfMarked: true,
+        };
+      }
+      const res = checkGpsAnswer(q, d);
+      const mistakeHint = res.correct ? undefined : diagnoseGpsMistake(q, d) ?? undefined;
+      return {
+        question: q,
+        draft: d,
+        correct: res.correct,
+        marksAwarded: res.marksAwarded,
+        mistakeHint,
+      };
+    });
+
+    setTracker((prev) => {
+      let cur = prev;
+      for (const a of nextAttempts) {
+        if (a.question.kind !== "self_mark") {
+          cur = recordGpsDomainResult(cur, a.question.domain, a.correct);
+        }
+      }
+      return cur;
+    });
+
+    setFinalAttempts(nextAttempts);
+    setPhase("results");
+  }, [drafts, questions]);
+
+  useEffect(() => {
+    if (phase !== "active" || mode !== "test") return undefined;
+    const id = window.setInterval(() => {
+      setRemainingSec((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(id);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [phase, mode]);
+
+  useEffect(() => {
+    if (phase === "active" && mode === "test" && remainingSec === 0) {
+      finishOfficialTest();
+    }
+  }, [phase, mode, remainingSec, finishOfficialTest]);
+
+  const launchPractice = useCallback((qs: GpsQuestion[], title: string) => {
+    setMode("practice");
+    setQuestions(qs);
+    setSessionTitle(title);
+    setIncludeOgl(false);
+    setCurrentIndex(0);
+    setDrafts({});
+    setFlagged(new Set());
+    setCheckedPractice(null);
+    setPracticeAttempts([]);
+    setFinalAttempts([]);
+    setPhase("active");
+  }, []);
+
+  const startSession = useCallback(() => {
+    if (mode === "test") {
+      if (
+        selectedPaper === "paper2_2026" ||
+        selectedPaper === "paper2_2025" ||
+        selectedPaper === "paper2_2024"
+      ) {
+        setPhase("spelling");
+        return;
+      }
+      const isMock = selectedPaper === "mini_mock";
+      const qs = isMock ? generateGpsMiniMock() : PAPER1_GPS_2026;
+      setQuestions(qs);
+      setSessionTitle(isMock ? "Quick SPaG Mini-Mock" : "2026 Paper 1: Grammar & Punctuation");
+      setIncludeOgl(!isMock);
+      setCurrentIndex(0);
+      setDrafts({});
+      setFlagged(new Set());
+      setCheckedPractice(null);
+      setFinalAttempts([]);
+      setRemainingSec((isMock ? 15 : 45) * 60);
+      setPhase("active");
+      return;
+    }
+
+    const label =
+      GPS_PRACTICE_GROUPS.find((g) => g.id === practiceGroup)?.label ?? "Quick-Fire SPaG";
+    launchPractice(generateGpsPractice(practiceGroup, 10), label);
+  }, [launchPractice, mode, practiceGroup, selectedPaper]);
+
+  const handleDrillDomain = (domain: GpsDomain) => {
+    launchPractice(generateGpsByDomains([domain], 10), `${GPS_DOMAIN_META[domain].label} Practice`);
+  };
+
+  const handlePracticeWeak = (domains: GpsDomain[]) => {
+    if (domains.length === 0) return;
+    launchPractice(generateGpsByDomains(domains, 10), "Weak Topics Practice");
+  };
+
+  const currentQuestion = questions[currentIndex];
+  const currentDraft = drafts[currentIndex] ?? {};
+
+  const answeredSet = new Set<number>();
+  for (let i = 0; i < questions.length; i += 1) {
+    if (isGpsDraftComplete(questions[i], drafts[i] ?? {})) {
+      answeredSet.add(i);
+    }
+  }
+
+  const handleCheckPractice = () => {
+    if (!currentQuestion) return;
+    const res = checkGpsAnswer(currentQuestion, currentDraft);
+    const mistakeHint = res.correct
+      ? undefined
+      : diagnoseGpsMistake(currentQuestion, currentDraft) ?? undefined;
+    setCheckedPractice({ ...res, mistakeHint });
+    setTracker((prev) => recordGpsDomainResult(prev, currentQuestion.domain, res.correct));
+    setPracticeAttempts((prev) => [
+      ...prev,
+      {
+        question: currentQuestion,
+        draft: currentDraft,
+        correct: res.correct,
+        marksAwarded: res.marksAwarded,
+        mistakeHint,
+      },
+    ]);
+  };
+
+  const handleSelfMark = (correct: boolean) => {
+    if (!currentQuestion) return;
+    const res = { correct, marksAwarded: correct ? currentQuestion.marks : 0 };
+    setCheckedPractice(res);
+    setTracker((prev) => recordGpsDomainResult(prev, currentQuestion.domain, correct));
+    setPracticeAttempts((prev) => [
+      ...prev,
+      {
+        question: currentQuestion,
+        draft: currentDraft,
+        correct,
+        marksAwarded: res.marksAwarded,
+        selfMarked: true,
+      },
+    ]);
+  };
+
+  const handleNext = () => {
+    setCheckedPractice(null);
+    if (currentIndex + 1 >= questions.length) {
+      if (mode === "practice") {
+        setFinalAttempts(practiceAttempts);
+        setPhase("results");
+      }
+      return;
+    }
+    setCurrentIndex((i) => i + 1);
+  };
+
+  const weakDomains = getWeakGpsDomains(tracker);
+
+  return (
+    <main className="app-shell">
+      {!isOnline && (
+        <div className="offline-pill" role="status">
+          Offline mode • ready to play
+        </div>
+      )}
+
+      {phase === "start" && (
+        <GpsStartScreen
+          mode={mode}
+          practiceGroup={practiceGroup}
+          selectedPaper={selectedPaper}
+          weakCount={weakDomains.length}
+          isInstalled={isInstalled}
+          embedded={embedded}
+          onExit={onExit}
+          canPromptInstall={canPromptInstall}
+          showIosInstallHint={showIosInstallHint}
+          onModeChange={setMode}
+          onPracticeGroupChange={setPracticeGroup}
+          onPaperChange={setSelectedPaper}
+          onOpenTracker={() => setPhase("tracker")}
+          onStart={startSession}
+          onInstall={() => {
+            void promptInstall();
+          }}
+        />
+      )}
+
+      {phase === "tracker" && (
+        <GpsTrackerView
+          tracker={tracker}
+          onBack={() => setPhase("start")}
+          onClear={() => {
+            clearGpsTracker();
+            setTracker({});
+          }}
+          onDrillDomain={handleDrillDomain}
+          onPracticeWeak={handlePracticeWeak}
+        />
+      )}
+
+      {phase === "spelling" && (
+        <GpsSpellingTest
+          year={selectedPaper === "paper2_2025" ? 2025 : selectedPaper === "paper2_2024" ? 2024 : 2026}
+          onBack={() => setPhase("start")}
+        />
+      )}
+
+      {phase === "active" && currentQuestion && (
+        <GpsQuestionCard
+          question={currentQuestion}
+          index={currentIndex}
+          total={questions.length}
+          isTest={mode === "test"}
+          remainingSec={mode === "test" ? remainingSec : undefined}
+          draft={currentDraft}
+          answeredSet={answeredSet}
+          flaggedSet={flagged}
+          checkedResult={checkedPractice}
+          onChangeDraft={(next) =>
+            setDrafts((prev) => ({ ...prev, [currentIndex]: next }))
+          }
+          onToggleFlag={() =>
+            setFlagged((prev) => {
+              const next = new Set(prev);
+              if (next.has(currentIndex)) next.delete(currentIndex);
+              else next.add(currentIndex);
+              return next;
+            })
+          }
+          onJump={(idx) => setCurrentIndex(idx)}
+          onCheckPractice={handleCheckPractice}
+          onSelfMark={handleSelfMark}
+          onNext={handleNext}
+          onPrev={() => setCurrentIndex((i) => Math.max(0, i - 1))}
+          onFinishTest={finishOfficialTest}
+          onBack={() => setPhase("start")}
+        />
+      )}
+
+      {phase === "results" && (
+        <GpsResultsScreen
+          title={sessionTitle}
+          attempts={finalAttempts}
+          weakDomains={weakDomains}
+          includeOglAttribution={includeOgl}
+          onPracticeWeak={handlePracticeWeak}
+          onOpenTracker={() => setPhase("tracker")}
+          onBackToStart={() => setPhase("start")}
+        />
+      )}
+    </main>
+  );
+}

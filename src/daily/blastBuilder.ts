@@ -1,0 +1,155 @@
+import { generateGpsPractice } from "../english/gps/gpsGenerator";
+import type { GpsQuestion } from "../english/gps/types";
+import { PHONICS_2024, PHONICS_2025, type PhonicsWord } from "../english/phonics/data";
+import { generateQuickMaths, type QuickMathsQuestion } from "../maths/quick/generator";
+import { generateArithmeticByDomain } from "../maths/year6/paper1Generator";
+import type { Y6Question } from "../maths/year6/types";
+import { WORDS_BY_YEAR, type WordEntry, type YearLevel } from "../words/data";
+
+export type BlastYear = 1 | 2 | 3 | 4 | 5 | 6;
+export type BlastMode = "daily" | "test" | "practice";
+
+export const BLAST_YEARS: BlastYear[] = [1, 2, 3, 4, 5, 6];
+
+export const BLAST_YEAR_META: Record<
+  BlastYear,
+  { label: string; summary: string; accent: string; bg: string; border: string }
+> = {
+  1: { label: "Year 1", summary: "5 number bonds & doubles + 5 phonics words", accent: "#EA580C", bg: "#FFF7ED", border: "#FED7AA" },
+  2: { label: "Year 2", summary: "5 bonds, doubles & time + 5 times tables (2×, 5×, 10×)", accent: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
+  3: { label: "Year 3", summary: "5 times tables (2, 3, 4, 5, 8, 10×) + 5 Year 3 words", accent: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
+  4: { label: "Year 4", summary: "5 times tables (1–12×) + 5 Year 4 words", accent: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
+  5: { label: "Year 5", summary: "5 arithmetic, fractions & decimals + 5 Year 5 words", accent: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
+  6: { label: "Year 6", summary: "5 Year 6 arithmetic + 5 SPaG questions", accent: "#E11D48", bg: "#FFF1F2", border: "#FECDD3" },
+};
+
+export type BlastItem =
+  | { kind: "quick_maths"; q: QuickMathsQuestion }
+  | { kind: "times_table"; left: number; right: number; answer: number }
+  | { kind: "phonics"; word: PhonicsWord }
+  | { kind: "spelling"; entry: WordEntry; year: YearLevel }
+  | { kind: "y6_maths"; q: Y6Question }
+  | { kind: "y6_gps"; q: GpsQuestion };
+
+function cryptoRng(): number {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return buf[0] / 0x100000000;
+}
+
+const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Returns local calendar date key as YYYY-MM-DD (same day = same questions for everyone in the timezone). */
+export function getTodayDateKey(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/** Formats YYYY-MM-DD as a compact British date, e.g. "20 Dec". */
+export function formatShortDate(dateKey: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return dateKey;
+  const monthIdx = Number(match[2]) - 1;
+  const day = Number(match[3]);
+  const month = SHORT_MONTHS[monthIdx];
+  if (!month || day < 1 || day > 31) return dateKey;
+  return `${day} ${month}`;
+}
+
+/** Deterministic PRNG seeded from a string (FNV-1a 32-bit hash → Mulberry32). */
+export function createSeededRng(seed: string): () => number {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  let state = hash >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
+  };
+}
+
+function shuffle<T>(arr: readonly T[], rng: () => number): T[] {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rng() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+function pickTables(tables: number[], count: number, rng: () => number): BlastItem[] {
+  const seen = new Set<string>();
+  const out: BlastItem[] = [];
+  let guard = 0;
+  while (out.length < count && guard < 100) {
+    guard += 1;
+    const left = tables[Math.floor(rng() * tables.length)];
+    const right = 2 + Math.floor(rng() * 11); // 2..12
+    const key = `${left}x${right}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ kind: "times_table", left, right, answer: left * right });
+  }
+  return out;
+}
+
+function pickSpellings(year: YearLevel, count: number, rng: () => number): BlastItem[] {
+  return shuffle(WORDS_BY_YEAR[year], rng)
+    .slice(0, count)
+    .map((entry) => ({ kind: "spelling", entry, year }));
+}
+
+export function buildDailyBlast(year: BlastYear, rng: () => number = cryptoRng): BlastItem[] {
+  if (year === 1) {
+    const maths = [
+      ...generateQuickMaths("bonds", 3, rng),
+      ...generateQuickMaths("doubles", 2, rng),
+    ].map((q) => ({ kind: "quick_maths" as const, q }));
+    const phonicsPool = [...PHONICS_2025, ...PHONICS_2024];
+    const phonics = shuffle(phonicsPool, rng)
+      .slice(0, 5)
+      .map((word) => ({ kind: "phonics" as const, word }));
+    return [...maths, ...phonics];
+  }
+
+  if (year === 2) {
+    const maths = [
+      ...generateQuickMaths("bonds", 2, rng),
+      ...generateQuickMaths("doubles", 1, rng),
+      ...generateQuickMaths("time", 2, rng),
+    ].map((q) => ({ kind: "quick_maths" as const, q }));
+    const tt = pickTables([2, 5, 10], 5, rng);
+    return [...maths, ...tt];
+  }
+
+  if (year === 3) {
+    return [...pickTables([2, 3, 4, 5, 8, 10], 5, rng), ...pickSpellings(3, 5, rng)];
+  }
+
+  if (year === 4) {
+    return [...pickTables([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], 5, rng), ...pickSpellings(4, 5, rng)];
+  }
+
+  if (year === 5) {
+    const maths = generateArithmeticByDomain(["operations", "fractions", "decimals", "place_value"], 5, rng).map(
+      (q) => ({ kind: "y6_maths" as const, q })
+    );
+    return [...maths, ...pickSpellings(5, 5, rng)];
+  }
+
+  const maths = generateArithmeticByDomain([], 5, rng).map((q) => ({ kind: "y6_maths" as const, q }));
+  const gps = generateGpsPractice("mixed", 5, rng).map((q) => ({ kind: "y6_gps" as const, q }));
+  return [...maths, ...gps];
+}
+
+/** Deterministic Wordle-style daily challenge: same 10 questions for everyone on the same date and year. */
+export function buildDailyChallenge(year: BlastYear, dateKey = getTodayDateKey()): BlastItem[] {
+  return buildDailyBlast(year, createSeededRng(`blast-v1|${dateKey}|y${year}`));
+}

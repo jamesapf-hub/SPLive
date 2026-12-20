@@ -1,0 +1,16 @@
+{
+  "id": "/maths/year-2/",
+  "name": "Year 2 Numbers",
+  "short_name": "Y2 Numbers",
+  "description": "UK Year 2 Numbers: bonds, 5-min time, 2x/5x/10x tables & 5-Min Blast.",
+  "start_url": "/maths/year-2/",
+  "scope": "/maths/year-2/",
+  "display": "standalone",
+  "background_color": "#F4F7FF",
+  "theme_color": "#D97706",
+  "icons": [
+    { "src": "/icons/maths-y2/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maths-y2/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maths-y2/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

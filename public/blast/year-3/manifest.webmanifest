@@ -1,0 +1,31 @@
+{
+  "id": "/blast/year-3/",
+  "name": "Year 3 5-Min Blast",
+  "short_name": "Y3 Blast",
+  "description": "UK Year 3 5-minute blast: times tables and Year 3 statutory words.",
+  "start_url": "/blast/year-3/",
+  "scope": "/blast/year-3/",
+  "display": "standalone",
+  "background_color": "#EFF6FF",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "/icons/blast-y3/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/blast-y3/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/blast-y3/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

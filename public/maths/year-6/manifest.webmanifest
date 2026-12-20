@@ -1,0 +1,16 @@
+{
+  "id": "/maths/year-6/",
+  "name": "Year 6 Numbers",
+  "short_name": "Y6 Numbers",
+  "description": "UK Year 6 Numbers: topic drills, 2024-2026 SATs papers 1-3 & 5-Min Blast.",
+  "start_url": "/maths/year-6/",
+  "scope": "/maths/year-6/",
+  "display": "standalone",
+  "background_color": "#F4F7FF",
+  "theme_color": "#E11D48",
+  "icons": [
+    { "src": "/icons/maths-y6/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maths-y6/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maths-y6/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

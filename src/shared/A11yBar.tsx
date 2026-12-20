@@ -1,0 +1,171 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  applyA11yClasses,
+  getReadSpeedLabel,
+  loadA11yPrefs,
+  nextReadSpeed,
+  saveA11yPrefs,
+  type A11yPrefs,
+} from "./a11y";
+import {
+  applySeasonalTheme,
+  loadSeasonalPref,
+  saveSeasonalPref,
+  type SeasonalThemePref,
+} from "./seasonalTheme";
+import { VOICE_OPTIONS, useVoice } from "./voice";
+
+interface A11yBarProps {
+  allowReadAloud?: boolean;
+  onPrefsChange?: (prefs: A11yPrefs) => void;
+}
+
+const THEME_OPTIONS: Array<{ id: SeasonalThemePref; label: string; title: string }> = [
+  { id: "auto", label: "Auto", title: "Follow the season automatically" },
+  { id: "christmas", label: "🎄", title: "Christmas theme" },
+  { id: "halloween", label: "🎃", title: "Halloween theme" },
+  { id: "spring", label: "🌸", title: "Spring theme" },
+  { id: "none", label: "Off", title: "Plain theme" },
+];
+
+export function A11yBar({ allowReadAloud = false, onPrefsChange }: A11yBarProps) {
+  const [open, setOpen] = useState(false);
+  const [prefs, setPrefs] = useState<A11yPrefs>(() => loadA11yPrefs());
+  const [seasonPref, setSeasonPref] = useState<SeasonalThemePref>(() => loadSeasonalPref());
+  const [voice, setVoice] = useVoice();
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    applyA11yClasses(prefs);
+    saveA11yPrefs(prefs);
+    onPrefsChange?.(prefs);
+  }, [onPrefsChange, prefs]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDocClick = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    return () => document.removeEventListener("mousedown", onDocClick);
+  }, [open]);
+
+  const toggle = (key: "creamTint" | "wideText" | "readAloud") => {
+    setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const cycleSpeed = () => {
+    setPrefs((prev) => ({ ...prev, readSpeed: nextReadSpeed(prev.readSpeed) }));
+  };
+
+  const selectSeason = (next: SeasonalThemePref) => {
+    setSeasonPref(next);
+    saveSeasonalPref(next);
+    applySeasonalTheme(next);
+  };
+
+  const anyActive =
+    prefs.creamTint ||
+    prefs.wideText ||
+    (allowReadAloud && prefs.readAloud) ||
+    seasonPref !== "auto";
+
+  return (
+    <div className="a11y-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className={`sub-chip a11y-trigger${anyActive ? " sub-chip--active" : ""}`}
+        aria-expanded={open}
+        aria-label="Reading and display settings"
+        onClick={() => setOpen((o) => !o)}
+      >
+        Aa
+      </button>
+
+      {open && (
+        <div className="a11y-popover" role="dialog" aria-label="Reading options">
+          <button
+            type="button"
+            className={`a11y-option${prefs.creamTint ? " a11y-option--on" : ""}`}
+            onClick={() => toggle("creamTint")}
+          >
+            <span>Cream paper tint</span>
+            <span>{prefs.creamTint ? "On" : "Off"}</span>
+          </button>
+          <button
+            type="button"
+            className={`a11y-option${prefs.wideText ? " a11y-option--on" : ""}`}
+            onClick={() => toggle("wideText")}
+          >
+            <span>Wider letter spacing</span>
+            <span>{prefs.wideText ? "On" : "Off"}</span>
+          </button>
+          {allowReadAloud && (
+            <>
+              <button
+                type="button"
+                className={`a11y-option${prefs.readAloud ? " a11y-option--on" : ""}`}
+                onClick={() => toggle("readAloud")}
+              >
+                <span>Read question aloud</span>
+                <span>{prefs.readAloud ? "On" : "Off"}</span>
+              </button>
+              <button
+                type="button"
+                className={`a11y-option${prefs.readSpeed !== "normal" ? " a11y-option--on" : ""}`}
+                title="Tap to change reading speed"
+                onClick={cycleSpeed}
+              >
+                <span>Reading speed</span>
+                <span>{getReadSpeedLabel(prefs.readSpeed)}</span>
+              </button>
+            </>
+          )}
+          <div className="a11y-theme-section">
+            <span className="a11y-theme-label">Voice</span>
+            <div className="a11y-voice-row" role="radiogroup" aria-label="Choose voice">
+              {VOICE_OPTIONS.map((opt) => {
+                const active = voice === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`a11y-theme-btn${active ? " a11y-theme-btn--on" : ""}`}
+                    onClick={() => setVoice(opt.id)}
+                  >
+                    {opt.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="a11y-theme-section">
+            <span className="a11y-theme-label">Theme</span>
+            <div className="a11y-theme-row" role="group" aria-label="Seasonal theme">
+              {THEME_OPTIONS.map((opt) => {
+                const active = seasonPref === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    title={opt.title}
+                    aria-label={opt.title}
+                    aria-pressed={active}
+                    className={`a11y-theme-btn${active ? " a11y-theme-btn--on" : ""}`}
+                    onClick={() => selectSeason(opt.id)}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

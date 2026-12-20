@@ -1,0 +1,223 @@
+import { useState } from "react";
+import { A11yBar } from "../../shared/A11yBar";
+import { InstallShareRow } from "../../shared/InstallShareRow";
+import { copyShareUrl } from "../../shared/shareLink";
+import { VOICE_OPTIONS, type VoiceId } from "../../shared/voice";
+import { TONAL_BTN_SHADOW } from "../../shared/yearMeta";
+import { YEAR_META, type YearLevel } from "../data";
+import {
+  OFFICIAL_SPELLING_TEST_COUNT,
+  countMastered,
+  getMissedWords,
+  type MasteryStore,
+  type PracticeMode,
+  type RoundSize,
+  type WordsSessionMode,
+} from "../lib/game";
+
+interface YearStartScreenProps {
+  year: YearLevel;
+  sessionMode: WordsSessionMode;
+  roundSize: RoundSize;
+  practiceMode: PracticeMode;
+  mastery: MasteryStore;
+  isInstalled: boolean;
+  embedded?: boolean;
+  onExit?: () => void;
+  canPromptInstall: boolean;
+  showIosInstallHint: boolean;
+  voice: VoiceId;
+  onSelectVoice: (voice: VoiceId) => void;
+  onSessionModeChange: (mode: WordsSessionMode) => void;
+  onSelectSize: (size: RoundSize) => void;
+  onSelectPracticeMode: (mode: PracticeMode) => void;
+  onStart: () => void;
+  onInstall: () => void;
+}
+
+const ROUND_SIZES: Array<{ value: RoundSize; label: string }> = [
+  { value: 10, label: "10 words" },
+  { value: 20, label: "20 words" },
+  { value: 50, label: "All 50" },
+];
+
+export function YearStartScreen({
+  year,
+  sessionMode,
+  roundSize,
+  practiceMode,
+  mastery,
+  isInstalled,
+  embedded = false,
+  onExit,
+  canPromptInstall,
+  showIosInstallHint,
+  voice,
+  onSelectVoice,
+  onSessionModeChange,
+  onSelectSize,
+  onSelectPracticeMode,
+  onStart,
+  onInstall,
+}: YearStartScreenProps) {
+  const [copied, setCopied] = useState(false);
+  const meta = YEAR_META.find((m) => m.year === year) ?? YEAR_META[0];
+  const mastered = countMastered(year, mastery);
+  const missedCount = getMissedWords(year, mastery).length;
+  const isTest = sessionMode === "test";
+
+  const handleShare = async () => {
+    const ok = await copyShareUrl({});
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  return (
+    <section
+      className="card card--rainbow card--start start-screen blast-start-card"
+      aria-label={`Year ${year} Words`}
+    >
+      <div className="hub-nav-row hub-nav-row--split">
+        {embedded && onExit ? (
+          <button type="button" className="back-link back-link--btn" onClick={onExit}>
+            ← Year {year}
+          </button>
+        ) : !isInstalled ? (
+          <a className="back-link" href="/english/">← All Years</a>
+        ) : (
+          <span />
+        )}
+        <A11yBar allowReadAloud={false} />
+      </div>
+
+      <div className="blast-start-body">
+        <div className="blast-hero">
+          <h1 className="title">Year {year} Spelling</h1>
+          <p className="subtitle">
+            {isTest
+              ? `${OFFICIAL_SPELLING_TEST_COUNT} words • Untimed • Word, sentence, word`
+              : `${mastered}/50 mastered • Spell each word with audio & hints`}
+          </p>
+        </div>
+
+        <div className="blast-controls-col">
+          <div className="mode-toggle" role="tablist" aria-label="Choose mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isTest}
+              className={`mode-btn${!isTest ? " mode-btn--active" : ""}`}
+              style={!isTest ? { background: meta.accent, color: "#FFFFFF" } : undefined}
+              onClick={() => onSessionModeChange("practice")}
+            >
+              Practice
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isTest}
+              className={`mode-btn${isTest ? " mode-btn--active" : ""}`}
+              style={isTest ? { background: meta.accent, color: "#FFFFFF" } : undefined}
+              onClick={() => onSessionModeChange("test")}
+            >
+              Official Test
+            </button>
+          </div>
+
+          {!isTest && (
+            <div
+              className={`topic-grid topic-grid--${missedCount > 0 ? ROUND_SIZES.length + 1 : ROUND_SIZES.length}`}
+              aria-label="Round length"
+            >
+              {ROUND_SIZES.map((opt) => {
+                const active = practiceMode === "standard" && roundSize === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={`chip${active ? " chip--active" : ""}`}
+                    style={
+                      active
+                        ? { backgroundColor: meta.accent, borderColor: meta.accent }
+                        : undefined
+                    }
+                    onClick={() => {
+                      onSelectPracticeMode("standard");
+                      onSelectSize(opt.value);
+                    }}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+
+              {missedCount > 0 && (
+                <button
+                  type="button"
+                  className={`chip chip--coral${practiceMode === "missed" ? " chip--coral-active" : ""}`}
+                  onClick={() => onSelectPracticeMode("missed")}
+                >
+                  Tricky ({missedCount})
+                </button>
+              )}
+            </div>
+          )}
+
+          <div className="voice-picker-row" role="radiogroup" aria-label="Choose voice">
+            <span className="voice-picker-label">Voice</span>
+            {VOICE_OPTIONS.map((opt) => {
+              const active = voice === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  className={`chip${active ? " chip--active" : ""}`}
+                  style={
+                    active
+                      ? { backgroundColor: meta.accent, borderColor: meta.accent }
+                      : undefined
+                  }
+                  onClick={() => onSelectVoice(opt.id)}
+                >
+                  {opt.shortLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            className="btn-primary"
+            style={{ background: meta.accent, boxShadow: TONAL_BTN_SHADOW }}
+            onClick={onStart}
+          >
+            {isTest ? "Start Official Test" : "Start Practice"}
+          </button>
+
+          {year >= 3 && (
+            <div className="sub-actions-row">
+              <a className="sub-chip tv-hub-link" href={`/tv/?join=1&app=year-${year}`}>
+                📺 TV
+              </a>
+            </div>
+          )}
+
+          {!embedded && (
+            <InstallShareRow
+              isInstalled={isInstalled}
+              canPromptInstall={canPromptInstall}
+              showIosInstallHint={showIosInstallHint}
+              onInstall={onInstall}
+              onShare={() => void handleShare()}
+              copied={copied}
+            />
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}

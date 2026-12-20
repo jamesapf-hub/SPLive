@@ -1,0 +1,16 @@
+{
+  "id": "/words/year-4/",
+  "name": "Year 4 Words",
+  "short_name": "Y4 Words",
+  "description": "UK Year 4 Words: 50 statutory spelling words with offline audio & 5-Min Blast.",
+  "start_url": "/words/year-4/",
+  "scope": "/words/year-4/",
+  "display": "standalone",
+  "background_color": "#F4F7FF",
+  "theme_color": "#059669",
+  "icons": [
+    { "src": "/icons/year-4/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/year-4/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/year-4/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

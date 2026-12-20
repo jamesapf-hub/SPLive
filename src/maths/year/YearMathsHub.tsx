@@ -1,0 +1,216 @@
+import { useState, type CSSProperties } from "react";
+import { DailyBlastApp } from "../../daily/DailyBlastApp";
+import type { BlastYear } from "../../daily/blastBuilder";
+import { A11yBar } from "../../shared/A11yBar";
+import { InstallShareRow } from "../../shared/InstallShareRow";
+import { copyShareUrl } from "../../shared/shareLink";
+import { usePwa } from "../../shared/usePwa";
+import { YEAR_THEME, type PrimaryYear } from "../../shared/yearMeta";
+import { TimesTablesApp } from "../TimesTablesApp";
+import { Year6App } from "../year6/Year6App";
+import { YearBaseMathsApp } from "./YearBaseMathsApp";
+import type { YearMathsLevel } from "./yearMathsGenerator";
+
+type View = "hub" | "base" | "mtc" | "sats" | "blast";
+
+interface HubTile {
+  view: Exclude<View, "hub">;
+  title: string;
+  sub: string;
+  accent: string;
+  bg: string;
+  border: string;
+}
+
+function getTilesForYear(year: PrimaryYear): HubTile[] {
+  const theme = YEAR_THEME[year];
+  if (year === 4) {
+    return [
+      {
+        view: "base",
+        title: "Base Learning",
+        sub: "Bonds, doubles, ÷ & time",
+        accent: theme.accent,
+        bg: theme.bg,
+        border: theme.border,
+      },
+      {
+        view: "mtc",
+        title: "Times Tables",
+        sub: "1–12× MTC, practice & heat map",
+        accent: "#0D9488",
+        bg: "#F0FDFA",
+        border: "#99F6E4",
+      },
+      {
+        view: "blast",
+        title: "5-Min Blast",
+        sub: "Daily 10-question challenge",
+        accent: "#D97706",
+        bg: "#FFFBEB",
+        border: "#FDE68A",
+      },
+    ];
+  }
+  if (year === 6) {
+    return [
+      {
+        view: "base",
+        title: "Base Learning",
+        sub: "Arithmetic & reasoning drills",
+        accent: theme.accent,
+        bg: theme.bg,
+        border: theme.border,
+      },
+      {
+        view: "sats",
+        title: "SATs Papers",
+        sub: "2024–2026 Papers 1–3 & mock",
+        accent: "#1E293B",
+        bg: "#F1F5F9",
+        border: "#CBD5E1",
+      },
+      {
+        view: "blast",
+        title: "5-Min Blast",
+        sub: "Daily 10-question challenge",
+        accent: "#D97706",
+        bg: "#FFFBEB",
+        border: "#FDE68A",
+      },
+    ];
+  }
+  const baseSub: Record<number, string> = {
+    1: "Bonds to 20, doubles & time",
+    2: "Bonds, 5-min time & 2×/5×/10×",
+    3: "2, 3, 4, 5, 8, 10×, ÷ & time",
+    5: "Arithmetic, fractions & decimals",
+  };
+  return [
+    {
+      view: "base",
+      title: "Base Learning",
+      sub: baseSub[year] ?? "Quick-fire maths practice",
+      accent: theme.accent,
+      bg: theme.bg,
+      border: theme.border,
+    },
+    {
+      view: "blast",
+      title: "5-Min Blast",
+      sub: "Daily 10-question challenge",
+      accent: "#D97706",
+      bg: "#FFFBEB",
+      border: "#FDE68A",
+    },
+  ];
+}
+
+export function YearMathsHub({ year }: { year: PrimaryYear }) {
+  const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
+  const [view, setView] = useState<View>("hub");
+  const [copied, setCopied] = useState(false);
+
+  const tiles = getTilesForYear(year);
+  const gridCls = tiles.length === 3 ? "hub-grid hub-grid--three" : "hub-grid hub-grid--two";
+
+  const handleShare = async () => {
+    const ok = await copyShareUrl({});
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  if (view === "blast") {
+    return (
+      <DailyBlastApp
+        fixedYear={year as BlastYear}
+        embedded
+        onExit={() => setView("hub")}
+      />
+    );
+  }
+
+  if (view === "mtc" && year === 4) {
+    return <TimesTablesApp embedded onExit={() => setView("hub")} />;
+  }
+
+  if (view === "base" && year !== 6) {
+    return (
+      <YearBaseMathsApp
+        year={year as YearMathsLevel}
+        onExit={() => setView("hub")}
+      />
+    );
+  }
+
+  if (year === 6 && (view === "base" || view === "sats")) {
+    return (
+      <Year6App
+        embedded
+        lockedMode={view === "base" ? "practice" : "test"}
+        onExit={() => setView("hub")}
+      />
+    );
+  }
+
+  return (
+    <main className="app-shell">
+      {!isOnline && <div className="offline-pill" role="status">Offline mode • ready to play</div>}
+
+      <section
+        className="card card--rainbow card--wide start-screen"
+        aria-label={`Year ${year} Numbers`}
+      >
+        <div className="hub-nav-row hub-nav-row--split">
+          {!isInstalled ? <a className="back-link" href="/maths/">← All Years</a> : <span />}
+          <A11yBar allowReadAloud={false} />
+        </div>
+
+        <h1 className="title">Year {year} Numbers</h1>
+        <p className="subtitle">Pick an activity to start.</p>
+
+        <div className={gridCls}>
+          {tiles.map((t) => {
+            const tileStyle = {
+              borderColor: t.border,
+              backgroundColor: t.bg,
+              "--blast-hover": t.accent,
+            } as CSSProperties;
+            return (
+              <button
+                key={t.view}
+                type="button"
+                className="hub-card hub-card--blast-year hub-card--btn"
+                style={tileStyle}
+                onClick={() => setView(t.view)}
+              >
+                <span
+                  className="hub-card-title hub-card-title--blast-year"
+                  style={{ color: t.accent }}
+                >
+                  {t.title}
+                </span>
+                <span className="hub-card-sub">{t.sub}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {!isInstalled && (
+          <div className="hub-footer-controls">
+            <InstallShareRow
+              isInstalled={isInstalled}
+              canPromptInstall={canPromptInstall}
+              showIosInstallHint={showIosInstallHint}
+              onInstall={() => void promptInstall()}
+              onShare={() => void handleShare()}
+              copied={copied}
+            />
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}

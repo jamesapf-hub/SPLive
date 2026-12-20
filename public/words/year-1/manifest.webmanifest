@@ -1,0 +1,16 @@
+{
+  "id": "/words/year-1/",
+  "name": "Year 1 Words",
+  "short_name": "Y1 Words",
+  "description": "UK Year 1 Words: phonics screening check & 5-Min Blast.",
+  "start_url": "/words/year-1/",
+  "scope": "/words/year-1/",
+  "display": "standalone",
+  "background_color": "#F4F7FF",
+  "theme_color": "#EA580C",
+  "icons": [
+    { "src": "/icons/year-1/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/year-1/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/year-1/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

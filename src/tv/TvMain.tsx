@@ -1,0 +1,81 @@
+import { StrictMode, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { registerRootServiceWorker } from "../shared/registerSw";
+import { TvDisplay } from "./TvDisplay";
+import { TvRemote } from "./TvRemote";
+import { isValidRoomCode, normalizeRoomCode } from "./protocol";
+import "../shared/styles.css";
+
+type Mode = "choose" | "display" | "remote";
+
+function TvEntry() {
+  const params = new URLSearchParams(window.location.search);
+  const urlCode = normalizeRoomCode(params.get("code") ?? "");
+  const urlJoin = params.get("join") === "1";
+  const urlApp = params.get("app");
+
+  const [mode, setMode] = useState<Mode>(() => {
+    if (isValidRoomCode(urlCode) || urlJoin) return "remote";
+    return "choose";
+  });
+
+  if (mode === "display") {
+    return <TvDisplay onBack={() => setMode("choose")} />;
+  }
+
+  if (mode === "remote") {
+    return (
+      <TvRemote
+        initialCode={urlCode}
+        initialApp={urlApp}
+        onBack={() => {
+          window.history.replaceState({}, "", "/tv/");
+          setMode("choose");
+        }}
+      />
+    );
+  }
+
+  return (
+    <main className="app-shell">
+      <section className="card card--rainbow card--start start-screen" aria-label="TV Mode">
+        <div className="hub-nav-row">
+          <a className="back-link" href="/">← Home</a>
+        </div>
+        <h1 className="title">TV Mode</h1>
+        <p className="subtitle">
+          Show words, pictures and play sound on a TV or smartboard while typing from a phone.
+        </p>
+
+        <div className="results-actions" style={{ width: "100%", maxWidth: 380 }}>
+          <button
+            type="button"
+            className="btn-primary"
+            autoFocus
+            onClick={() => setMode("display")}
+          >
+            Start TV Display (Get Code)
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => setMode("remote")}
+          >
+            Connect a Phone (Enter Code)
+          </button>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+const rootEl = document.getElementById("root");
+if (rootEl) {
+  createRoot(rootEl).render(
+    <StrictMode>
+      <TvEntry />
+    </StrictMode>
+  );
+}
+
+registerRootServiceWorker();

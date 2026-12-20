@@ -1,0 +1,44 @@
+import { describe, expect, it } from "vitest";
+import { BLAST_YEARS, buildDailyBlast, buildDailyChallenge, formatShortDate } from "./blastBuilder";
+
+describe("5-Min Blast Years 1–6 builder", () => {
+  it("builds exactly 10 valid age-appropriate questions for every year 1–6", () => {
+    for (const year of BLAST_YEARS) {
+      const items = buildDailyBlast(year);
+      expect(items.length, `Year ${year}`).toBe(10);
+      for (const item of items) {
+        if (item.kind === "times_table") {
+          expect(item.answer).toBe(item.left * item.right);
+        } else if (item.kind === "spelling") {
+          expect(item.entry.word.length).toBeGreaterThan(0);
+          expect(item.entry.sentence).toContain("_____");
+        } else if (item.kind === "phonics") {
+          expect(item.word.word.length).toBeGreaterThan(0);
+        } else if (item.kind === "quick_maths") {
+          expect(item.q.answer.length).toBeGreaterThan(0);
+        } else if (item.kind === "y6_maths") {
+          expect(item.q.acceptedAnswers.length).toBeGreaterThan(0);
+        } else if (item.kind === "y6_gps") {
+          expect(item.q.prompt.length).toBeGreaterThan(0);
+        }
+      }
+    }
+  });
+
+  it("builds the exact same 10 items for the same date and differs across days", () => {
+    for (const year of BLAST_YEARS) {
+      const first = buildDailyChallenge(year, "2026-12-20");
+      const second = buildDailyChallenge(year, "2026-12-20");
+      const nextDay = buildDailyChallenge(year, "2026-12-21");
+
+      expect(first.length, `Year ${year}`).toBe(10);
+      expect(second, `Year ${year} deterministic`).toEqual(first);
+      expect(nextDay, `Year ${year} changes next day`).not.toEqual(first);
+    }
+  });
+
+  it("formats YYYY-MM-DD date keys as compact British dates", () => {
+    expect(formatShortDate("2026-12-20")).toBe("20 Dec");
+    expect(formatShortDate("2026-01-05")).toBe("5 Jan");
+  });
+});
