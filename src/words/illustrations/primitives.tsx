@@ -96,7 +96,7 @@ export function Check({ cx, cy, r = 16, bg = C.mint, fg = C.white }: { cx: numbe
 export function ArrowR({ x, y, len = 48, fill = C.blue, h = 10 }: { x: number; y: number; len?: number; fill?: string; h?: number }) {
   return (
     <g transform={`translate(${x} ${y})`} fill={fill}>
-      <rect x={0} y={-h / 2} width={len - 14} height={h} rx={h / 2} />
+      <rect x={0} y={-h / 2} width={Math.max(0, len - 14)} height={h} rx={h / 2} />
       <polygon points={`${len - 18},${-h * 1.15} ${len},0 ${len - 18},${h * 1.15}`} />
     </g>
   );
@@ -131,9 +131,9 @@ export function Book({ x, y, w = 52, h = 64, cover = C.blue, spine = C.navy }: {
     <g transform={`translate(${x} ${y})`}>
       <rect x={0} y={0} width={w} height={h} rx={6} fill={cover} />
       <rect x={0} y={0} width={10} height={h} rx={4} fill={spine} />
-      <rect x={16} y={14} width={w - 24} height={6} rx={3} fill={C.white} opacity={0.85} />
-      <rect x={16} y={26} width={w - 30} height={4} rx={2} fill={C.white} opacity={0.55} />
-      <rect x={3} y={h - 9} width={w - 6} height={6} rx={3} fill={C.cream} />
+      {w > 24 && <rect x={16} y={14} width={w - 24} height={6} rx={3} fill={C.white} opacity={0.85} />}
+      {w > 30 && <rect x={16} y={26} width={w - 30} height={4} rx={2} fill={C.white} opacity={0.55} />}
+      {w > 6 && <rect x={3} y={h - 9} width={w - 6} height={6} rx={3} fill={C.cream} />}
     </g>
   );
 }

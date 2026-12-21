@@ -9,7 +9,9 @@ interface GpsQuestionCardProps {
   index: number;
   total: number;
   isTest: boolean;
+  examStyle?: boolean;
   remainingSec?: number;
+  elapsedSec?: number;
   draft: GpsDraft;
   answeredSet: Set<number>;
   flaggedSet: Set<number>;
@@ -145,7 +147,9 @@ export function GpsQuestionCard({
   index,
   total,
   isTest,
+  examStyle = false,
   remainingSec,
+  elapsedSec,
   draft,
   answeredSet,
   flaggedSet,
@@ -230,9 +234,11 @@ export function GpsQuestionCard({
     onChangeDraft({ ...draft, pairMap: next });
   };
 
+  const useExamVisuals = isTest || examStyle;
+
   return (
     <section
-      className={`card gps-q-card${isTest ? " card--exam" : " card--rainbow"}${
+      className={`card gps-q-card${useExamVisuals ? " card--exam" : " card--rainbow"}${
         !isTest && checkedResult ? (checkedResult.correct ? " card--answer-correct" : " card--answer-wrong") : ""
       }`}
       aria-label={`Question ${index + 1} of ${total}`}
@@ -252,6 +258,9 @@ export function GpsQuestionCard({
             <span className={`exam-timer${remainingSec <= 300 ? " exam-timer--low" : ""}`}>
               {formatClock(remainingSec)}
             </span>
+          )}
+          {!isTest && typeof elapsedSec === "number" && (
+            <span className="exam-timer">{formatClock(elapsedSec)}</span>
           )}
           <div className="top-tools">
             <button

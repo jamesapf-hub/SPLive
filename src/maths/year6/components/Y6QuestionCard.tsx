@@ -12,7 +12,9 @@ interface Y6QuestionCardProps {
   index: number;
   total: number;
   isTest: boolean;
+  examStyle?: boolean;
   remainingSec?: number;
+  elapsedSec?: number;
   value: string;
   selectedChoices: string[];
   answeredSet: Set<number>;
@@ -44,7 +46,9 @@ export function Y6QuestionCard({
   index,
   total,
   isTest,
+  examStyle = false,
   remainingSec,
+  elapsedSec,
   value,
   selectedChoices,
   answeredSet,
@@ -156,9 +160,11 @@ export function Y6QuestionCard({
     onFinishTest,
   ]);
 
+  const useExamVisuals = isTest || examStyle;
+
   return (
     <section
-      className={`card y6-q-card${isTest ? " card--exam" : " card--rainbow"}${
+      className={`card y6-q-card${useExamVisuals ? " card--exam" : " card--rainbow"}${
         !isTest && checkedResult ? (checkedResult.correct ? " card--answer-correct" : " card--answer-wrong") : ""
       }`}
       aria-label={`Question ${index + 1} of ${total}`}
@@ -180,6 +186,9 @@ export function Y6QuestionCard({
             <span className={`exam-timer${remainingSec <= 300 ? " exam-timer--low" : ""}`}>
               {formatClock(remainingSec)}
             </span>
+          )}
+          {!isTest && typeof elapsedSec === "number" && (
+            <span className="exam-timer">{formatClock(elapsedSec)}</span>
           )}
           <div className="top-tools">
             <button

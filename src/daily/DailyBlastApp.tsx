@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { GpsQuestionCard } from "../english/gps/components/GpsQuestionCard";
-import { checkGpsAnswer, diagnoseGpsMistake } from "../english/gps/marking";
+import { checkGpsAnswer, diagnoseGpsMistake, formatGpsUserAnswer } from "../english/gps/marking";
 import type { GpsDraft } from "../english/gps/types";
 import { AlienSvg } from "../english/phonics/AlienSvg";
 import { ClockSvg } from "../maths/quick/ClockSvg";
@@ -141,10 +141,18 @@ export function DailyBlastApp({
   const isLast = index + 1 >= items.length;
   const isDaily = mode === "daily";
   const isSilent = mode === "test" || isDaily;
+  const isExamActive = phase === "active" && mode === "test";
   const todayShort = formatShortDate(getTodayDateKey());
   const activeShort = formatShortDate(activeDateKey);
   const yearMeta = BLAST_YEAR_META[year];
   const cardFeedbackCls = checked ? (checked.correct ? " card--answer-correct" : " card--answer-wrong") : "";
+
+  useEffect(() => {
+    document.body.classList.toggle("exam-body", isExamActive);
+    return () => {
+      document.body.classList.remove("exam-body");
+    };
+  }, [isExamActive]);
 
   // Keyboard entry for numeric Blast questions (quick_maths number & times_table).
   useEffect(() => {
@@ -430,6 +438,8 @@ export function DailyBlastApp({
           index={index}
           total={items.length}
           isTest={false}
+          examStyle={isExamActive}
+          elapsedSec={elapsedSec}
           value={numVal}
           selectedChoices={mathsChoices}
           answeredSet={new Set()}
@@ -467,6 +477,8 @@ export function DailyBlastApp({
           index={index}
           total={items.length}
           isTest={false}
+          examStyle={isExamActive}
+          elapsedSec={elapsedSec}
           draft={gpsDraft}
           answeredSet={new Set()}
           flaggedSet={new Set()}
@@ -479,7 +491,7 @@ export function DailyBlastApp({
             const hint = res.correct ? undefined : diagnoseGpsMistake(cur.q, gpsDraft) ?? undefined;
             recordAndMaybeAdvance({
               label: cur.q.prompt,
-              user: res.correct ? "✓" : "Check answer",
+              user: res.correct ? "✓" : formatGpsUserAnswer(cur.q, gpsDraft),
               expected: cur.q.explanation,
               ok: res.correct,
               hint,
@@ -493,11 +505,14 @@ export function DailyBlastApp({
       )}
 
       {phase === "active" && cur?.kind === "phonics" && (
-        <section className="card card--rainbow phonics-card" aria-label={`Question ${index + 1} of ${items.length}`}>
+        <section className={`card ${isExamActive ? "card--exam" : "card--rainbow"} phonics-card`} aria-label={`Question ${index + 1} of ${items.length}`}>
           <div className="top-bar">
             <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>← Back</button>
             <span className="q-label">Q{index + 1}/{items.length}</span>
-            <span className="exam-timer">{formatClock(elapsedSec)}</span>
+            <div className="top-right">
+              <span className="exam-timer">{formatClock(elapsedSec)}</span>
+              <A11yBar allowReadAloud onPrefsChange={setA11y} />
+            </div>
           </div>
 
           <div className="phonics-stage">
@@ -560,11 +575,14 @@ export function DailyBlastApp({
       {phase === "active" && cur?.kind === "spelling" && (() => {
         const parts = cur.entry.sentence.split("_____");
         return (
-          <section className={`card card--rainbow y6-q-card${cardFeedbackCls}`} aria-label={`Question ${index + 1} of ${items.length}`}>
+          <section className={`card ${isExamActive ? "card--exam" : "card--rainbow"} y6-q-card${cardFeedbackCls}`} aria-label={`Question ${index + 1} of ${items.length}`}>
             <div className="top-bar">
               <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>← Back</button>
               <span className="q-label">Q{index + 1}/{items.length}</span>
-              <span className="exam-timer">{formatClock(elapsedSec)}</span>
+              <div className="top-right">
+                <span className="exam-timer">{formatClock(elapsedSec)}</span>
+                <A11yBar allowReadAloud onPrefsChange={setA11y} />
+              </div>
             </div>
 
             <div className="gps-q-body">
@@ -644,7 +662,7 @@ export function DailyBlastApp({
         const expected = cur.kind === "times_table" ? String(cur.answer) : cur.q.answer;
         const isClock = cur.kind === "quick_maths" && cur.q.clock;
         return (
-          <section className={`card card--rainbow y6-q-card${cardFeedbackCls}`} aria-label={`Question ${index + 1} of ${items.length}`}>
+          <section className={`card ${isExamActive ? "card--exam" : "card--rainbow"} y6-q-card${cardFeedbackCls}`} aria-label={`Question ${index + 1} of ${items.length}`}>
             <div className="top-bar">
               <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>← Back</button>
               <span className="q-label">Q{index + 1}/{items.length}</span>
