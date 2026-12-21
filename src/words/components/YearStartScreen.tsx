@@ -32,6 +32,8 @@ interface YearStartScreenProps {
   onSessionModeChange: (mode: WordsSessionMode) => void;
   onSelectSize: (size: RoundSize) => void;
   onSelectPracticeMode: (mode: PracticeMode) => void;
+  onSelectFriday?: () => void;
+  fridayCount?: number;
   onStart: () => void;
   onInstall: () => void;
 }
@@ -58,6 +60,8 @@ export function YearStartScreen({
   onSessionModeChange,
   onSelectSize,
   onSelectPracticeMode,
+  onSelectFriday,
+  fridayCount = 0,
   onStart,
   onInstall,
 }: YearStartScreenProps) {
@@ -106,7 +110,11 @@ export function YearStartScreen({
         </div>
 
         <div className="blast-controls-col">
-          <div className="mode-toggle" role="tablist" aria-label="Choose mode">
+          <div
+            className={`mode-toggle${onSelectFriday ? " mode-toggle--three" : ""}`}
+            role="tablist"
+            aria-label="Choose mode"
+          >
             <button
               type="button"
               role="tab"
@@ -127,6 +135,17 @@ export function YearStartScreen({
             >
               Official Test
             </button>
+            {onSelectFriday && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={false}
+                className="mode-btn"
+                onClick={onSelectFriday}
+              >
+                {fridayCount > 0 ? `Friday (${fridayCount})` : "Friday List"}
+              </button>
+            )}
           </div>
 
           {!isTest && (

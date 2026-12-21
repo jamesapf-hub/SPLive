@@ -37,12 +37,16 @@ interface AttemptRow {
 interface FridaySpellingsAppProps {
   year: SchoolYear;
   initialSharedList?: FridaySpellingList | null;
+  embeddedInSpelling?: boolean;
+  onSwitchSpellingMode?: (mode: "practice" | "test") => void;
   onExit: () => void;
 }
 
 export function FridaySpellingsApp({
   year,
   initialSharedList = null,
+  embeddedInSpelling = false,
+  onSwitchSpellingMode,
   onExit,
 }: FridaySpellingsAppProps) {
   const theme = YEAR_THEME[year];
@@ -260,7 +264,7 @@ export function FridaySpellingsApp({
 
           <div className="blast-start-body">
             <div className="blast-hero">
-              <h1 className="title">Friday Spellings</h1>
+              <h1 className="title">{embeddedInSpelling ? `${theme.label} Spelling` : "Friday Spellings"}</h1>
               <p className="subtitle">
                 {savedList
                   ? savedList.title || `${savedList.items.length} weekly words saved on this device`
@@ -274,6 +278,38 @@ export function FridaySpellingsApp({
             </div>
 
             <div className="blast-controls-col">
+              {embeddedInSpelling && onSwitchSpellingMode && (
+                <div className="mode-toggle mode-toggle--three" role="tablist" aria-label="Choose mode">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={false}
+                    className="mode-btn"
+                    onClick={() => onSwitchSpellingMode("practice")}
+                  >
+                    Practice
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={false}
+                    className="mode-btn"
+                    onClick={() => onSwitchSpellingMode("test")}
+                  >
+                    Official Test
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected
+                    className="mode-btn mode-btn--active"
+                    style={{ background: theme.accent, color: "#FFFFFF" }}
+                  >
+                    {savedList ? `Friday (${savedList.items.length})` : "Friday List"}
+                  </button>
+                </div>
+              )}
+
               {!savedList ? (
                 <button
                   type="button"
@@ -285,23 +321,19 @@ export function FridaySpellingsApp({
                 </button>
               ) : (
                 <>
-                  <div className="mode-toggle" role="tablist" aria-label="Choose mode">
+                  <div className="topic-grid topic-grid--2" role="group" aria-label="Friday session mode">
                     <button
                       type="button"
-                      role="tab"
-                      aria-selected={!isTestMode}
-                      className={`mode-btn${!isTestMode ? " mode-btn--active" : ""}`}
-                      style={!isTestMode ? { background: theme.accent, color: "#FFFFFF" } : undefined}
+                      className={`chip${!isTestMode ? " chip--active" : ""}`}
+                      style={!isTestMode ? { backgroundColor: theme.accent, borderColor: theme.accent } : undefined}
                       onClick={() => setSessionMode("practice")}
                     >
                       Practice
                     </button>
                     <button
                       type="button"
-                      role="tab"
-                      aria-selected={isTestMode}
-                      className={`mode-btn${isTestMode ? " mode-btn--active" : ""}`}
-                      style={isTestMode ? { background: theme.accent, color: "#FFFFFF" } : undefined}
+                      className={`chip${isTestMode ? " chip--active" : ""}`}
+                      style={isTestMode ? { backgroundColor: theme.accent, borderColor: theme.accent } : undefined}
                       onClick={() => setSessionMode("test")}
                     >
                       Friday Test

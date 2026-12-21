@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import { FridaySpellingsApp } from "./FridaySpellingsApp";
 import { PracticeCard, type CardFeedback } from "./components/PracticeCard";
 import { ResultsScreen } from "./components/ResultsScreen";
 import { TestCard } from "./components/TestCard";
 import { YearStartScreen } from "./components/YearStartScreen";
 import { WORDS_BY_YEAR, type WordEntry, type YearLevel } from "./data";
+import { loadFridayList, type FridaySpellingList } from "./lib/fridaySpellings";
 import {
   buildOfficialTestRound,
   buildRound,
@@ -40,15 +42,20 @@ type Phase = "select" | "practice" | "test" | "results";
 interface WordsAppProps {
   year: YearLevel;
   embedded?: boolean;
+  initialFridayList?: FridaySpellingList | null;
   onExit?: () => void;
 }
 
-export function WordsApp({ year, embedded = false, onExit }: WordsAppProps) {
+export function WordsApp({ year, embedded = false, initialFridayList = null, onExit }: WordsAppProps) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
   const [voice, setVoice] = useVoice();
   useOfflineAudio(year, isOnline, voice);
   const { britishSpeechAvailable } = useBritishSpeech();
 
+  const [showFriday, setShowFriday] = useState(Boolean(initialFridayList));
+  const [fridayCount, setFridayCount] = useState<number>(() =>
+    initialFridayList ? initialFridayList.items.length : (loadFridayList(year)?.items.length ?? 0)
+  );
   const [phase, setPhase] = useState<Phase>("select");
   const [sessionMode, setSessionMode] = useState<WordsSessionMode>("practice");
   const [roundSize, setRoundSize] = useState<RoundSize>(10);
@@ -272,6 +279,26 @@ export function WordsApp({ year, embedded = false, onExit }: WordsAppProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [feedback.state, handleNext, phase]);
 
+  if (showFriday) {
+    return (
+      <FridaySpellingsApp
+        year={year}
+        initialSharedList={initialFridayList}
+        embeddedInSpelling
+        onSwitchSpellingMode={(nextMode) => {
+          setFridayCount(loadFridayList(year)?.items.length ?? 0);
+          setSessionMode(nextMode);
+          setShowFriday(false);
+        }}
+        onExit={() => {
+          setFridayCount(loadFridayList(year)?.items.length ?? 0);
+          if (onExit) onExit();
+          else setShowFriday(false);
+        }}
+      />
+    );
+  }
+
   return (
     <main className={`app-shell${phase === "results" ? " app-shell--top" : ""}`}>
       {!isOnline && (
@@ -297,6 +324,8 @@ export function WordsApp({ year, embedded = false, onExit }: WordsAppProps) {
           onSessionModeChange={setSessionMode}
           onSelectSize={setRoundSize}
           onSelectPracticeMode={setPracticeMode}
+          onSelectFriday={() => setShowFriday(true)}
+          fridayCount={fridayCount}
           onStart={handleStart}
           onInstall={() => {
             void promptInstall();

@@ -4993,15 +4993,6 @@ body.a11y-wide {
   grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
-.hub-grid--five {
-  grid-template-columns: 1fr 1fr;
-  grid-template-rows: repeat(3, minmax(0, 1fr));
-}
-
-.hub-grid--five > .hub-card:nth-child(5) {
-  grid-column: 1 / -1;
-}
-
 .hub-grid--six {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
@@ -5580,23 +5571,6 @@ body:has(.reading-card) #seasonal-canvas {
   .hub-grid--four {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-
-  .hub-grid--five {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-  }
-
-  .hub-grid--five > .hub-card {
-    grid-column: span 2;
-  }
-
-  .hub-grid--five > .hub-card:nth-child(4) {
-    grid-column: 2 / span 2;
-  }
-
-  .hub-grid--five > .hub-card:nth-child(5) {
-    grid-column: 4 / span 2;
   }
 
   .phonics-card {

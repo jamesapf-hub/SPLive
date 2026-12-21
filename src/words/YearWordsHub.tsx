@@ -53,28 +53,10 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
     bg: "#F0FDFA",
     border: "#99F6E4",
   };
-  const fridayTile: HubTile =
-    year === 5
-      ? {
-          view: "friday",
-          title: "Friday Spellings",
-          sub: savedFriday
-            ? `${savedFriday.items.length} words saved${savedFriday.title ? ` • ${savedFriday.title}` : ""}`
-            : "Practise your school's weekly words",
-          accent: "#DB2777",
-          bg: "#FDF2F8",
-          border: "#FBCFE8",
-        }
-      : {
-          view: "friday",
-          title: "Friday Spellings",
-          sub: savedFriday
-            ? `${savedFriday.items.length} words saved${savedFriday.title ? ` • ${savedFriday.title}` : ""}`
-            : "Practise your school's weekly words",
-          accent: "#7C3AED",
-          bg: "#F5F3FF",
-          border: "#DDD6FE",
-        };
+  const spellingSub = (fallback: string) =>
+    savedFriday
+      ? `50 words + ${savedFriday.items.length} Friday spellings`
+      : fallback;
   if (year === 0) {
     return [
       {
@@ -86,7 +68,6 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
         border: theme.border,
       },
       readingTile,
-      fridayTile,
       {
         view: "blast",
         title: "5-Min Blast",
@@ -108,7 +89,6 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
         border: theme.border,
       },
       readingTile,
-      fridayTile,
       {
         view: "blast",
         title: "5-Min Blast",
@@ -132,13 +112,12 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       {
         view: "base",
         title: "Year 2 Spelling",
-        sub: "50 common exception words & audio",
+        sub: spellingSub("50 common exception words & Friday list"),
         accent: theme.accent,
         bg: theme.bg,
         border: theme.border,
       },
       readingTile,
-      fridayTile,
       {
         view: "blast",
         title: "5-Min Blast",
@@ -154,7 +133,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       {
         view: "base",
         title: "Year 6 Spelling",
-        sub: "50 statutory words & audio",
+        sub: spellingSub("50 statutory words & Friday list"),
         accent: theme.accent,
         bg: theme.bg,
         border: theme.border,
@@ -168,7 +147,6 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
         border: "#CBD5E1",
       },
       readingTile,
-      fridayTile,
       {
         view: "blast",
         title: "5-Min Blast",
@@ -183,13 +161,12 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
     {
       view: "base",
       title: `Year ${year} Spelling`,
-      sub: `50 Year ${year} statutory words & audio`,
+      sub: spellingSub(`50 Year ${year} words & Friday list`),
       accent: theme.accent,
       bg: theme.bg,
       border: theme.border,
     },
     readingTile,
-    fridayTile,
     {
       view: "blast",
       title: "5-Min Blast",
@@ -207,7 +184,9 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
   const [sharedFriday] = useState<FridaySpellingList | null>(() =>
     typeof window !== "undefined" ? decodeFridayListHash(window.location.hash) : null
   );
-  const [view, setView] = useState<View>(() => (sharedFriday ? "friday" : "hub"));
+  const [view, setView] = useState<View>(() =>
+    sharedFriday ? (year >= 2 ? "base" : "friday") : "hub"
+  );
   const [savedFriday, setSavedFriday] = useState<FridaySpellingList | null>(() =>
     loadFridayList(year)
   );
@@ -232,13 +211,11 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
 
   const tiles = getTilesForYear(year, savedFriday);
   const gridCls =
-    tiles.length === 5
-      ? "hub-grid hub-grid--five"
-      : tiles.length === 4
-        ? "hub-grid hub-grid--four"
-        : tiles.length === 3
-          ? "hub-grid hub-grid--three"
-          : "hub-grid hub-grid--two";
+    tiles.length === 4
+      ? "hub-grid hub-grid--four"
+      : tiles.length === 3
+        ? "hub-grid hub-grid--three"
+        : "hub-grid hub-grid--two";
 
   const handleShare = async () => {
     const ok = await copyShareUrl({});
@@ -263,7 +240,14 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
   }
 
   if (view === "base" && year >= 2) {
-    return <WordsApp year={year as YearLevel} embedded onExit={() => setView("hub")} />;
+    return (
+      <WordsApp
+        year={year as YearLevel}
+        embedded
+        initialFridayList={sharedFriday}
+        onExit={() => setView("hub")}
+      />
+    );
   }
 
   if (view === "spag" && year === 6) {
