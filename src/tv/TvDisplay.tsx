@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { AlienSvg } from "../english/phonics/AlienSvg";
+import { SoundWord, SuffixWordDisplay, TrickyWordDisplay } from "../english/phonics/PhonicsCardDisplay";
+import { QuickMathsVisual, hasQuickMathsVisual } from "../maths/quick/VisualMathsSvg";
 import { DiagramSvg } from "../maths/year6/components/DiagramSvg";
 import { MathDisplay } from "../maths/year6/components/MathDisplay";
 import type { Y6DiagramSpec } from "../maths/year6/types";
@@ -187,7 +190,8 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
       (screen.kind === "maths_question" && screen.mode === "test") ||
       (screen.kind === "maths_pause" && screen.mode === "test") ||
       (screen.kind === "y6_question" && screen.mode === "test") ||
-      (screen.kind === "gps_question" && screen.mode === "test");
+      (screen.kind === "gps_question" && screen.mode === "test") ||
+      (screen.kind === "blast_question" && screen.mode === "test");
     document.body.classList.toggle("exam-body", isExam);
     return () => {
       document.body.classList.remove("exam-body");
@@ -760,6 +764,215 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
                     {item.marksAwarded}/{item.marks}m
                   </span>
                   <span className="result-time">{item.correct ? "✓" : item.expected}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {screen.kind === "phonics_card" && (
+          <section className="card card--rainbow tv-content-card tv-center-block" aria-label="Phonics flashcard">
+            <div className="top-bar" style={{ width: "100%" }}>
+              <span className="pill pill--soft">{screen.title}</span>
+              <span className="q-label">
+                {screen.cardNumber}/{screen.totalCards}
+              </span>
+              <span className="pill pill--mint">✓ {screen.correctSoFar}</span>
+            </div>
+
+            <div className="tv-phonics-stage">
+              {screen.card.cardKind === "word" && (
+                <>
+                  {screen.card.isAlien && (
+                    <div className="tv-alien-wrap">
+                      <AlienSvg variant={screen.card.alienVariant ?? 0} />
+                    </div>
+                  )}
+                  <SoundWord
+                    word={screen.card.word}
+                    graphemes={screen.card.graphemes}
+                    showButtons={screen.card.showButtons}
+                  />
+                </>
+              )}
+              {screen.card.cardKind === "tricky" && <TrickyWordDisplay word={screen.card.word} />}
+              {screen.card.cardKind === "suffix" && (
+                <SuffixWordDisplay
+                  entry={{
+                    word: screen.card.word,
+                    root: screen.card.root,
+                    suffix: screen.card.suffix,
+                    suffixGroup: "ed_ing",
+                    ruleTip: screen.card.ruleTip,
+                    audioUrl: "",
+                  }}
+                  showBreakdown={screen.card.showBreakdown}
+                />
+              )}
+              {screen.card.cardKind === "gpc" && (
+                <>
+                  <div className="phonics-flashcard-grapheme tv-gpc-big">{screen.card.grapheme}</div>
+                  {screen.card.revealed && (
+                    <div className="phonics-flashcard-info">
+                      <p className="phonics-tip" style={{ fontSize: "clamp(1.2rem, 3dvh, 1.8rem)" }}>
+                        {screen.card.tip}
+                      </p>
+                      <p className="phonics-split-note" style={{ fontSize: "clamp(1.3rem, 3.2dvh, 2rem)" }}>
+                        Example: <strong>{screen.card.exampleWord}</strong>
+                      </p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </section>
+        )}
+
+        {screen.kind === "phonics_results" && (
+          <section className="card card--rainbow card--results tv-content-card">
+            <div className="results-header">
+              <span className="badge badge--orange">{screen.title}</span>
+              <div className="score-ring">
+                <span className="score-main">{screen.correctCount}</span>
+                <span className="score-total">/ {screen.totalCards}</span>
+              </div>
+              <span className="pill pill--mint">
+                {screen.totalCards > 0 ? Math.round((screen.correctCount / screen.totalCards) * 100) : 0}%
+              </span>
+            </div>
+            <div className="results-list">
+              {screen.items.map((item, idx) => (
+                <div
+                  key={`${item.label}-${idx}`}
+                  className={`result-row ${item.ok ? "result-row--correct" : "result-row--wrong"}`}
+                >
+                  <span className="result-num">{idx + 1}</span>
+                  <span className="result-eq">{item.label}</span>
+                  <span className={`result-answer ${item.ok ? "result-answer--ok" : "result-answer--bad"}`}>
+                    {item.ok ? "✓" : "Try again"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {screen.kind === "blast_question" && (() => {
+          const isExam = screen.mode === "test";
+          const hasVisual = hasQuickMathsVisual(screen);
+          const sentenceParts = screen.sentenceWithBlank ? screen.sentenceWithBlank.split("_____") : null;
+          return (
+            <section
+              className={`card tv-content-card tv-center-block${
+                isExam ? " card--exam" : " card--rainbow"
+              }`}
+            >
+              <div className="top-bar" style={{ width: "100%" }}>
+                <span className="pill pill--soft">{screen.yearLabel} • 5-Min Blast</span>
+                <span className="q-label">
+                  Q{screen.questionNumber}/{screen.totalQuestions}
+                </span>
+                <span className="pill pill--soft">{isExam ? "Test" : screen.mode === "daily" ? "Today's" : "Practice"}</span>
+              </div>
+
+              <div className="tv-y6-prompt">
+                <MathDisplay text={screen.prompt} />
+              </div>
+
+              {screen.context && (
+                <div className="gps-context-box" style={{ maxWidth: 860, fontSize: "clamp(1.1rem, 2.8dvh, 1.8rem)" }}>
+                  {screen.context}
+                </div>
+              )}
+
+              {sentenceParts && (
+                <div className="tv-sentence-box">
+                  {sentenceParts.map((part, idx) => (
+                    <span key={idx}>
+                      {part}
+                      {idx < sentenceParts.length - 1 && <span className="blank-line" aria-label="blank" />}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {hasVisual && (
+                <div className="y6-diagram-box" style={{ maxWidth: 480 }}>
+                  <QuickMathsVisual q={screen} />
+                </div>
+              )}
+
+              {Boolean(screen.diagram) && (
+                <div className="y6-diagram-box" style={{ maxWidth: 480 }}>
+                  <DiagramSvg spec={screen.diagram as Y6DiagramSpec} />
+                </div>
+              )}
+
+              {screen.phonicsWord && (
+                <div className="tv-phonics-stage">
+                  {screen.phonicsWord.isAlien && (
+                    <div className="tv-alien-wrap">
+                      <AlienSvg variant={screen.phonicsWord.alienVariant ?? 0} />
+                    </div>
+                  )}
+                  <SoundWord
+                    word={screen.phonicsWord.word}
+                    graphemes={screen.phonicsWord.graphemes}
+                    showButtons={screen.phonicsWord.showButtons}
+                  />
+                </div>
+              )}
+
+              {!isExam && typeof screen.correct === "boolean" && (
+                <div
+                  className={`feedback ${screen.correct ? "feedback--correct" : "feedback--wrong"}`}
+                  style={{ maxWidth: 820 }}
+                >
+                  <div className="feedback-head">
+                    <span className={`feedback-badge${screen.correct ? "" : " feedback-badge--wrong"}`}>
+                      {screen.correct ? "Correct!" : `Answer: ${screen.expectedAnswer ?? ""}`}
+                    </span>
+                  </div>
+                  {screen.explanation && <p className="y6-explanation">{screen.explanation}</p>}
+                </div>
+              )}
+
+              {!isExam && typeof screen.correct !== "boolean" && screen.inputDisplay && (
+                <div className="tv-answer-echo">
+                  <MathDisplay text={screen.inputDisplay} />
+                </div>
+              )}
+            </section>
+          );
+        })()}
+
+        {screen.kind === "blast_results" && (
+          <section className="card card--rainbow card--results tv-content-card">
+            <div className="results-header">
+              <span className="badge badge--amber">
+                {screen.yearLabel} • {screen.modeLabel}
+              </span>
+              <div className="score-ring">
+                <span className="score-main">{screen.correctCount}</span>
+                <span className="score-total">/ {screen.totalQuestions}</span>
+              </div>
+              <span className="pill pill--mint">
+                {screen.totalQuestions > 0 ? Math.round((screen.correctCount / screen.totalQuestions) * 100) : 0}%
+              </span>
+            </div>
+            <div className="results-list">
+              {screen.items.map((item, idx) => (
+                <div
+                  key={`${item.label}-${idx}`}
+                  className={`result-row ${item.ok ? "result-row--correct" : "result-row--wrong"}`}
+                >
+                  <span className="result-num">{idx + 1}</span>
+                  <span className="result-eq">
+                    <MathDisplay text={item.label} />
+                  </span>
+                  <span className={`result-answer ${item.ok ? "result-answer--ok" : "result-answer--bad"}`}>
+                    {item.ok ? `✓ ${item.user}` : `${item.user} → ${item.expected}`}
+                  </span>
                 </div>
               ))}
             </div>

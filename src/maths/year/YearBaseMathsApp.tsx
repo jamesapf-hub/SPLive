@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
+import { WorksheetModal } from "../../shared/WorksheetModal";
 import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import {
   loadA11yPrefs,
@@ -9,7 +10,8 @@ import {
   type A11yPrefs,
 } from "../../shared/a11y";
 import { TONAL_BTN_SHADOW, YEAR_THEME } from "../../shared/yearMeta";
-import { ClockSvg } from "../quick/ClockSvg";
+import { MathDisplay } from "../year6/components/MathDisplay";
+import { QuickMathsVisual, hasQuickMathsVisual } from "../quick/VisualMathsSvg";
 import { EquationPrompt } from "../components/EquationPrompt";
 import type { QuickMathsQuestion } from "../quick/generator";
 import { Y6QuestionCard } from "../year6/components/Y6QuestionCard";
@@ -46,6 +48,7 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
     Array<{ prompt: string; user: string; expected: string; ok: boolean }>
   >([]);
   const [showCert, setShowCert] = useState(false);
+  const [showSheet, setShowSheet] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
 
   const total = year === 5 ? y5Qs.length : quickQs.length;
@@ -190,8 +193,28 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
               >
                 Start Practice (10 Qs)
               </button>
+
+              <div className="sub-actions-row">
+                <button
+                  type="button"
+                  className="sub-chip"
+                  onClick={() => setShowSheet(true)}
+                >
+                  🖨 Print Sheet
+                </button>
+              </div>
             </div>
           </div>
+
+          {showSheet && (
+            <WorksheetModal
+              kind="maths"
+              year={year}
+              topic={topic}
+              topicLabel={topics.find((t) => t.id === topic)?.label ?? "Mixed"}
+              onClose={() => setShowSheet(false)}
+            />
+          )}
         </section>
       )}
 
@@ -263,7 +286,7 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
             <div className="y6-q-left">
               <div
                 className={`y6-prompt-box${
-                  qQuick.clock ? " y6-prompt-box--compact" : " y6-prompt-box--equation"
+                  hasQuickMathsVisual(qQuick) ? " y6-prompt-box--compact" : " y6-prompt-box--equation"
                 }`}
               >
                 <EquationPrompt
@@ -275,9 +298,9 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                 />
               </div>
 
-              {qQuick.clock && (
+              {hasQuickMathsVisual(qQuick) && (
                 <div className="y6-diagram-box">
-                  <ClockSvg hours={qQuick.clock.hours} minutes={qQuick.clock.minutes} />
+                  <QuickMathsVisual q={qQuick} />
                 </div>
               )}
             </div>
@@ -299,7 +322,7 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                       >
                         {showOk && <span className="y6-choice-check">✓</span>}
                         {showBad && <span className="y6-choice-check">✗</span>}
-                        <span>{c}</span>
+                        <MathDisplay text={c} />
                       </button>
                     );
                   })}

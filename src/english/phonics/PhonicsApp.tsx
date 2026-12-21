@@ -562,6 +562,12 @@ export function PhonicsApp({
                 {getStartButtonLabel()}
               </button>
 
+              <div className="sub-actions-row">
+                <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=phonics">
+                  📺 TV
+                </a>
+              </div>
+
               {!embedded && (
                 <InstallShareRow
                   isInstalled={isInstalled}

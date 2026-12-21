@@ -131,4 +131,52 @@ describe("TV screen protocol shapes", () => {
       expect(JSON.parse(JSON.stringify(s))).toEqual(s);
     }
   });
+
+  it("round-trips Phonics and 5-Min Blast TV states", () => {
+    const states: TvScreenState[] = [
+      {
+        kind: "phonics_card",
+        title: "Reception Phonics",
+        cardNumber: 1,
+        totalCards: 10,
+        correctSoFar: 0,
+        card: {
+          cardKind: "word",
+          word: "ship",
+          graphemes: ["sh", "i", "p"],
+          isAlien: false,
+          showButtons: true,
+        },
+      },
+      {
+        kind: "phonics_results",
+        title: "Reception Phonics",
+        correctCount: 9,
+        totalCards: 10,
+        items: [{ label: "ship", ok: true }],
+      },
+      {
+        kind: "blast_question",
+        yearLabel: "Year 2",
+        mode: "practice",
+        questionNumber: 3,
+        totalQuestions: 10,
+        prompt: "How much money is shown?",
+        money: { coins: [50, 20, 10] },
+        inputDisplay: "80p",
+      },
+      {
+        kind: "blast_results",
+        yearLabel: "Year 2",
+        modeLabel: "Today's Challenge",
+        correctCount: 8,
+        totalQuestions: 10,
+        items: [{ label: "5 × 2 =", user: "10", expected: "10", ok: true }],
+      },
+    ];
+
+    for (const s of states) {
+      expect(JSON.parse(JSON.stringify(s))).toEqual(s);
+    }
+  });
 });

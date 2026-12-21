@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { DailyBlastApp } from "../daily/DailyBlastApp";
 import type { BlastYear } from "../daily/blastBuilder";
 import { Year6GpsApp } from "../english/gps/Year6GpsApp";
@@ -11,11 +11,17 @@ import { copyShareUrl } from "../shared/shareLink";
 import { usePwa } from "../shared/usePwa";
 import { useVoice } from "../shared/voice";
 import { YEAR_THEME, type SchoolYear } from "../shared/yearMeta";
+import { FridaySpellingsApp } from "./FridaySpellingsApp";
 import { WordsApp } from "./WordsApp";
 import type { YearLevel } from "./data";
+import {
+  decodeFridayListHash,
+  loadFridayList,
+  type FridaySpellingList,
+} from "./lib/fridaySpellings";
 import { useOfflineAudio } from "./lib/offlineAudio";
 
-type View = "hub" | "base" | "phonics" | "spag" | "reading" | "blast";
+type View = "hub" | "base" | "phonics" | "spag" | "reading" | "friday" | "blast";
 
 interface HubTile {
   view: Exclude<View, "hub">;
@@ -26,7 +32,7 @@ interface HubTile {
   border: string;
 }
 
-function getTilesForYear(year: SchoolYear): HubTile[] {
+function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | null): HubTile[] {
   const theme = YEAR_THEME[year];
   const readingCount = getReadingPassagesForYear(year).length;
   const readingSub =
@@ -47,6 +53,28 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
     bg: "#F0FDFA",
     border: "#99F6E4",
   };
+  const fridayTile: HubTile =
+    year === 5
+      ? {
+          view: "friday",
+          title: "Friday Spellings",
+          sub: savedFriday
+            ? `${savedFriday.items.length} words saved${savedFriday.title ? ` • ${savedFriday.title}` : ""}`
+            : "Practise your school's weekly words",
+          accent: "#DB2777",
+          bg: "#FDF2F8",
+          border: "#FBCFE8",
+        }
+      : {
+          view: "friday",
+          title: "Friday Spellings",
+          sub: savedFriday
+            ? `${savedFriday.items.length} words saved${savedFriday.title ? ` • ${savedFriday.title}` : ""}`
+            : "Practise your school's weekly words",
+          accent: "#7C3AED",
+          bg: "#F5F3FF",
+          border: "#DDD6FE",
+        };
   if (year === 0) {
     return [
       {
@@ -58,6 +86,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
         border: theme.border,
       },
       readingTile,
+      fridayTile,
       {
         view: "blast",
         title: "5-Min Blast",
@@ -79,6 +108,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
         border: theme.border,
       },
       readingTile,
+      fridayTile,
       {
         view: "blast",
         title: "5-Min Blast",
@@ -108,6 +138,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
         border: theme.border,
       },
       readingTile,
+      fridayTile,
       {
         view: "blast",
         title: "5-Min Blast",
@@ -137,6 +168,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
         border: "#CBD5E1",
       },
       readingTile,
+      fridayTile,
       {
         view: "blast",
         title: "5-Min Blast",
@@ -157,6 +189,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
       border: theme.border,
     },
     readingTile,
+    fridayTile,
     {
       view: "blast",
       title: "5-Min Blast",
@@ -171,21 +204,41 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
 export function YearWordsHub({ year }: { year: SchoolYear }) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
   const [voice] = useVoice();
-  const [view, setView] = useState<View>("hub");
+  const [sharedFriday] = useState<FridaySpellingList | null>(() =>
+    typeof window !== "undefined" ? decodeFridayListHash(window.location.hash) : null
+  );
+  const [view, setView] = useState<View>(() => (sharedFriday ? "friday" : "hub"));
+  const [savedFriday, setSavedFriday] = useState<FridaySpellingList | null>(() =>
+    loadFridayList(year)
+  );
   const [copied, setCopied] = useState(false);
   const yearLabel = YEAR_THEME[year].label;
+
+  useEffect(() => {
+    if (sharedFriday && typeof window !== "undefined" && window.location.hash.startsWith("#friday=")) {
+      window.history.replaceState({}, "", window.location.pathname + window.location.search);
+    }
+  }, [sharedFriday]);
+
+  useEffect(() => {
+    if (view === "hub") {
+      setSavedFriday(loadFridayList(year));
+    }
+  }, [view, year]);
 
   // Pre-cache spelling audio for Years 2–6 as soon as the parent/child opens the Year Words PWA.
   const audioYear = (year >= 2 ? year : 3) as YearLevel;
   const offlineAudio = useOfflineAudio(audioYear, year >= 2 && isOnline, voice);
 
-  const tiles = getTilesForYear(year);
+  const tiles = getTilesForYear(year, savedFriday);
   const gridCls =
-    tiles.length === 4
-      ? "hub-grid hub-grid--four"
-      : tiles.length === 3
-        ? "hub-grid hub-grid--three"
-        : "hub-grid hub-grid--two";
+    tiles.length === 5
+      ? "hub-grid hub-grid--five"
+      : tiles.length === 4
+        ? "hub-grid hub-grid--four"
+        : tiles.length === 3
+          ? "hub-grid hub-grid--three"
+          : "hub-grid hub-grid--two";
 
   const handleShare = async () => {
     const ok = await copyShareUrl({});
@@ -219,6 +272,16 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
 
   if (view === "reading") {
     return <ReadingApp year={year} embedded onExit={() => setView("hub")} />;
+  }
+
+  if (view === "friday") {
+    return (
+      <FridaySpellingsApp
+        year={year}
+        initialSharedList={sharedFriday}
+        onExit={() => setView("hub")}
+      />
+    );
   }
 
   return (

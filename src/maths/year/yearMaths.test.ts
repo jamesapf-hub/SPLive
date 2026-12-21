@@ -40,6 +40,12 @@ describe("Year-scoped Maths generators (Reception, Years 1-5)", () => {
       expect(ans).toBeGreaterThanOrEqual(1);
       expect(ans).toBeLessThanOrEqual(10);
     }
+
+    const shapes = generateYearQuickMaths(0, "shapes", 12, rng);
+    for (const q of shapes) {
+      expect(q.shape).toBeDefined();
+      expect(q.choices).toContain(q.answer);
+    }
   });
 
   it("Year 1 generates valid bonds to 10/20, doubles <= 20, and o'clock/half-past clocks", () => {
@@ -98,6 +104,18 @@ describe("Year-scoped Maths generators (Reception, Years 1-5)", () => {
     expect(qs).toHaveLength(20);
     for (const q of qs) {
       expect(q.answer.length).toBeGreaterThan(0);
+    }
+
+    const money = generateYearQuickMaths(4, "money", 10, rng);
+    for (const q of money) {
+      expect(q.money).toBeDefined();
+      expect(q.choices).toContain(q.answer);
+    }
+
+    const sf = generateYearQuickMaths(4, "shapes_fractions", 12, rng);
+    for (const q of sf) {
+      expect(Boolean(q.shape || q.fraction)).toBe(true);
+      expect(q.choices).toContain(q.answer);
     }
   });
 

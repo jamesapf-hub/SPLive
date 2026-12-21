@@ -4908,11 +4908,17 @@ body.a11y-wide {
 }
 
 @media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
   body * {
     visibility: hidden;
   }
   .cert-sheet,
-  .cert-sheet * {
+  .cert-sheet *,
+  .worksheet-sheet,
+  .worksheet-sheet * {
     visibility: visible;
   }
   .cert-sheet {
@@ -4920,6 +4926,29 @@ body.a11y-wide {
     inset: 16px;
     border: none;
     background: #ffffff;
+  }
+  .worksheet-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    border: none;
+    background: #ffffff;
+    box-shadow: none;
+    padding: 0;
+  }
+  .worksheet-answers {
+    break-before: page;
+    page-break-before: always;
+  }
+  .worksheet-q-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .cert-backdrop {
+    position: static;
+    background: none;
+    padding: 0;
   }
   .no-print {
     display: none !important;
@@ -4962,6 +4991,15 @@ body.a11y-wide {
 .hub-grid--four {
   grid-template-columns: 1fr 1fr;
   grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.hub-grid--five {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+.hub-grid--five > .hub-card:nth-child(5) {
+  grid-column: 1 / -1;
 }
 
 .hub-grid--six {
@@ -5544,6 +5582,23 @@ body:has(.reading-card) #seasonal-canvas {
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
 
+  .hub-grid--five {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .hub-grid--five > .hub-card {
+    grid-column: span 2;
+  }
+
+  .hub-grid--five > .hub-card:nth-child(4) {
+    grid-column: 2 / span 2;
+  }
+
+  .hub-grid--five > .hub-card:nth-child(5) {
+    grid-column: 4 / span 2;
+  }
+
   .phonics-card {
     width: var(--stage-w);
     max-width: none;
@@ -5760,4 +5815,388 @@ body.exam-body #seasonal-canvas {
   .seasonal-sway {
     animation: none !important;
   }
+}
+
+/* Visual Maths SVGs (UK Money, Fractions, 2D Shapes) */
+.qm-visual-svg {
+  display: block;
+  width: min(100%, 300px);
+  height: auto;
+  max-height: clamp(130px, 26dvh, 210px);
+  margin: 0 auto;
+}
+
+.qm-money-svg {
+  width: min(100%, 340px);
+  max-height: clamp(120px, 24dvh, 190px);
+}
+
+.qm-fraction-svg {
+  width: min(100%, 240px);
+  max-height: clamp(120px, 24dvh, 195px);
+}
+
+.qm-shape-svg {
+  width: min(100%, 250px);
+  max-height: clamp(120px, 24dvh, 190px);
+}
+
+.qm-visual-svg--compact {
+  width: auto;
+  max-width: 100%;
+  max-height: 78px;
+}
+
+/* TV Mode — Phonics & 5-Min Blast */
+.tv-phonics-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 10px 0;
+}
+
+.tv-alien-wrap {
+  width: clamp(90px, 16dvh, 150px);
+  height: clamp(90px, 16dvh, 150px);
+}
+
+.tv-alien-wrap svg {
+  width: 100%;
+  height: 100%;
+}
+
+.tv-gpc-big {
+  font-size: clamp(4.5rem, 16dvh, 9rem) !important;
+}
+
+.tv-sentence-box {
+  max-width: 860px;
+  font-size: clamp(1.35rem, 3.4dvh, 2.2rem);
+  font-weight: 700;
+  line-height: 1.5;
+  color: #0f172a;
+  text-align: center;
+  padding: 14px 22px;
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+  border-radius: 16px;
+}
+
+.tv-remote-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 8px 0;
+}
+
+.tv-remote-eq {
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.remote-mark-row {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  max-width: 360px;
+}
+
+.remote-mark-row > button {
+  flex: 1 1 0;
+  max-width: none;
+}
+
+/* Printable Worksheet Modal */
+.worksheet-modal {
+  max-width: 820px;
+  width: min(94vw, 820px);
+  max-height: 90dvh;
+  overflow-y: auto;
+}
+
+.worksheet-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.worksheet-control-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.worksheet-sheet {
+  background: #ffffff;
+  color: #0f172a;
+  border: 2px solid #cbd5e1;
+  border-radius: 14px;
+  padding: 18px 20px;
+  text-align: left;
+}
+
+.worksheet-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 2px solid #0f172a;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.worksheet-title {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: #0f172a;
+}
+
+.worksheet-meta {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.worksheet-score-box {
+  border: 2px solid #0f172a;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.worksheet-instructions {
+  margin: 0 0 12px;
+  font-size: 0.88rem;
+  color: #334155;
+  font-weight: 600;
+}
+
+.worksheet-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.worksheet-q-card {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.worksheet-q-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.worksheet-q-num {
+  color: #475569;
+  flex: 0 0 auto;
+}
+
+.worksheet-q-visual {
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.worksheet-q-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.worksheet-choice-chip {
+  border: 1.5px solid #94a3b8;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.worksheet-answer-box {
+  margin-top: auto;
+  border-top: 1px dashed #cbd5e1;
+  padding-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #64748b;
+  min-height: 24px;
+}
+
+.worksheet-answers {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 2px solid #0f172a;
+}
+
+.worksheet-answers-title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.worksheet-answers-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 12px;
+  font-size: 0.88rem;
+}
+
+.lcwc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.lcwc-table th,
+.lcwc-table td {
+  border: 1.5px solid #334155;
+  padding: 8px 10px;
+  text-align: center;
+}
+
+.lcwc-table th {
+  background: #f1f5f9;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+.lcwc-table td {
+  height: 38px;
+}
+
+.lcwc-word {
+  text-align: left !important;
+  font-weight: 800;
+  font-size: 1.02rem;
+  letter-spacing: 0.02em;
+}
+
+.lcwc-check {
+  width: 44px;
+}
+
+@media (max-width: 600px) {
+  .worksheet-grid {
+    grid-template-columns: 1fr;
+  }
+  .worksheet-answers-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Friday Spellings */
+.friday-preview-box {
+  width: 100%;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.friday-word-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.friday-word-chip {
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #1e293b;
+}
+
+.friday-word-chip--more {
+  background: #eef2ff;
+  border-color: #c7d2fe;
+  color: #3730a3;
+}
+
+.friday-editor-card {
+  width: min(100%, 620px);
+}
+
+.friday-editor {
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.friday-title-input {
+  text-align: left;
+  font-size: 0.96rem;
+  padding: 10px 14px;
+}
+
+.friday-textarea {
+  width: 100%;
+  min-height: 150px;
+  resize: vertical;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.55;
+  color: var(--ink);
+  background: #ffffff;
+}
+
+.friday-textarea:focus {
+  outline: none;
+  border-color: #7c3aed;
+}
+
+.friday-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+}
+
+.friday-editor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+}
+
+.friday-editor-actions > .btn-primary,
+.friday-editor-actions > .btn-secondary {
+  flex: 1 1 140px;
+  max-width: 220px;
 }

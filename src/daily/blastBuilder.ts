@@ -19,7 +19,7 @@ export const BLAST_YEAR_META: Record<
 > = {
   0: { label: "Reception", summary: "5 early numbers + 5 Phases 2–4 phonics words", accent: "#0891B2", bg: "#ECFEFF", border: "#A5F3FC" },
   1: { label: "Year 1", summary: "5 number bonds & doubles + 5 phonics words", accent: "#EA580C", bg: "#FFF7ED", border: "#FED7AA" },
-  2: { label: "Year 2", summary: "5 bonds, doubles & time + 5 times tables (2×, 5×, 10×)", accent: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
+  2: { label: "Year 2", summary: "5 bonds, time & 2×/5×/10× + 5 Year 2 words", accent: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
   3: { label: "Year 3", summary: "5 times tables (2, 3, 4, 5, 8, 10×) + 5 Year 3 words", accent: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
   4: { label: "Year 4", summary: "5 times tables (1–12×) + 5 Year 4 words", accent: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
   5: { label: "Year 5", summary: "5 arithmetic, fractions & decimals + 5 Year 5 words", accent: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
@@ -154,12 +154,11 @@ export function buildDailyBlast(year: BlastYear, rng: () => number = cryptoRng):
 
   if (year === 2) {
     const maths = [
-      ...generateQuickMaths("bonds", 2, rng),
-      ...generateQuickMaths("doubles", 1, rng),
-      ...generateQuickMaths("time", 2, rng),
+      ...generateQuickMaths("bonds", 1, rng),
+      ...generateQuickMaths("time", 1, rng),
     ].map((q) => ({ kind: "quick_maths" as const, q }));
-    const tt = pickTables([2, 5, 10], 5, rng);
-    return [...maths, ...tt];
+    const tt = pickTables([2, 5, 10], 3, rng);
+    return [...maths, ...tt, ...pickSpellings(2, 5, rng)];
   }
 
   if (year === 3) {

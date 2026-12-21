@@ -1,4 +1,19 @@
-export type QuickMathsTopic = "mixed" | "bonds" | "doubles" | "division" | "time";
+import type { FractionSpec, MoneySpec, ShapeSpec } from "./VisualMathsSvg";
+import {
+  makeUkMoneyQuestion,
+  makeVisualFractionQuestion,
+  makeVisualShapeQuestion,
+} from "./visualGenerator";
+
+export type QuickMathsTopic =
+  | "mixed"
+  | "bonds"
+  | "doubles"
+  | "division"
+  | "time"
+  | "money"
+  | "fractions"
+  | "shapes";
 
 export interface QuickMathsQuestion {
   id: string;
@@ -8,6 +23,9 @@ export interface QuickMathsQuestion {
   answer: string;
   choices?: string[];
   clock?: { hours: number; minutes: number };
+  money?: MoneySpec;
+  fraction?: FractionSpec;
+  shape?: ShapeSpec;
   explanation: string;
 }
 
@@ -125,7 +143,10 @@ export function generateQuickMaths(
     if (t === "bonds") out.push(makeBond(id, rng));
     else if (t === "doubles") out.push(makeDoubleOrHalf(id, rng));
     else if (t === "division") out.push(makeDivision(id, rng));
-    else out.push(makeTime(id, rng));
+    else if (t === "time") out.push(makeTime(id, rng));
+    else if (t === "money") out.push(makeUkMoneyQuestion(id, 4, rng));
+    else if (t === "fractions") out.push(makeVisualFractionQuestion(id, 3, rng));
+    else out.push(makeVisualShapeQuestion(id, 3, rng));
   }
   return out;
 }

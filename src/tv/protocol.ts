@@ -1,3 +1,32 @@
+export type TvUkCoin = 1 | 2 | 5 | 10 | 20 | 50 | 100 | 200;
+
+export interface TvMoneySpec {
+  coins: TvUkCoin[];
+}
+
+export interface TvFractionSpec {
+  kind: "pie" | "bar";
+  total: number;
+  shaded: number;
+}
+
+export type TvShapeId =
+  | "circle"
+  | "triangle"
+  | "square"
+  | "rectangle"
+  | "pentagon"
+  | "hexagon"
+  | "octagon"
+  | "rhombus"
+  | "trapezium"
+  | "right_triangle";
+
+export interface TvShapeSpec {
+  shape: TvShapeId;
+  showSymmetry?: boolean;
+}
+
 export type TvRole = "tv" | "phone";
 
 export type TvYearLevel = 2 | 3 | 4 | 5 | 6;
@@ -30,6 +59,44 @@ export interface TvMathsResultItem {
   timedOut: boolean;
   elapsedMs: number;
 }
+
+export interface TvPhonicsResultItem {
+  label: string;
+  ok: boolean;
+}
+
+export interface TvBlastResultItem {
+  label: string;
+  user: string;
+  expected: string;
+  ok: boolean;
+}
+
+export type TvPhonicsCardPayload =
+  | {
+      cardKind: "word";
+      word: string;
+      graphemes: string[];
+      isAlien: boolean;
+      alienVariant?: number;
+      showButtons: boolean;
+    }
+  | { cardKind: "tricky"; word: string }
+  | {
+      cardKind: "suffix";
+      word: string;
+      root: string;
+      suffix: string;
+      ruleTip: string;
+      showBreakdown: boolean;
+    }
+  | {
+      cardKind: "gpc";
+      grapheme: string;
+      tip: string;
+      exampleWord: string;
+      revealed: boolean;
+    };
 
 export interface TvY6ResultItem {
   number: number;
@@ -145,6 +212,55 @@ export type TvScreenState =
       maxMarks: number;
       bandLabel: string;
       items: TvY6ResultItem[];
+    }
+  | {
+      kind: "phonics_card";
+      title: string;
+      cardNumber: number;
+      totalCards: number;
+      correctSoFar: number;
+      card: TvPhonicsCardPayload;
+    }
+  | {
+      kind: "phonics_results";
+      title: string;
+      correctCount: number;
+      totalCards: number;
+      items: TvPhonicsResultItem[];
+    }
+  | {
+      kind: "blast_question";
+      yearLabel: string;
+      mode: "daily" | "test" | "practice";
+      questionNumber: number;
+      totalQuestions: number;
+      prompt: string;
+      context?: string;
+      sentenceWithBlank?: string;
+      clock?: { hours: number; minutes: number };
+      money?: TvMoneySpec;
+      fraction?: TvFractionSpec;
+      shape?: TvShapeSpec;
+      diagram?: unknown;
+      phonicsWord?: {
+        word: string;
+        graphemes: string[];
+        isAlien: boolean;
+        alienVariant?: number;
+        showButtons: boolean;
+      };
+      inputDisplay: string;
+      correct?: boolean;
+      expectedAnswer?: string;
+      explanation?: string;
+    }
+  | {
+      kind: "blast_results";
+      yearLabel: string;
+      modeLabel: string;
+      correctCount: number;
+      totalQuestions: number;
+      items: TvBlastResultItem[];
     };
 
 export type ClientToServerMsg =

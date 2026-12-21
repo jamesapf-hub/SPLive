@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { YEAR_META, type YearLevel } from "../words/data";
+import { RemoteBlastController } from "./RemoteBlastController";
 import { RemoteGpsController } from "./RemoteGpsController";
 import { RemoteMathsController } from "./RemoteMathsController";
+import { RemotePhonicsController } from "./RemotePhonicsController";
 import { RemoteWordsController } from "./RemoteWordsController";
 import { RemoteY6Controller } from "./RemoteY6Controller";
 import {
@@ -15,7 +17,7 @@ import {
 } from "./protocol";
 import { useTvSocket } from "./useTvSocket";
 
-type RemoteApp = "menu" | "maths" | "year-6-maths" | "year-6-gps" | YearLevel;
+type RemoteApp = "menu" | "blast" | "phonics" | "maths" | "year-6-maths" | "year-6-gps" | YearLevel;
 
 interface TvRemoteProps {
   initialCode?: string;
@@ -25,6 +27,8 @@ interface TvRemoteProps {
 
 function parseInitialApp(raw: string | null | undefined): RemoteApp {
   if (!raw) return "menu";
+  if (raw === "blast") return "blast";
+  if (raw === "phonics") return "phonics";
   if (raw === "maths") return "maths";
   if (raw === "year-6-maths") return "year-6-maths";
   if (raw === "year-6-gps") return "year-6-gps";
@@ -165,6 +169,24 @@ export function TvRemote({ initialCode = "", initialApp = null, onBack }: TvRemo
           <div className="hub-grid" style={{ width: "100%", flex: "0 0 auto", gridTemplateRows: "auto" }}>
             <button
               type="button"
+              className="hub-card hub-card--amber"
+              style={{ padding: "14px 10px" }}
+              onClick={() => setActiveApp("blast")}
+            >
+              <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>⚡ 5-Min Blast</span>
+              <span className="hub-card-sub">Reception – Year 6</span>
+            </button>
+            <button
+              type="button"
+              className="hub-card hub-card--orange"
+              style={{ padding: "14px 10px" }}
+              onClick={() => setActiveApp("phonics")}
+            >
+              <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>🔤 Phonics</span>
+              <span className="hub-card-sub">Reception – Year 2</span>
+            </button>
+            <button
+              type="button"
               className="hub-card hub-card--blue"
               style={{ padding: "14px 10px" }}
               onClick={() => setActiveApp("maths")}
@@ -209,6 +231,14 @@ export function TvRemote({ initialCode = "", initialApp = null, onBack }: TvRemo
             ))}
           </div>
         </section>
+      )}
+
+      {activeApp === "blast" && (
+        <RemoteBlastController send={sendWithSync} onExit={() => setActiveApp("menu")} />
+      )}
+
+      {activeApp === "phonics" && (
+        <RemotePhonicsController send={sendWithSync} onExit={() => setActiveApp("menu")} />
       )}
 
       {activeApp === "maths" && (

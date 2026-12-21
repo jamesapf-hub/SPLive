@@ -7,7 +7,8 @@ import { TONAL_BTN_SHADOW } from "../../shared/yearMeta";
 import { loadA11yPrefs, speakQuestionText, stopQuestionSpeech, type A11yPrefs } from "../../shared/a11y";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
-import { ClockSvg } from "./ClockSvg";
+import { MathDisplay } from "../year6/components/MathDisplay";
+import { QuickMathsVisual, hasQuickMathsVisual } from "./VisualMathsSvg";
 import { EquationPrompt } from "../components/EquationPrompt";
 import { generateQuickMaths, type QuickMathsQuestion, type QuickMathsTopic } from "./generator";
 
@@ -19,6 +20,19 @@ const TOPICS: Array<{ id: QuickMathsTopic; label: string }> = [
   { id: "doubles", label: "Doubles & Halves" },
   { id: "division", label: "Division Facts" },
   { id: "time", label: "Telling the Time" },
+  { id: "money", label: "UK Money" },
+  { id: "fractions", label: "Fractions" },
+];
+
+const ALL_TOPIC_IDS: QuickMathsTopic[] = [
+  "mixed",
+  "bonds",
+  "doubles",
+  "division",
+  "time",
+  "money",
+  "fractions",
+  "shapes",
 ];
 
 const PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
@@ -28,7 +42,7 @@ export function QuickMathsApp() {
   const [phase, setPhase] = useState<Phase>("start");
   const [topic, setTopic] = useState<QuickMathsTopic>(() => {
     const t = new URLSearchParams(window.location.search).get("topic");
-    return TOPICS.some((x) => x.id === t) ? (t as QuickMathsTopic) : "mixed";
+    return ALL_TOPIC_IDS.includes(t as QuickMathsTopic) ? (t as QuickMathsTopic) : "mixed";
   });
   const [questions, setQuestions] = useState<QuickMathsQuestion[]>([]);
   const [index, setIndex] = useState(0);
@@ -124,7 +138,7 @@ export function QuickMathsApp() {
             </div>
 
             <div className="blast-controls-col">
-              <div className="topic-grid topic-grid--5" aria-label="Choose topic">
+              <div className="topic-grid topic-grid--7" aria-label="Choose topic">
                 {TOPICS.map((t) => (
                   <button
                     key={t.id}
@@ -184,7 +198,7 @@ export function QuickMathsApp() {
 
           <div className="y6-q-body">
             <div className="y6-q-left">
-              <div className={`y6-prompt-box${q.clock ? " y6-prompt-box--compact" : " y6-prompt-box--equation"}`}>
+              <div className={`y6-prompt-box${hasQuickMathsVisual(q) ? " y6-prompt-box--compact" : " y6-prompt-box--equation"}`}>
                 <EquationPrompt
                   prompt={q.prompt}
                   answer={input}
@@ -194,9 +208,9 @@ export function QuickMathsApp() {
                 />
               </div>
 
-              {q.clock && (
+              {hasQuickMathsVisual(q) && (
                 <div className="y6-diagram-box">
-                  <ClockSvg hours={q.clock.hours} minutes={q.clock.minutes} />
+                  <QuickMathsVisual q={q} />
                 </div>
               )}
             </div>
@@ -218,7 +232,7 @@ export function QuickMathsApp() {
                       >
                         {showOk && <span className="y6-choice-check">✓</span>}
                         {showBad && <span className="y6-choice-check">✗</span>}
-                        <span>{c}</span>
+                        <MathDisplay text={c} />
                       </button>
                     );
                   })}

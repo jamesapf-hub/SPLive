@@ -38,6 +38,17 @@ describe("5-Min Blast Reception & Years 1–6 builder", () => {
     }
   });
 
+  it("balances Year 2 5-Min Blast with 5 maths items and 5 Year 2 spellings", () => {
+    const items = buildDailyBlast(2);
+    expect(items).toHaveLength(10);
+    const mathsCount = items.filter(
+      (item) => item.kind === "quick_maths" || item.kind === "times_table"
+    ).length;
+    const spellingCount = items.filter((item) => item.kind === "spelling" && item.year === 2).length;
+    expect(mathsCount).toBe(5);
+    expect(spellingCount).toBe(5);
+  });
+
   it("formats YYYY-MM-DD date keys as compact British dates", () => {
     expect(formatShortDate("2026-12-20")).toBe("20 Dec");
     expect(formatShortDate("2026-01-05")).toBe("5 Jan");

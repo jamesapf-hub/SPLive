@@ -1,4 +1,9 @@
 import { generateQuickMaths, type QuickMathsQuestion } from "../quick/generator";
+import {
+  makeUkMoneyQuestion,
+  makeVisualFractionQuestion,
+  makeVisualShapeQuestion,
+} from "../quick/visualGenerator";
 import { generateArithmeticByDomain } from "../year6/paper1Generator";
 import type { Y6Domain, Y6Question } from "../year6/types";
 
@@ -16,25 +21,32 @@ export const YEAR_MATHS_TOPICS: Record<YearMathsLevel, YearMathsTopicMeta[]> = {
     { id: "more_less", label: "1 More / 1 Less" },
     { id: "doubles", label: "Doubles to 10" },
     { id: "add_sub", label: "Add & Take Away" },
+    { id: "shapes", label: "2D Shapes" },
   ],
   1: [
     { id: "mixed", label: "Mixed (10)" },
     { id: "bonds", label: "Bonds to 20" },
     { id: "doubles", label: "Doubles" },
     { id: "time", label: "O'clock & Half" },
+    { id: "money", label: "UK Coins" },
+    { id: "shapes_fractions", label: "Shapes & Halves" },
   ],
   2: [
     { id: "mixed", label: "Mixed (10)" },
     { id: "bonds", label: "Bonds" },
     { id: "tables", label: "2×, 5×, 10×" },
     { id: "time", label: "Time" },
+    { id: "money", label: "UK Money" },
+    { id: "shapes_fractions", label: "Fractions & Shapes" },
   ],
   3: [
     { id: "mixed", label: "Mixed (10)" },
     { id: "tables", label: "2,3,4,5,8,10×" },
     { id: "division", label: "Division" },
-    { id: "bonds", label: "Bonds to 100" },
     { id: "time", label: "Time" },
+    { id: "money", label: "UK Money" },
+    { id: "fractions", label: "Fractions" },
+    { id: "shapes", label: "2D Shapes" },
   ],
   4: [
     { id: "mixed", label: "Mixed (10)" },
@@ -42,6 +54,8 @@ export const YEAR_MATHS_TOPICS: Record<YearMathsLevel, YearMathsTopicMeta[]> = {
     { id: "doubles", label: "Doubles" },
     { id: "division", label: "Division" },
     { id: "time", label: "Time" },
+    { id: "money", label: "UK Money" },
+    { id: "shapes_fractions", label: "Fractions & Shapes" },
   ],
   5: [
     { id: "mixed", label: "Mixed (10)" },
@@ -53,11 +67,11 @@ export const YEAR_MATHS_TOPICS: Record<YearMathsLevel, YearMathsTopicMeta[]> = {
 };
 
 export const YEAR_MATHS_SUMMARY: Record<YearMathsLevel, string> = {
-  0: "Bonds to 5 & 10, 1 more/less, doubles & ± within 10.",
-  1: "Bonds to 20, doubles & o'clock / half-past.",
-  2: "Bonds to 100, 5-min clocks & 2×/5×/10× tables.",
-  3: "2, 3, 4, 5, 8, 10× tables, division, bonds & time.",
-  4: "Bonds, doubles, division facts & clock reading.",
+  0: "Bonds to 5 & 10, doubles, ± within 10 & 2D shapes.",
+  1: "Bonds to 20, doubles, clocks, UK coins & shapes.",
+  2: "Bonds, 2×/5×/10×, clocks, UK money & fractions.",
+  3: "2, 3, 4, 5, 8, 10×, division, money, fractions & shapes.",
+  4: "Bonds, doubles, division, clocks, money & symmetry.",
   5: "Arithmetic, fractions, decimals & place value.",
 };
 
@@ -250,14 +264,6 @@ export function generateYearQuickMaths(
   count = 10,
   rng: () => number = cryptoRng
 ): QuickMathsQuestion[] {
-  if (year === 4) {
-    const t =
-      topic === "bonds" || topic === "doubles" || topic === "division" || topic === "time"
-        ? topic
-        : "mixed";
-    return generateQuickMaths(t, count, rng);
-  }
-
   const tag = Math.floor(rng() * 1e6);
   const out: QuickMathsQuestion[] = [];
 
@@ -266,34 +272,72 @@ export function generateYearQuickMaths(
     if (year === 0) {
       const choice =
         topic === "mixed"
-          ? pick(rng, ["bonds", "more_less", "doubles", "add_sub"] as const)
+          ? pick(rng, ["bonds", "more_less", "doubles", "add_sub", "shapes"] as const)
           : topic;
       if (choice === "bonds") out.push(makeRecBond(id, rng));
       else if (choice === "more_less") out.push(makeRecMoreLess(id, rng));
       else if (choice === "doubles") out.push(makeRecDouble(id, rng));
+      else if (choice === "shapes") out.push(makeVisualShapeQuestion(id, 0, rng));
       else out.push(makeRecAddSub(id, rng));
     } else if (year === 1) {
       const choice =
-        topic === "mixed" ? pick(rng, ["bonds", "doubles", "time"] as const) : topic;
+        topic === "mixed"
+          ? pick(rng, ["bonds", "doubles", "time", "money", "shapes_fractions"] as const)
+          : topic;
       if (choice === "bonds") out.push(makeY1Bond(id, rng));
       else if (choice === "doubles") out.push(makeY1Double(id, rng));
-      else out.push(makeY1Time(id, rng));
+      else if (choice === "money") out.push(makeUkMoneyQuestion(id, 1, rng));
+      else if (choice === "shapes_fractions") {
+        out.push(
+          rng() < 0.5
+            ? makeVisualFractionQuestion(id, 1, rng)
+            : makeVisualShapeQuestion(id, 1, rng)
+        );
+      } else out.push(makeY1Time(id, rng));
     } else if (year === 2) {
       const choice =
-        topic === "mixed" ? pick(rng, ["bonds", "tables", "time"] as const) : topic;
+        topic === "mixed"
+          ? pick(rng, ["bonds", "tables", "time", "money", "shapes_fractions"] as const)
+          : topic;
       if (choice === "bonds") out.push(generateQuickMaths("bonds", 1, rng)[0]);
       else if (choice === "tables") out.push(makeTableOrDiv(id, [2, 5, 10], rng, false));
-      else out.push(generateQuickMaths("time", 1, rng)[0]);
-    } else {
-      // Year 3
+      else if (choice === "money") out.push(makeUkMoneyQuestion(id, 2, rng));
+      else if (choice === "shapes_fractions") {
+        out.push(
+          rng() < 0.5
+            ? makeVisualFractionQuestion(id, 2, rng)
+            : makeVisualShapeQuestion(id, 2, rng)
+        );
+      } else out.push(generateQuickMaths("time", 1, rng)[0]);
+    } else if (year === 3) {
       const choice =
         topic === "mixed"
-          ? pick(rng, ["tables", "division", "bonds", "time"] as const)
+          ? pick(rng, ["tables", "division", "bonds", "time", "money", "fractions", "shapes"] as const)
           : topic;
       if (choice === "tables") out.push(makeTableOrDiv(id, [2, 3, 4, 5, 8, 10], rng, false));
       else if (choice === "division") out.push(makeTableOrDiv(id, [2, 3, 4, 5, 8, 10], rng, true));
       else if (choice === "bonds") out.push(generateQuickMaths("bonds", 1, rng)[0]);
+      else if (choice === "money") out.push(makeUkMoneyQuestion(id, 3, rng));
+      else if (choice === "fractions") out.push(makeVisualFractionQuestion(id, 3, rng));
+      else if (choice === "shapes") out.push(makeVisualShapeQuestion(id, 3, rng));
       else out.push(generateQuickMaths("time", 1, rng)[0]);
+    } else {
+      // Year 4
+      const choice =
+        topic === "mixed"
+          ? pick(rng, ["bonds", "doubles", "division", "time", "money", "shapes_fractions"] as const)
+          : topic;
+      if (choice === "bonds") out.push(generateQuickMaths("bonds", 1, rng)[0]);
+      else if (choice === "doubles") out.push(generateQuickMaths("doubles", 1, rng)[0]);
+      else if (choice === "division") out.push(generateQuickMaths("division", 1, rng)[0]);
+      else if (choice === "money") out.push(makeUkMoneyQuestion(id, 4, rng));
+      else if (choice === "shapes_fractions") {
+        out.push(
+          rng() < 0.5
+            ? makeVisualFractionQuestion(id, 4, rng)
+            : makeVisualShapeQuestion(id, 4, rng)
+        );
+      } else out.push(generateQuickMaths("time", 1, rng)[0]);
     }
   }
 

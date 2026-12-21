@@ -29,7 +29,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
       {
         view: "base",
         title: "Base Learning",
-        sub: "Bonds, doubles, ÷ & time",
+        sub: "Bonds, ÷, clocks, coins & shapes",
         accent: theme.accent,
         bg: theme.bg,
         border: theme.border,
@@ -81,10 +81,10 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
     ];
   }
   const baseSub: Record<number, string> = {
-    0: "Bonds to 5 & 10, doubles & ± within 10",
-    1: "Bonds to 20, doubles & time",
-    2: "Bonds, 5-min time & 2×/5×/10×",
-    3: "2, 3, 4, 5, 8, 10×, ÷ & time",
+    0: "Bonds to 5 & 10, doubles & 2D shapes",
+    1: "Bonds, doubles, clocks, coins & shapes",
+    2: "Bonds, 2×/5×/10×, coins & fractions",
+    3: "Tables, ÷, money, fractions & shapes",
     5: "Arithmetic, fractions & decimals",
   };
   return [

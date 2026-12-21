@@ -3,7 +3,8 @@ import { GpsQuestionCard } from "../english/gps/components/GpsQuestionCard";
 import { checkGpsAnswer, diagnoseGpsMistake, formatGpsUserAnswer } from "../english/gps/marking";
 import type { GpsDraft } from "../english/gps/types";
 import { AlienSvg } from "../english/phonics/AlienSvg";
-import { ClockSvg } from "../maths/quick/ClockSvg";
+import { MathDisplay } from "../maths/year6/components/MathDisplay";
+import { QuickMathsVisual, hasQuickMathsVisual } from "../maths/quick/VisualMathsSvg";
 import { EquationPrompt } from "../maths/components/EquationPrompt";
 import { Y6QuestionCard } from "../maths/year6/components/Y6QuestionCard";
 import { diagnoseY6Mistake } from "../maths/year6/diagnostics";
@@ -424,6 +425,12 @@ export function DailyBlastApp({
                     : `Start ${yearMeta.label} ${mode === "test" ? "Test" : "Practice"}`}
                 </button>
 
+                <div className="sub-actions-row">
+                  <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=blast">
+                    📺 TV
+                  </a>
+                </div>
+
                 {!embedded && (
                   <InstallShareRow
                     isInstalled={isInstalled}
@@ -672,7 +679,7 @@ export function DailyBlastApp({
       {phase === "active" && (cur?.kind === "times_table" || cur?.kind === "quick_maths") && (() => {
         const promptText = cur.kind === "times_table" ? `${cur.left} × ${cur.right} =` : cur.q.prompt;
         const expected = cur.kind === "times_table" ? String(cur.answer) : cur.q.answer;
-        const isClock = cur.kind === "quick_maths" && cur.q.clock;
+        const hasVisual = cur.kind === "quick_maths" && hasQuickMathsVisual(cur.q);
         return (
           <section className={`card ${isExamActive ? "card--exam" : "card--rainbow"} y6-q-card${cardFeedbackCls}`} aria-label={`Question ${index + 1} of ${items.length}`}>
             <div className="top-bar">
@@ -696,7 +703,7 @@ export function DailyBlastApp({
 
             <div className="y6-q-body">
               <div className="y6-q-left">
-                <div className={`y6-prompt-box${isClock ? " y6-prompt-box--compact" : " y6-prompt-box--equation"}`}>
+                <div className={`y6-prompt-box${hasVisual ? " y6-prompt-box--compact" : " y6-prompt-box--equation"}`}>
                   <EquationPrompt
                     prompt={promptText}
                     answer={numVal}
@@ -705,9 +712,9 @@ export function DailyBlastApp({
                     showSlot={cur.kind === "times_table" || cur.q.inputType === "number"}
                   />
                 </div>
-                {cur.kind === "quick_maths" && cur.q.clock && (
+                {cur.kind === "quick_maths" && hasQuickMathsVisual(cur.q) && (
                   <div className="y6-diagram-box">
-                    <ClockSvg hours={cur.q.clock.hours} minutes={cur.q.clock.minutes} />
+                    <QuickMathsVisual q={cur.q} />
                   </div>
                 )}
               </div>
@@ -737,7 +744,7 @@ export function DailyBlastApp({
                         >
                           {showOk && <span className="y6-choice-check">✓</span>}
                           {showBad && <span className="y6-choice-check">✗</span>}
-                          <span>{c}</span>
+                          <MathDisplay text={c} />
                         </button>
                       );
                     })}

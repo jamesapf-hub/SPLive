@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { A11yBar } from "../../shared/A11yBar";
 import { InstallShareRow } from "../../shared/InstallShareRow";
+import { WorksheetModal } from "../../shared/WorksheetModal";
 import { copyShareUrl } from "../../shared/shareLink";
 import { VOICE_OPTIONS, type VoiceId } from "../../shared/voice";
 import { TONAL_BTN_SHADOW } from "../../shared/yearMeta";
@@ -61,9 +62,11 @@ export function YearStartScreen({
   onInstall,
 }: YearStartScreenProps) {
   const [copied, setCopied] = useState(false);
+  const [showSheet, setShowSheet] = useState(false);
   const meta = YEAR_META.find((m) => m.year === year) ?? YEAR_META[0];
   const mastered = countMastered(year, mastery);
-  const missedCount = getMissedWords(year, mastery).length;
+  const missedWords = getMissedWords(year, mastery);
+  const missedCount = missedWords.length;
   const isTest = sessionMode === "test";
 
   const handleShare = async () => {
@@ -198,13 +201,18 @@ export function YearStartScreen({
             {isTest ? "Start Official Test" : "Start Practice"}
           </button>
 
-          {year >= 3 && (
-            <div className="sub-actions-row">
-              <a className="sub-chip tv-hub-link" href={`/tv/?join=1&app=year-${year}`}>
-                📺 TV
-              </a>
-            </div>
-          )}
+          <div className="sub-actions-row">
+            <button
+              type="button"
+              className="sub-chip"
+              onClick={() => setShowSheet(true)}
+            >
+              🖨 Print Sheet
+            </button>
+            <a className="sub-chip tv-hub-link" href={`/tv/?join=1&app=year-${year}`}>
+              📺 TV
+            </a>
+          </div>
 
           {!embedded && (
             <InstallShareRow
@@ -218,6 +226,15 @@ export function YearStartScreen({
           )}
         </div>
       </div>
+
+      {showSheet && (
+        <WorksheetModal
+          kind="spelling"
+          year={year}
+          missedWords={missedWords}
+          onClose={() => setShowSheet(false)}
+        />
+      )}
     </section>
   );
 }
