@@ -6,6 +6,16 @@ function cryptoRng(): number {
   return buf[0] / 0x100000000;
 }
 
+export function createSeededRng(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 0x100000000;
+  };
+}
+
 function randInt(rng: () => number, min: number, max: number): number {
   return min + Math.floor(rng() * (max - min + 1));
 }
@@ -472,6 +482,18 @@ export function generatePaper1Mock(rng: () => number = cryptoRng): Y6Question[] 
     makeFraction(id(36), 36, rng, "mixedMul"),
   ];
 }
+
+export const PAPER1_SET_A: Y6Question[] = generatePaper1Mock(createSeededRng(104729)).map((q) => ({
+  ...q,
+  id: `p1a-${q.number}`,
+  source: "Original SATs Mock",
+}));
+
+export const PAPER1_SET_B: Y6Question[] = generatePaper1Mock(createSeededRng(224737)).map((q) => ({
+  ...q,
+  id: `p1b-${q.number}`,
+  source: "Original SATs Mock",
+}));
 
 export function generateArithmeticByDomain(
   domains: Y6Domain[],

@@ -4963,10 +4963,10 @@ body.a11y-wide {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 120px));
   gap: 8px;
   overflow: hidden;
-  align-content: stretch;
+  align-content: start;
 }
 
 .reading-pager {
@@ -5020,6 +5020,13 @@ body.a11y-wide {
 .reading-pick-btn {
   border-color: #e9d5ff;
   background: #faf5ff;
+  padding: 8px 10px;
+  justify-content: center;
+}
+
+.reading-pick-btn .y6-paper-title {
+  font-size: 0.9rem;
+  line-height: 1.2;
 }
 
 .reading-pick-head {
@@ -5299,7 +5306,16 @@ body:has(.reading-card) #seasonal-canvas {
 
   .reading-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 148px));
     gap: 10px;
+  }
+
+  .reading-pick-btn {
+    padding: 12px 14px;
+  }
+
+  .reading-pick-btn .y6-paper-title {
+    font-size: 1.02rem;
   }
 
   .reading-card {

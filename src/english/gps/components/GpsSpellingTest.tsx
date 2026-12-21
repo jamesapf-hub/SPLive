@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CertificateModal } from "../../../shared/CertificateModal";
 import { resolveVoiceAudioUrl, useVoice } from "../../../shared/voice";
-import { PAPER2_SPELLING_2024, PAPER2_SPELLING_2025, PAPER2_SPELLING_2026 } from "../paper2_2026";
+import { getPaper2SpellingItems, type Paper2Kind } from "../paper2Papers";
 
 interface GpsSpellingTestProps {
-  year?: 2026 | 2025 | 2024;
+  paperKind?: Paper2Kind;
   onBack: () => void;
 }
 
-export function GpsSpellingTest({ year = 2026, onBack }: GpsSpellingTestProps) {
-  const items =
-    year === 2025
-      ? PAPER2_SPELLING_2025
-      : year === 2024
-        ? PAPER2_SPELLING_2024
-        : PAPER2_SPELLING_2026;
+const PAPER2_LABELS: Record<Paper2Kind, string> = {
+  paper2_setA: "Paper 2 — Set A: Spelling",
+  paper2_setB: "Paper 2 — Set B: Spelling",
+  paper2_fresh: "Fresh Paper 2: Spelling",
+};
+
+export function GpsSpellingTest({ paperKind = "paper2_setA", onBack }: GpsSpellingTestProps) {
+  const [items] = useState(() => getPaper2SpellingItems(paperKind));
+  const titleLabel = PAPER2_LABELS[paperKind];
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<string[]>(() => items.map(() => ""));
   const [finished, setFinished] = useState(false);
@@ -94,9 +96,9 @@ export function GpsSpellingTest({ year = 2026, onBack }: GpsSpellingTestProps) {
     const score = scored.filter((s) => s.correct).length;
 
     return (
-      <section className="card card--rainbow card--results" aria-label={`${year} Paper 2 Spelling Results`}>
+      <section className="card card--rainbow card--results" aria-label={`${titleLabel} Results`}>
         <div className="results-header">
-          <span className="badge badge--teal">{year} Paper 2: Spelling</span>
+          <span className="badge badge--teal">{titleLabel}</span>
           <div className="score-ring" aria-label={`Score ${score} out of 20`}>
             <span className="score-main">{score}</span>
             <span className="score-total">/ 20</span>
@@ -155,14 +157,14 @@ export function GpsSpellingTest({ year = 2026, onBack }: GpsSpellingTestProps) {
 
         {showCert && (
           <CertificateModal
-            title={`${year} KS2 Paper 2: Spelling`}
+            title={titleLabel}
             scoreText={`${score} / 20 (${Math.round((score / 20) * 100)}%)`}
             onClose={() => setShowCert(false)}
           />
         )}
 
         <p className="hub-footer-note" style={{ textAlign: "center", marginTop: 6 }}>
-          Contains public sector information licensed under the Open Government Licence v3.0 (STA / GOV.UK {year}).
+          Original SATs-format spelling mock using Years 5–6 statutory curriculum words.
         </p>
       </section>
     );
@@ -183,7 +185,7 @@ export function GpsSpellingTest({ year = 2026, onBack }: GpsSpellingTestProps) {
       <div className="gps-q-body">
         <div className="y6-q-badges">
           <span className="y6-domain-tag" style={{ background: "#CCFBF1", color: "#0F766E" }}>
-            {year} Official Paper 2 • {item.domainCodes.join(" / ")}
+            {titleLabel} • {item.domainCodes.join(" / ")}
           </span>
         </div>
 

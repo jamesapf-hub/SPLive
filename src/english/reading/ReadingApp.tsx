@@ -125,7 +125,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
     setPage(0);
   };
 
-  const pageSize = isWide ? 6 : 4;
+  const pageSize = isWide ? 9 : 8;
   const totalPages = Math.max(1, Math.ceil(visiblePassages.length / pageSize));
   const safePage = Math.min(page, totalPages - 1);
   const pagePassages = visiblePassages.slice(safePage * pageSize, (safePage + 1) * pageSize);

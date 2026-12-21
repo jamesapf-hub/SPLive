@@ -79,7 +79,7 @@ function getTilesForYear(year: PrimaryYear): HubTile[] {
       {
         view: "spag",
         title: "SATs SPaG",
-        sub: "2024–2026 papers & drills",
+        sub: "SATs-format mocks & drills",
         accent: "#1E293B",
         bg: "#F1F5F9",
         border: "#CBD5E1",

@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { GPS_PRACTICE_BANK, generateGpsMiniMock, generateGpsPractice } from "./gpsGenerator";
+import {
+  GPS_PRACTICE_BANK,
+  generateGpsFullMock,
+  generateGpsMiniMock,
+  generateGpsPractice,
+} from "./gpsGenerator";
 import { checkGpsAnswer, diagnoseGpsMistake } from "./marking";
-import { PAPER1_GPS_2026 } from "./paper1_2026";
-import { PAPER2_SPELLING_2024, PAPER2_SPELLING_2025, PAPER2_SPELLING_2026 } from "./paper2_2026";
+import { PAPER1_GPS_SET_A } from "./paper1SetA";
+import { PAPER2_SET_A, PAPER2_SET_B, generatePaper2Fresh } from "./paper2Papers";
 import {
   getGpsDomainStatus,
   getGpsTrackerTotalAttempts,
@@ -78,36 +83,45 @@ function assertQuestionValid(q: GpsQuestion) {
   }
 }
 
-describe("Official 2026 KS2 GPS Paper 1 & Paper 2", () => {
-  it("PAPER1_GPS_2026 has 50 questions (50 marks), 47 auto-marked + 3 self-mark, all valid", () => {
-    expect(PAPER1_GPS_2026.length).toBe(50);
-    expect(PAPER1_GPS_2026.reduce((s, q) => s + q.marks, 0)).toBe(50);
-    const selfMark = PAPER1_GPS_2026.filter((q) => q.kind === "self_mark");
-    expect(selfMark.map((q) => q.number)).toEqual([15, 36, 38]);
-    for (const q of PAPER1_GPS_2026) {
+describe("Original SATs-format KS2 GPS Paper 1 & Paper 2", () => {
+  it("PAPER1_GPS_SET_A has 50 auto-marked questions (50 marks) covering all G1–G7", () => {
+    expect(PAPER1_GPS_SET_A.length).toBe(50);
+    expect(PAPER1_GPS_SET_A.reduce((s, q) => s + q.marks, 0)).toBe(50);
+    expect(new Set(PAPER1_GPS_SET_A.map((q) => q.id)).size).toBe(50);
+    const domains = new Set(PAPER1_GPS_SET_A.map((q) => q.domain));
+    for (const d of ALL_GPS_DOMAINS) {
+      expect(domains.has(d), `missing domain ${d}`).toBe(true);
+    }
+    for (const q of PAPER1_GPS_SET_A) {
+      expect(q.kind, q.id).not.toBe("self_mark");
+      expect(q.source, q.id).toBe("Original SATs Mock");
       assertQuestionValid(q);
     }
   });
 
-  it("PAPER2_SPELLING_2026 has 20 words with valid /audio/sats-2026/ URLs", () => {
-    expect(PAPER2_SPELLING_2026.length).toBe(20);
-    for (const item of PAPER2_SPELLING_2026) {
-      expect(item.sentence).toContain("_____");
-      expect(item.wordAudioUrl).toMatch(/^\/audio\/sats-2026\/sats26-\d{2}-word\.mp3$/);
-      expect(item.sentenceAudioUrl).toMatch(/^\/audio\/sats-2026\/sats26-\d{2}-sentence\.mp3$/);
+  it("PAPER2_SET_A and PAPER2_SET_B each have 20 unique disjoint words with statutory audio URLs", () => {
+    for (const list of [PAPER2_SET_A, PAPER2_SET_B]) {
+      expect(list.length).toBe(20);
+      expect(new Set(list.map((i) => i.word)).size).toBe(20);
+      for (const item of list) {
+        expect(item.sentence).toContain("_____");
+        expect(item.wordAudioUrl).toMatch(/^\/audio\/words\/[a-z]+\.mp3$/);
+        expect(item.sentenceAudioUrl).toMatch(/^\/audio\/sentences\/[a-z]+\.mp3$/);
+      }
+    }
+    const setAWords = new Set(PAPER2_SET_A.map((i) => i.word));
+    for (const item of PAPER2_SET_B) {
+      expect(setAWords.has(item.word), `overlap ${item.word}`).toBe(false);
     }
   });
 
-  it("PAPER2_SPELLING_2025 and 2024 each have 20 valid items", () => {
-    for (const [list, re] of [
-      [PAPER2_SPELLING_2025, /^\/audio\/sats-2025\/sats25-\d{2}-word\.mp3$/],
-      [PAPER2_SPELLING_2024, /^\/audio\/sats-2024\/sats24-\d{2}-word\.mp3$/],
-    ] as const) {
-      expect(list.length).toBe(20);
-      for (const item of list) {
-        expect(item.sentence).toContain("_____");
-        expect(item.wordAudioUrl).toMatch(re);
-      }
+  it("generatePaper2Fresh yields 20 unique statutory words with valid audio URLs", () => {
+    const fresh = generatePaper2Fresh();
+    expect(fresh.length).toBe(20);
+    expect(new Set(fresh.map((i) => i.word)).size).toBe(20);
+    for (const item of fresh) {
+      expect(item.wordAudioUrl).toMatch(/^\/audio\/words\/[a-z]+\.mp3$/);
+      expect(item.sentenceAudioUrl).toMatch(/^\/audio\/sentences\/[a-z]+\.mp3$/);
     }
   });
 });
@@ -116,6 +130,20 @@ describe("GPS quick-fire bank & generators", () => {
   it("every question in GPS_PRACTICE_BANK passes its canonical answer", () => {
     expect(GPS_PRACTICE_BANK.length).toBeGreaterThanOrEqual(35);
     for (const q of GPS_PRACTICE_BANK) {
+      assertQuestionValid(q);
+    }
+  });
+
+  it("generateGpsFullMock returns 50 unique questions (50 marks) covering all G1–G7", () => {
+    const mock = generateGpsFullMock();
+    expect(mock.length).toBe(50);
+    expect(mock.reduce((s, q) => s + q.marks, 0)).toBe(50);
+    expect(new Set(mock.map((q) => q.id)).size).toBe(50);
+    const domains = new Set(mock.map((q) => q.domain));
+    for (const d of ALL_GPS_DOMAINS) {
+      expect(domains.has(d), `missing domain ${d}`).toBe(true);
+    }
+    for (const q of mock) {
       assertQuestionValid(q);
     }
   });
@@ -138,20 +166,20 @@ describe("GPS quick-fire bank & generators", () => {
 
 describe("diagnoseGpsMistake", () => {
   it("explains wrong word class tap, wrong gap, missing apostrophe, and missing capital/full stop", () => {
-    const q39 = PAPER1_GPS_2026.find((q) => q.id === "gps26-39")!;
-    expect(diagnoseGpsMistake(q39, { selectedIndices: [3, 7, 14] })).toMatch(/adjective/i);
+    const q10 = PAPER1_GPS_SET_A.find((q) => q.id === "gpsa-10")!;
+    expect(diagnoseGpsMistake(q10, { selectedIndices: [1, 6] })).toMatch(/adjective/i);
 
-    const q24 = PAPER1_GPS_2026.find((q) => q.id === "gps26-24")!;
-    expect(diagnoseGpsMistake(q24, { gapMap: { 6: '"', 12: '"' } })).toMatch(/exclamation mark/i);
+    const q9 = PAPER1_GPS_SET_A.find((q) => q.id === "gpsa-9")!;
+    expect(diagnoseGpsMistake(q9, { gapMap: { 1: "," } })).toMatch(/fronted adverbial/i);
 
-    const q28 = PAPER1_GPS_2026.find((q) => q.id === "gps26-28")!;
-    expect(diagnoseGpsMistake(q28, { texts: ["doesnt", "don't", "she'll"] })).toMatch(/apostrophe/i);
+    const q20 = PAPER1_GPS_SET_A.find((q) => q.id === "gpsa-20")!;
+    expect(diagnoseGpsMistake(q20, { texts: ["doesnt"] })).toMatch(/apostrophe/i);
 
-    const q41 = PAPER1_GPS_2026.find((q) => q.id === "gps26-41")!;
-    expect(diagnoseGpsMistake(q41, { texts: ["pollution is harming the trees"] })).toMatch(/capital/i);
+    const q28 = PAPER1_GPS_SET_A.find((q) => q.id === "gpsa-28")!;
+    expect(diagnoseGpsMistake(q28, { texts: ["rain tapped gently on the skylight"] })).toMatch(/capital/i);
 
     // Correct answer returns null.
-    expect(diagnoseGpsMistake(q39, makeCorrectDraft(q39))).toBeNull();
+    expect(diagnoseGpsMistake(q10, makeCorrectDraft(q10))).toBeNull();
   });
 });
 

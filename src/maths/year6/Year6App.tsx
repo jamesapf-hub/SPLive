@@ -10,12 +10,15 @@ import {
 import { Y6TrackerView } from "./components/Y6TrackerView";
 import { diagnoseY6Mistake } from "./diagnostics";
 import { checkY6Answer } from "./marking";
-import { PAPER1_2024 } from "./paper1_2024";
-import { PAPER1_2025 } from "./paper1_2025";
-import { PAPER1_2026 } from "./paper1_2026";
-import { generateArithmeticByDomain, generatePaper1Mock } from "./paper1Generator";
-import { PAPER2_2026, PAPER3_2026 } from "./reasoning_2026";
-import { generateReasoningDrill } from "./reasoningGenerator";
+import {
+  PAPER1_SET_A,
+  PAPER1_SET_B,
+  generateArithmeticByDomain,
+  generatePaper1Mock,
+} from "./paper1Generator";
+import { PAPER2_SET_A } from "./paper2SetA";
+import { PAPER3_SET_A } from "./paper3SetA";
+import { generateReasoningDrill, generateReasoningMock } from "./reasoningGenerator";
 import {
   clearY6Tracker,
   getWeakDomains,
@@ -64,8 +67,18 @@ export function Year6App({ embedded = false, onExit, lockedMode }: Year6AppProps
   });
   const [selectedPaper, setSelectedPaper] = useState<Y6PaperKind>(() => {
     const p = new URLSearchParams(window.location.search).get("paper");
-    const valid: Y6PaperKind[] = ["paper1_2026", "paper1_2025", "paper1_2024", "paper1_mock", "paper2_2026", "paper3_2026"];
-    return p && valid.includes(p as Y6PaperKind) ? (p as Y6PaperKind) : "paper1_2026";
+    if (p === "paper1_2026" || p === "paper1_2025" || p === "paper1_2024") return "paper1_setA";
+    if (p === "paper2_2026") return "paper2_setA";
+    if (p === "paper3_2026") return "paper3_setA";
+    const valid: Y6PaperKind[] = [
+      "paper1_setA",
+      "paper1_setB",
+      "paper1_mock",
+      "paper2_setA",
+      "paper3_setA",
+      "reasoning_mock",
+    ];
+    return p && valid.includes(p as Y6PaperKind) ? (p as Y6PaperKind) : "paper1_setA";
   });
   const [tracker, setTracker] = useState<Y6TrackerStore>(() => loadY6Tracker());
 
@@ -167,34 +180,31 @@ export function Year6App({ embedded = false, onExit, lockedMode }: Year6AppProps
 
   const startSession = useCallback(() => {
     if (mode === "test") {
-      let qs: Y6Question[] = PAPER1_2026;
+      let qs: Y6Question[] = PAPER1_SET_A;
       let mins = 30;
-      let title = "2026 Paper 1: Arithmetic";
-      let ogl = true;
+      let title = "Paper 1 — Set A: Arithmetic";
+      const ogl = false;
 
-      if (selectedPaper === "paper1_2025") {
-        qs = PAPER1_2025;
+      if (selectedPaper === "paper1_setB") {
+        qs = PAPER1_SET_B;
         mins = 30;
-        title = "2025 Paper 1: Arithmetic";
-        ogl = true;
-      } else if (selectedPaper === "paper1_2024") {
-        qs = PAPER1_2024;
-        mins = 30;
-        title = "2024 Paper 1: Arithmetic";
-        ogl = true;
+        title = "Paper 1 — Set B: Arithmetic";
       } else if (selectedPaper === "paper1_mock") {
         qs = generatePaper1Mock();
         mins = 30;
-        title = "Paper 1: Arithmetic Mock";
-        ogl = false;
-      } else if (selectedPaper === "paper2_2026") {
-        qs = PAPER2_2026;
+        title = "Fresh Paper 1: Arithmetic Mock";
+      } else if (selectedPaper === "paper2_setA") {
+        qs = PAPER2_SET_A;
         mins = 40;
-        title = "2026 Paper 2: Reasoning";
-      } else if (selectedPaper === "paper3_2026") {
-        qs = PAPER3_2026;
+        title = "Paper 2 — Set A: Reasoning";
+      } else if (selectedPaper === "paper3_setA") {
+        qs = PAPER3_SET_A;
         mins = 40;
-        title = "2026 Paper 3: Reasoning";
+        title = "Paper 3 — Set A: Reasoning";
+      } else if (selectedPaper === "reasoning_mock") {
+        qs = generateReasoningMock();
+        mins = 40;
+        title = "Fresh Reasoning Mock";
       }
 
       setQuestions(qs);

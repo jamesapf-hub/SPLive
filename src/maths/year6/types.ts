@@ -12,15 +12,15 @@ export type Y6Domain =
 
 export type Y6InputType = "number" | "fraction" | "choice" | "multi_select" | "self_mark";
 
-export type Y6Source = "2026 Official" | "Practice Generator";
+export type Y6Source = "Original SATs Mock" | "Practice Generator";
 
 export type Y6PaperKind =
-  | "paper1_2026"
-  | "paper1_2025"
-  | "paper1_2024"
+  | "paper1_setA"
+  | "paper1_setB"
   | "paper1_mock"
-  | "paper2_2026"
-  | "paper3_2026";
+  | "paper2_setA"
+  | "paper3_setA"
+  | "reasoning_mock";
 
 export interface Y6DomainMeta {
   id: Y6Domain;

@@ -5,9 +5,14 @@ import { GpsResultsScreen } from "./components/GpsResultsScreen";
 import { GpsSpellingTest } from "./components/GpsSpellingTest";
 import { GpsStartScreen, type GpsMode } from "./components/GpsStartScreen";
 import { GpsTrackerView } from "./components/GpsTrackerView";
-import { generateGpsByDomains, generateGpsMiniMock, generateGpsPractice } from "./gpsGenerator";
+import {
+  generateGpsByDomains,
+  generateGpsFullMock,
+  generateGpsMiniMock,
+  generateGpsPractice,
+} from "./gpsGenerator";
 import { checkGpsAnswer, diagnoseGpsMistake, isGpsDraftComplete } from "./marking";
-import { PAPER1_GPS_2026 } from "./paper1_2026";
+import { PAPER1_GPS_SET_A } from "./paper1SetA";
 import {
   clearGpsTracker,
   getWeakGpsDomains,
@@ -47,8 +52,19 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
   });
   const [selectedPaper, setSelectedPaper] = useState<GpsPaperKind>(() => {
     const p = new URLSearchParams(window.location.search).get("paper");
-    const valid: GpsPaperKind[] = ["paper1_2026", "mini_mock", "paper2_2026", "paper2_2025", "paper2_2024"];
-    return p && valid.includes(p as GpsPaperKind) ? (p as GpsPaperKind) : "paper1_2026";
+    if (p === "paper1_2026") return "paper1_setA";
+    if (p === "paper2_2026") return "paper2_setA";
+    if (p === "paper2_2025") return "paper2_setB";
+    if (p === "paper2_2024") return "paper2_fresh";
+    const valid: GpsPaperKind[] = [
+      "paper1_setA",
+      "paper1_mock",
+      "mini_mock",
+      "paper2_setA",
+      "paper2_setB",
+      "paper2_fresh",
+    ];
+    return p && valid.includes(p as GpsPaperKind) ? (p as GpsPaperKind) : "paper1_setA";
   });
   const [tracker, setTracker] = useState<GpsTrackerStore>(() => loadGpsTracker());
 
@@ -154,24 +170,35 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
   const startSession = useCallback(() => {
     if (mode === "test") {
       if (
-        selectedPaper === "paper2_2026" ||
-        selectedPaper === "paper2_2025" ||
-        selectedPaper === "paper2_2024"
+        selectedPaper === "paper2_setA" ||
+        selectedPaper === "paper2_setB" ||
+        selectedPaper === "paper2_fresh"
       ) {
         setPhase("spelling");
         return;
       }
-      const isMock = selectedPaper === "mini_mock";
-      const qs = isMock ? generateGpsMiniMock() : PAPER1_GPS_2026;
+      const isMini = selectedPaper === "mini_mock";
+      const isFullMock = selectedPaper === "paper1_mock";
+      const qs = isMini
+        ? generateGpsMiniMock()
+        : isFullMock
+          ? generateGpsFullMock()
+          : PAPER1_GPS_SET_A;
       setQuestions(qs);
-      setSessionTitle(isMock ? "Quick SPaG Mini-Mock" : "2026 Paper 1: Grammar & Punctuation");
-      setIncludeOgl(!isMock);
+      setSessionTitle(
+        isMini
+          ? "Quick SPaG Mini-Mock"
+          : isFullMock
+            ? "Fresh Paper 1: Grammar & Punctuation"
+            : "Paper 1 — Set A: Grammar & Punctuation"
+      );
+      setIncludeOgl(false);
       setCurrentIndex(0);
       setDrafts({});
       setFlagged(new Set());
       setCheckedPractice(null);
       setFinalAttempts([]);
-      setRemainingSec((isMock ? 15 : 45) * 60);
+      setRemainingSec((isMini ? 15 : 45) * 60);
       setPhase("active");
       return;
     }
@@ -296,7 +323,11 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
 
       {phase === "spelling" && (
         <GpsSpellingTest
-          year={selectedPaper === "paper2_2025" ? 2025 : selectedPaper === "paper2_2024" ? 2024 : 2026}
+          paperKind={
+            selectedPaper === "paper2_setB" || selectedPaper === "paper2_fresh"
+              ? selectedPaper
+              : "paper2_setA"
+          }
           onBack={() => setPhase("start")}
         />
       )}

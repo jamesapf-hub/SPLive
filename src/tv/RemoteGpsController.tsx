@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { GpsQuestionCard } from "../english/gps/components/GpsQuestionCard";
-import { generateGpsMiniMock, generateGpsPractice } from "../english/gps/gpsGenerator";
+import {
+  generateGpsFullMock,
+  generateGpsMiniMock,
+  generateGpsPractice,
+} from "../english/gps/gpsGenerator";
 import {
   checkGpsAnswer,
   diagnoseGpsMistake,
@@ -9,8 +13,8 @@ import {
   formatGpsUserAnswer,
   isGpsDraftComplete,
 } from "../english/gps/marking";
-import { PAPER1_GPS_2026 } from "../english/gps/paper1_2026";
-import { PAPER2_SPELLING_2024, PAPER2_SPELLING_2025, PAPER2_SPELLING_2026 } from "../english/gps/paper2_2026";
+import { PAPER1_GPS_SET_A } from "../english/gps/paper1SetA";
+import { getPaper2SpellingItems, type Paper2Kind } from "../english/gps/paper2Papers";
 import { loadGpsTracker, recordGpsDomainResult, saveGpsTracker } from "../english/gps/tracker";
 import {
   GPS_DOMAIN_META,
@@ -18,6 +22,7 @@ import {
   type GpsDraft,
   type GpsPaperKind,
   type GpsQuestion,
+  type GpsSpellingItem,
 } from "../english/gps/types";
 import type { ClientToServerMsg } from "./protocol";
 
@@ -31,7 +36,7 @@ type Phase = "setup" | "active" | "spelling" | "results";
 export function RemoteGpsController({ send, onExit }: RemoteGpsControllerProps) {
   const [phase, setPhase] = useState<Phase>("setup");
   const [mode, setMode] = useState<"practice" | "test">("practice");
-  const [paper, setPaper] = useState<GpsPaperKind>("paper1_2026");
+  const [paper, setPaper] = useState<GpsPaperKind>("paper1_setA");
   const [questions, setQuestions] = useState<GpsQuestion[]>([]);
   const [title, setTitle] = useState("");
   const [index, setIndex] = useState(0);
@@ -43,16 +48,13 @@ export function RemoteGpsController({ send, onExit }: RemoteGpsControllerProps) 
   // Paper 2 Spelling state
   const [spellIdx, setSpellIdx] = useState(0);
   const [spellInput, setSpellInput] = useState("");
-  const [spellYear, setSpellYear] = useState<2026 | 2025 | 2024>(2026);
+  const [spellLabel, setSpellLabel] = useState("Paper 2 — Set A: Spelling");
+  const [activeSpellList, setActiveSpellList] = useState<GpsSpellingItem[]>(() =>
+    getPaper2SpellingItems("paper2_setA")
+  );
   const [spellResults, setSpellResults] = useState<Array<{ num: number; word: string; typed: string; correct: boolean }>>([]);
 
   const q = questions[index];
-  const activeSpellList =
-    spellYear === 2025
-      ? PAPER2_SPELLING_2025
-      : spellYear === 2024
-        ? PAPER2_SPELLING_2024
-        : PAPER2_SPELLING_2026;
   const spellItem = activeSpellList[spellIdx];
 
   useEffect(() => {
@@ -92,15 +94,15 @@ export function RemoteGpsController({ send, onExit }: RemoteGpsControllerProps) 
           kind: "gps_question",
           mode: "test",
           questionNumber: spellItem.number,
-          totalQuestions: 20,
-          domainLabel: `2026 Paper 2: Spelling (${spellItem.domainCodes.join("/")})`,
+          totalQuestions: activeSpellList.length,
+          domainLabel: `${spellLabel} (${spellItem.domainCodes.join("/")})`,
           prompt: `Spelling ${spellItem.number} of 20 — listen on the TV and type the missing word.`,
           context: blanked,
           inputDisplay: spellInput,
         },
       });
     }
-  }, [checked, draft, index, mode, phase, q, questions.length, remainingSec, send, spellInput, spellItem]);
+  }, [activeSpellList.length, checked, draft, index, mode, phase, q, questions.length, remainingSec, send, spellInput, spellItem, spellLabel]);
 
   useEffect(() => {
     if (phase !== "active" || mode !== "test") return undefined;
@@ -159,10 +161,17 @@ export function RemoteGpsController({ send, onExit }: RemoteGpsControllerProps) 
   };
 
   const startTest = () => {
-    if (paper === "paper2_2026" || paper === "paper2_2025" || paper === "paper2_2024") {
-      const yr = paper === "paper2_2025" ? 2025 : paper === "paper2_2024" ? 2024 : 2026;
-      const list = yr === 2025 ? PAPER2_SPELLING_2025 : yr === 2024 ? PAPER2_SPELLING_2024 : PAPER2_SPELLING_2026;
-      setSpellYear(yr);
+    if (paper === "paper2_setA" || paper === "paper2_setB" || paper === "paper2_fresh") {
+      const kind: Paper2Kind = paper;
+      const list = getPaper2SpellingItems(kind);
+      setSpellLabel(
+        kind === "paper2_setB"
+          ? "Paper 2 — Set B: Spelling"
+          : kind === "paper2_fresh"
+            ? "Fresh Paper 2: Spelling"
+            : "Paper 2 — Set A: Spelling"
+      );
+      setActiveSpellList(list);
       setSpellIdx(0);
       setSpellInput("");
       setSpellResults([]);
@@ -170,15 +179,16 @@ export function RemoteGpsController({ send, onExit }: RemoteGpsControllerProps) 
       send({ type: "audio", action: "url", url: list[0].wordAudioUrl });
       return;
     }
-    const isMock = paper === "mini_mock";
+    const isMini = paper === "mini_mock";
+    const isFull = paper === "paper1_mock";
     setMode("test");
-    setTitle(isMock ? "Quick SPaG Mini-Mock" : "2026 Paper 1: GPS");
-    setQuestions(isMock ? generateGpsMiniMock() : PAPER1_GPS_2026);
+    setTitle(isMini ? "Quick SPaG Mini-Mock" : isFull ? "Fresh Paper 1: GPS" : "Paper 1 — Set A: GPS");
+    setQuestions(isMini ? generateGpsMiniMock() : isFull ? generateGpsFullMock() : PAPER1_GPS_SET_A);
     setIndex(0);
     setDraft({});
     setChecked(null);
     setAttempts([]);
-    setRemainingSec((isMock ? 15 : 45) * 60);
+    setRemainingSec((isMini ? 15 : 45) * 60);
     setPhase("active");
   };
 
@@ -233,7 +243,7 @@ export function RemoteGpsController({ send, onExit }: RemoteGpsControllerProps) 
             className={`mode-btn${mode === "test" ? " mode-btn--exam-active" : ""}`}
             onClick={() => setMode("test")}
           >
-            Official Test
+            Mock Test
           </button>
         </div>
 
@@ -244,14 +254,14 @@ export function RemoteGpsController({ send, onExit }: RemoteGpsControllerProps) 
         ) : (
           <>
             <div className="option-row">
-              {(["paper1_2026", "mini_mock", "paper2_2026", "paper2_2025", "paper2_2024"] as GpsPaperKind[]).map((p) => (
+              {(["paper1_setA", "paper1_mock", "mini_mock", "paper2_setA", "paper2_setB", "paper2_fresh"] as GpsPaperKind[]).map((p) => (
                 <button
                   key={p}
                   type="button"
                   className={`chip${paper === p ? " chip--teal" : ""}`}
                   onClick={() => setPaper(p)}
                 >
-                  {p === "paper1_2026" ? "2026 P1" : p === "mini_mock" ? "Mini-Mock" : p === "paper2_2026" ? "2026 P2" : p === "paper2_2025" ? "2025 P2" : "2024 P2"}
+                  {p === "paper1_setA" ? "Set A P1" : p === "paper1_mock" ? "Fresh P1" : p === "mini_mock" ? "Mini-Mock" : p === "paper2_setA" ? "Set A P2" : p === "paper2_setB" ? "Set B P2" : "Fresh P2"}
                 </button>
               ))}
             </div>
@@ -265,12 +275,12 @@ export function RemoteGpsController({ send, onExit }: RemoteGpsControllerProps) 
   }
 
   if (phase === "spelling" && spellItem) {
-    const isLast = spellIdx + 1 >= PAPER2_SPELLING_2026.length;
+    const isLast = spellIdx + 1 >= activeSpellList.length;
     return (
-      <section className="card card--rainbow remote-card" aria-label="2026 Paper 2 Spelling Remote">
+      <section className="card card--rainbow remote-card" aria-label={`${spellLabel} Remote`}>
         <div className="top-bar">
           <button type="button" className="btn-ghost" onClick={() => setPhase("setup")}>← Stop</button>
-          <span className="q-label">Spelling {spellItem.number}/20</span>
+          <span className="q-label">Spelling {spellItem.number}/{activeSpellList.length}</span>
         </div>
         <div className="audio-row">
           <button
@@ -314,7 +324,7 @@ export function RemoteGpsController({ send, onExit }: RemoteGpsControllerProps) 
                 type: "state",
                 state: {
                   kind: "gps_results",
-                  title: `${spellYear} Paper 2: Spelling`,
+                  title: spellLabel,
                   marks,
                   maxMarks: 20,
                   bandLabel: band.label,

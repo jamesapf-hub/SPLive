@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { diagnoseY6Mistake } from "./diagnostics";
 import { checkY6Answer, parseRational, rationalsEqual } from "./marking";
-import { generateArithmeticByDomain, generatePaper1Mock } from "./paper1Generator";
-import { PAPER1_2024 } from "./paper1_2024";
-import { PAPER1_2025 } from "./paper1_2025";
-import { PAPER1_2026 } from "./paper1_2026";
-import { generateReasoningDrill } from "./reasoningGenerator";
-import { PAPER2_2026, PAPER3_2026 } from "./reasoning_2026";
+import {
+  PAPER1_SET_A,
+  PAPER1_SET_B,
+  generateArithmeticByDomain,
+  generatePaper1Mock,
+} from "./paper1Generator";
+import { PAPER2_SET_A } from "./paper2SetA";
+import { PAPER3_SET_A } from "./paper3SetA";
+import { generateReasoningDrill, generateReasoningMock } from "./reasoningGenerator";
 import {
   getDomainStatus,
   getTrackerTotalAttempts,
@@ -95,45 +98,39 @@ describe("parseRational & checkY6Answer", () => {
   });
 });
 
-describe("Official 2026 KS2 SATs Maths banks", () => {
-  it("PAPER1_2026 has 36 questions totalling 40 marks and every answer marks right", () => {
-    expect(PAPER1_2026.length).toBe(36);
-    const totalMarks = PAPER1_2026.reduce((s, q) => s + q.marks, 0);
-    expect(totalMarks).toBe(40);
-    for (const q of PAPER1_2026) {
-      expect(q.prompt.trim().length).toBeGreaterThan(0);
-      assertAcceptedAnswerPasses(q);
-    }
-  });
-
-  it("PAPER1_2025 and PAPER1_2024 each have 36 questions totalling 40 marks and every answer marks right", () => {
+describe("Original SATs-format KS2 Maths mock banks", () => {
+  it("PAPER1_SET_A and PAPER1_SET_B each have 36 Qs (40 marks), distinct prompts, all valid", () => {
     for (const [label, bank] of [
-      ["PAPER1_2025", PAPER1_2025],
-      ["PAPER1_2024", PAPER1_2024],
+      ["PAPER1_SET_A", PAPER1_SET_A],
+      ["PAPER1_SET_B", PAPER1_SET_B],
     ] as const) {
       expect(bank.length, label).toBe(36);
       expect(bank.reduce((s, q) => s + q.marks, 0), label).toBe(40);
       for (const q of bank) {
         expect(q.prompt.trim().length, q.id).toBeGreaterThan(0);
+        expect(q.source, q.id).toBe("Original SATs Mock");
         assertAcceptedAnswerPasses(q);
       }
     }
+    expect(PAPER1_SET_A[0].prompt).not.toBe(PAPER1_SET_B[0].prompt);
   });
 
-  it("PAPER2_2026 has valid prompts and interactive answers (21 Qs, 30 marks)", () => {
-    expect(PAPER2_2026.length).toBe(21);
-    expect(PAPER2_2026.reduce((s, q) => s + q.marks, 0)).toBe(30);
-    for (const q of PAPER2_2026) {
-      expect(q.prompt.trim().length).toBeGreaterThan(0);
+  it("PAPER2_SET_A has valid prompts and interactive answers (24 Qs, 35 marks)", () => {
+    expect(PAPER2_SET_A.length).toBe(24);
+    expect(PAPER2_SET_A.reduce((s, q) => s + q.marks, 0)).toBe(35);
+    for (const q of PAPER2_SET_A) {
+      expect(q.prompt.trim().length, q.id).toBeGreaterThan(0);
+      expect(q.source, q.id).toBe("Original SATs Mock");
       assertAcceptedAnswerPasses(q);
     }
   });
 
-  it("PAPER3_2026 has valid prompts and interactive answers (25 Qs, 35 marks)", () => {
-    expect(PAPER3_2026.length).toBe(25);
-    expect(PAPER3_2026.reduce((s, q) => s + q.marks, 0)).toBe(35);
-    for (const q of PAPER3_2026) {
-      expect(q.prompt.trim().length).toBeGreaterThan(0);
+  it("PAPER3_SET_A has valid prompts and interactive answers (24 Qs, 35 marks)", () => {
+    expect(PAPER3_SET_A.length).toBe(24);
+    expect(PAPER3_SET_A.reduce((s, q) => s + q.marks, 0)).toBe(35);
+    for (const q of PAPER3_SET_A) {
+      expect(q.prompt.trim().length, q.id).toBeGreaterThan(0);
+      expect(q.source, q.id).toBe("Original SATs Mock");
       assertAcceptedAnswerPasses(q);
     }
   });
@@ -145,6 +142,17 @@ describe("Year 6 generators", () => {
       const paper = generatePaper1Mock();
       expect(paper.length).toBe(36);
       expect(paper.reduce((s, q) => s + q.marks, 0)).toBe(40);
+      for (const q of paper) {
+        assertAcceptedAnswerPasses(q);
+      }
+    }
+  });
+
+  it("generateReasoningMock yields 25 Qs / 35 marks with valid acceptedAnswers across 30 runs", () => {
+    for (let i = 0; i < 30; i++) {
+      const paper = generateReasoningMock();
+      expect(paper.length).toBe(25);
+      expect(paper.reduce((s, q) => s + q.marks, 0)).toBe(35);
       for (const q of paper) {
         assertAcceptedAnswerPasses(q);
       }

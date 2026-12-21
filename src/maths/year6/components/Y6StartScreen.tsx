@@ -36,12 +36,12 @@ interface Y6StartScreenProps {
 }
 
 const PAPERS: Array<{ id: Y6PaperKind; title: string; meta: string }> = [
-  { id: "paper1_2026", title: "2026 Paper 1", meta: "Arithmetic • 36 Qs • 40m • 30 min" },
-  { id: "paper1_2025", title: "2025 Paper 1", meta: "Arithmetic • 36 Qs • 40m • 30 min" },
-  { id: "paper1_2024", title: "2024 Paper 1", meta: "Arithmetic • 36 Qs • 40m • 30 min" },
-  { id: "paper1_mock", title: "Fresh Paper 1", meta: "Infinite mock • 36 Qs • 40m • 30 min" },
-  { id: "paper2_2026", title: "2026 Paper 2", meta: "Reasoning • 21 Qs • 30m* • 40 min" },
-  { id: "paper3_2026", title: "2026 Paper 3", meta: "Reasoning • 25 Qs • 35m • 40 min" },
+  { id: "paper1_setA", title: "Paper 1 — Set A", meta: "Arithmetic • 36 Qs • 40m • 30 min" },
+  { id: "paper1_setB", title: "Paper 1 — Set B", meta: "Arithmetic • 36 Qs • 40m • 30 min" },
+  { id: "paper1_mock", title: "Fresh Paper 1", meta: "New numbers • 36 Qs • 40m • 30 min" },
+  { id: "paper2_setA", title: "Paper 2 — Set A", meta: "Reasoning • 24 Qs • 35m • 40 min" },
+  { id: "paper3_setA", title: "Paper 3 — Set A", meta: "Reasoning • 24 Qs • 35m • 40 min" },
+  { id: "reasoning_mock", title: "Fresh Reasoning", meta: "New questions • 25 Qs • 35m • 40 min" },
 ];
 
 export function Y6StartScreen({
@@ -110,7 +110,7 @@ export function Y6StartScreen({
           </h1>
           <p className="subtitle">
             {isTest
-              ? "2024–2026 KS2 SATs Maths papers & fresh mocks."
+              ? "SATs-format practice papers & fresh mocks — original data so schools can keep past papers for assessments."
               : "Focused arithmetic and reasoning topic drills."}
           </p>
         </div>
@@ -136,7 +136,7 @@ export function Y6StartScreen({
                 style={isTest ? { background: y6.accent, color: "#FFFFFF" } : undefined}
                 onClick={() => onModeChange("test")}
               >
-                Official Test
+                Mock Test
               </button>
             </div>
           )}
@@ -238,7 +238,7 @@ export function Y6StartScreen({
             style={{ background: y6.accent, boxShadow: TONAL_BTN_SHADOW }}
             onClick={onStart}
           >
-            {isTest ? "Start Official Test" : "Start Practice"}
+            {isTest ? "Start Mock Test" : "Start Practice"}
           </button>
 
           <div className="sub-actions-row">
@@ -264,8 +264,7 @@ export function Y6StartScreen({
       </div>
 
       <p className="hub-footer-note">
-        2024–2026 papers: © Crown copyright (STA / GOV.UK) • Open Government Licence v3.0
-        {isTest && selectedPaper === "paper2_2026" ? " • *4 drawing/matching Qs (5m) omitted." : ""}
+        Original SATs-style practice papers matching KS2 question counts, marks &amp; timers — safe alongside school past-paper assessments.
       </p>
     </section>
   );

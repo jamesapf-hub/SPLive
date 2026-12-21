@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { diagnoseY6Mistake } from "../maths/year6/diagnostics";
 import { checkY6Answer, estimateScaledBand } from "../maths/year6/marking";
-import { PAPER1_2024 } from "../maths/year6/paper1_2024";
-import { PAPER1_2025 } from "../maths/year6/paper1_2025";
-import { PAPER1_2026 } from "../maths/year6/paper1_2026";
-import { generateArithmeticByDomain, generatePaper1Mock } from "../maths/year6/paper1Generator";
-import { PAPER2_2026, PAPER3_2026 } from "../maths/year6/reasoning_2026";
-import { generateReasoningDrill } from "../maths/year6/reasoningGenerator";
+import {
+  PAPER1_SET_A,
+  PAPER1_SET_B,
+  generateArithmeticByDomain,
+  generatePaper1Mock,
+} from "../maths/year6/paper1Generator";
+import { PAPER2_SET_A } from "../maths/year6/paper2SetA";
+import { PAPER3_SET_A } from "../maths/year6/paper3SetA";
+import { generateReasoningDrill, generateReasoningMock } from "../maths/year6/reasoningGenerator";
 import { loadY6Tracker, recordY6DomainResult, saveY6Tracker } from "../maths/year6/tracker";
 import {
   Y6_DOMAIN_META,
@@ -26,7 +29,7 @@ type Phase = "setup" | "active" | "results";
 export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
   const [phase, setPhase] = useState<Phase>("setup");
   const [mode, setMode] = useState<"practice" | "test">("practice");
-  const [paper, setPaper] = useState<Y6PaperKind>("paper1_2026");
+  const [paper, setPaper] = useState<Y6PaperKind>("paper1_setA");
   const [questions, setQuestions] = useState<Y6Question[]>([]);
   const [title, setTitle] = useState("");
   const [index, setIndex] = useState(0);
@@ -133,30 +136,30 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
 
   const startTest = () => {
     const qs =
-      paper === "paper1_2026"
-        ? PAPER1_2026
-        : paper === "paper1_2025"
-          ? PAPER1_2025
-          : paper === "paper1_2024"
-            ? PAPER1_2024
-            : paper === "paper1_mock"
-              ? generatePaper1Mock()
-              : paper === "paper2_2026"
-                ? PAPER2_2026
-                : PAPER3_2026;
+      paper === "paper1_setA"
+        ? PAPER1_SET_A
+        : paper === "paper1_setB"
+          ? PAPER1_SET_B
+          : paper === "paper1_mock"
+            ? generatePaper1Mock()
+            : paper === "paper2_setA"
+              ? PAPER2_SET_A
+              : paper === "paper3_setA"
+                ? PAPER3_SET_A
+                : generateReasoningMock();
     const mins = paper.startsWith("paper1") ? 30 : 40;
     const label =
-      paper === "paper1_2026"
-        ? "2026 Paper 1: Arithmetic"
-        : paper === "paper1_2025"
-          ? "2025 Paper 1: Arithmetic"
-          : paper === "paper1_2024"
-            ? "2024 Paper 1: Arithmetic"
-            : paper === "paper1_mock"
-              ? "Paper 1: Arithmetic Mock"
-              : paper === "paper2_2026"
-                ? "2026 Paper 2: Reasoning"
-                : "2026 Paper 3: Reasoning";
+      paper === "paper1_setA"
+        ? "Paper 1 — Set A: Arithmetic"
+        : paper === "paper1_setB"
+          ? "Paper 1 — Set B: Arithmetic"
+          : paper === "paper1_mock"
+            ? "Fresh Paper 1: Arithmetic"
+            : paper === "paper2_setA"
+              ? "Paper 2 — Set A: Reasoning"
+              : paper === "paper3_setA"
+                ? "Paper 3 — Set A: Reasoning"
+                : "Fresh Reasoning Mock";
     setMode("test");
     setTitle(label);
     setQuestions(qs);
@@ -226,7 +229,7 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
             className={`mode-btn${mode === "test" ? " mode-btn--exam-active" : ""}`}
             onClick={() => setMode("test")}
           >
-            Official Test
+            Mock Test
           </button>
         </div>
 
@@ -242,14 +245,14 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
         ) : (
           <>
             <div className="option-row">
-              {(["paper1_2026", "paper1_2025", "paper1_2024", "paper1_mock", "paper2_2026", "paper3_2026"] as Y6PaperKind[]).map((p) => (
+              {(["paper1_setA", "paper1_setB", "paper1_mock", "paper2_setA", "paper3_setA", "reasoning_mock"] as Y6PaperKind[]).map((p) => (
                 <button
                   key={p}
                   type="button"
                   className={`chip${paper === p ? " chip--active" : ""}`}
                   onClick={() => setPaper(p)}
                 >
-                  {p === "paper1_2026" ? "2026 P1" : p === "paper1_2025" ? "2025 P1" : p === "paper1_2024" ? "2024 P1" : p === "paper1_mock" ? "Mock P1" : p === "paper2_2026" ? "2026 P2" : "2026 P3"}
+                  {p === "paper1_setA" ? "Set A P1" : p === "paper1_setB" ? "Set B P1" : p === "paper1_mock" ? "Fresh P1" : p === "paper2_setA" ? "Set A P2" : p === "paper3_setA" ? "Set A P3" : "Fresh Reas."}
                 </button>
               ))}
             </div>

@@ -1,3 +1,4 @@
+import { PAPER1_GPS_SET_A } from "./paper1SetA";
 import { GPS_PRACTICE_GROUPS, type GpsDomain, type GpsPracticeGroup, type GpsQuestion } from "./types";
 
 function cryptoRng(): number {
@@ -443,4 +444,41 @@ export function generateGpsMiniMock(rng: () => number = cryptoRng): GpsQuestion[
     chosen.push(...bucket.slice(0, qty));
   }
   return shuffle(chosen, rng).map((q, i) => ({ ...q, number: i + 1 }));
+}
+
+export function generateGpsFullMock(rng: () => number = cryptoRng): GpsQuestion[] {
+  // Balanced 50-question Paper 1 mock across G1–G7 (~45 minutes), combining original Set A & practice bank.
+  const combined = [...PAPER1_GPS_SET_A, ...GPS_PRACTICE_BANK];
+  const quotas: Record<GpsDomain, number> = {
+    G1: 11,
+    G2: 4,
+    G3: 7,
+    G4: 7,
+    G5: 13,
+    G6: 4,
+    G7: 4,
+  };
+  const usedIds = new Set<string>();
+  const chosen: GpsQuestion[] = [];
+  for (const [dom, qty] of Object.entries(quotas) as Array<[GpsDomain, number]>) {
+    const bucket = shuffle(
+      combined.filter((q) => q.domain === dom),
+      rng
+    );
+    const take = bucket.slice(0, qty);
+    for (const q of take) {
+      usedIds.add(q.id);
+      chosen.push(q);
+    }
+  }
+  if (chosen.length < 50) {
+    const extra = shuffle(
+      combined.filter((q) => !usedIds.has(q.id)),
+      rng
+    );
+    chosen.push(...extra.slice(0, 50 - chosen.length));
+  }
+  return shuffle(chosen, rng)
+    .slice(0, 50)
+    .map((q, i) => ({ ...q, number: i + 1 }));
 }

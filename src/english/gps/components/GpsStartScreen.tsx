@@ -30,11 +30,12 @@ interface GpsStartScreenProps {
 }
 
 const PAPERS: Array<{ id: GpsPaperKind; title: string; meta: string }> = [
-  { id: "paper1_2026", title: "2026 Paper 1", meta: "Grammar & Punctuation • 50 Qs • 45 min" },
+  { id: "paper1_setA", title: "Paper 1 — Set A", meta: "Grammar & Punctuation • 50 Qs • 45 min" },
+  { id: "paper1_mock", title: "Fresh Paper 1", meta: "Mixed 50 Qs • G1–G7 • 45 min" },
   { id: "mini_mock", title: "Quick Mini-Mock", meta: "Mixed G1–G7 • 20 Qs • 15 min" },
-  { id: "paper2_2026", title: "2026 Spelling", meta: "Paper 2 • 20 words • Audio" },
-  { id: "paper2_2025", title: "2025 Spelling", meta: "Paper 2 • 20 words • Audio" },
-  { id: "paper2_2024", title: "2024 Spelling", meta: "Paper 2 • 20 words • Audio" },
+  { id: "paper2_setA", title: "Paper 2 — Set A", meta: "Spelling • 20 words • Audio" },
+  { id: "paper2_setB", title: "Paper 2 — Set B", meta: "Spelling • 20 words • Audio" },
+  { id: "paper2_fresh", title: "Fresh Paper 2", meta: "Random 20 words • Audio" },
 ];
 
 export function GpsStartScreen({
@@ -91,7 +92,7 @@ export function GpsStartScreen({
           <h1 className="title">Year 6 SATs SPaG</h1>
           <p className="subtitle">
             {isTest
-              ? "2024–2026 KS2 GPS Paper 1 & Paper 2 audio tests."
+              ? "SATs-format Paper 1 & Paper 2 audio mocks — original content so schools can keep past papers for assessments."
               : "Quick-fire grammar, punctuation & vocabulary drills."}
           </p>
         </div>
@@ -116,7 +117,7 @@ export function GpsStartScreen({
               style={isTest ? { background: y6.accent, color: "#FFFFFF" } : undefined}
               onClick={() => onModeChange("test")}
             >
-              Official Test
+              Mock Test
             </button>
           </div>
 
@@ -191,7 +192,7 @@ export function GpsStartScreen({
       </div>
 
       <p className="hub-footer-note">
-        2024–2026 papers: © Crown copyright (STA / GOV.UK) • Open Government Licence v3.0
+        Original SATs-style practice papers matching KS2 domains, marks &amp; timers — safe alongside school past-paper assessments.
       </p>
     </section>
   );

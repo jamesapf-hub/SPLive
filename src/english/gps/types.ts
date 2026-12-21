@@ -9,13 +9,14 @@ export type GpsPracticeGroup =
   | "standard_english";
 
 export type GpsPaperKind =
-  | "paper1_2026"
+  | "paper1_setA"
+  | "paper1_mock"
   | "mini_mock"
-  | "paper2_2026"
-  | "paper2_2025"
-  | "paper2_2024";
+  | "paper2_setA"
+  | "paper2_setB"
+  | "paper2_fresh";
 
-export type GpsSource = "2026 Official" | "Practice Generator";
+export type GpsSource = "Original SATs Mock" | "Practice Generator";
 
 export interface GpsDomainMeta {
   id: GpsDomain;
