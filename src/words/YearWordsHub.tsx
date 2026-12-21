@@ -4,6 +4,7 @@ import type { BlastYear } from "../daily/blastBuilder";
 import { Year6GpsApp } from "../english/gps/Year6GpsApp";
 import { PhonicsApp } from "../english/phonics/PhonicsApp";
 import { ReadingApp } from "../english/reading/ReadingApp";
+import { getReadingPassagesForYear } from "../english/reading/passages";
 import { A11yBar } from "../shared/A11yBar";
 import { InstallShareRow } from "../shared/InstallShareRow";
 import { copyShareUrl } from "../shared/shareLink";
@@ -27,6 +28,15 @@ interface HubTile {
 
 function getTilesForYear(year: PrimaryYear): HubTile[] {
   const theme = YEAR_THEME[year];
+  const readingCount = getReadingPassagesForYear(year).length;
+  const readingTile: HubTile = {
+    view: "reading",
+    title: "Quick-Fire Reading",
+    sub: year === 6 ? `${readingCount} passages & classic extracts` : `${readingCount} classic & themed extracts`,
+    accent: "#0D9488",
+    bg: "#F0FDFA",
+    border: "#99F6E4",
+  };
   if (year === 1) {
     return [
       {
@@ -37,6 +47,7 @@ function getTilesForYear(year: PrimaryYear): HubTile[] {
         bg: theme.bg,
         border: theme.border,
       },
+      readingTile,
       {
         view: "blast",
         title: "5-Min Blast",
@@ -65,14 +76,7 @@ function getTilesForYear(year: PrimaryYear): HubTile[] {
         bg: "#F1F5F9",
         border: "#CBD5E1",
       },
-      {
-        view: "reading",
-        title: "Quick-Fire Reading",
-        sub: "20 passages & classic extracts",
-        accent: "#0D9488",
-        bg: "#F0FDFA",
-        border: "#99F6E4",
-      },
+      readingTile,
       {
         view: "blast",
         title: "5-Min Blast",
@@ -96,6 +100,7 @@ function getTilesForYear(year: PrimaryYear): HubTile[] {
       bg: theme.bg,
       border: theme.border,
     },
+    readingTile,
     {
       view: "blast",
       title: "5-Min Blast",
@@ -118,7 +123,12 @@ export function YearWordsHub({ year }: { year: PrimaryYear }) {
   const offlineAudio = useOfflineAudio(audioYear, year >= 2 && isOnline, voice);
 
   const tiles = getTilesForYear(year);
-  const gridCls = tiles.length === 4 ? "hub-grid hub-grid--four" : "hub-grid hub-grid--two";
+  const gridCls =
+    tiles.length === 4
+      ? "hub-grid hub-grid--four"
+      : tiles.length === 3
+        ? "hub-grid hub-grid--three"
+        : "hub-grid hub-grid--two";
 
   const handleShare = async () => {
     const ok = await copyShareUrl({});
@@ -150,8 +160,8 @@ export function YearWordsHub({ year }: { year: PrimaryYear }) {
     return <Year6GpsApp embedded onExit={() => setView("hub")} />;
   }
 
-  if (view === "reading" && year === 6) {
-    return <ReadingApp embedded onExit={() => setView("hub")} />;
+  if (view === "reading") {
+    return <ReadingApp year={year} embedded onExit={() => setView("hub")} />;
   }
 
   return (

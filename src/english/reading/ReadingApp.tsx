@@ -5,10 +5,12 @@ import { InstallShareRow } from "../../shared/InstallShareRow";
 import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
+import { PRIMARY_YEARS, type PrimaryYear } from "../../shared/yearMeta";
 import {
-  READING_DOMAIN_META,
   READING_PASSAGES,
   cleanReadingToken,
+  getReadingDomainMeta,
+  getReadingPassagesForYear,
   type ReadingCategory,
   type ReadingPassage,
 } from "./passages";
@@ -17,21 +19,16 @@ import { loadReadingProgress, recordReadingScore, type ReadingProgressStore } fr
 type Phase = "start" | "active" | "results";
 type FilterTab = "all" | ReadingCategory;
 
-const FILTER_TABS: Array<{ id: FilterTab; label: string }> = [
-  { id: "all", label: "All (20)" },
-  { id: "classic", label: "Classic Books" },
-  { id: "non_fiction", label: "Non-Fiction" },
-  { id: "fiction", label: "Short Stories" },
-];
-
 interface ReadingAppProps {
+  year?: PrimaryYear;
   embedded?: boolean;
   onExit?: () => void;
 }
 
-export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
+export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps = {}) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
   const [phase, setPhase] = useState<Phase>("start");
+  const [selectedYear, setSelectedYear] = useState<PrimaryYear>(year ?? 6);
   const [filter, setFilter] = useState<FilterTab>("all");
   const [page, setPage] = useState(0);
   const [isWide, setIsWide] = useState(() =>
@@ -40,6 +37,15 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
   const touchStartXRef = useRef<number | null>(null);
   const [progress, setProgress] = useState<ReadingProgressStore>(() => loadReadingProgress());
   const [copied, setCopied] = useState(false);
+
+  const activeYear: PrimaryYear = year ?? selectedYear;
+  const yearPassages = getReadingPassagesForYear(activeYear);
+  const filterTabs: Array<{ id: FilterTab; label: string }> = [
+    { id: "all", label: `All (${yearPassages.length})` },
+    { id: "classic", label: "Classic Books" },
+    { id: "non_fiction", label: "Non-Fiction" },
+    { id: "fiction", label: "Short Stories" },
+  ];
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return undefined;
@@ -50,7 +56,7 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  const [passage, setPassage] = useState<ReadingPassage>(READING_PASSAGES[0]);
+  const [passage, setPassage] = useState<ReadingPassage>(() => yearPassages[0] ?? READING_PASSAGES[0]);
   const [qIdx, setQIdx] = useState(0);
   const [choiceIdx, setChoiceIdx] = useState<number | null>(null);
   const [wordIdx, setWordIdx] = useState<number | null>(null);
@@ -93,17 +99,23 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
   };
 
   const pickSurprise = () => {
-    const pool = filter === "all" ? READING_PASSAGES : READING_PASSAGES.filter((p) => p.category === filter);
+    const pool = filter === "all" ? yearPassages : yearPassages.filter((p) => p.category === filter);
     const unfinished = pool.filter((p) => !progress[p.id]);
     const list = unfinished.length > 0 ? unfinished : pool;
-    const pick = list[Math.floor(Math.random() * list.length)] ?? READING_PASSAGES[0];
+    const pick = list[Math.floor(Math.random() * list.length)] ?? yearPassages[0] ?? READING_PASSAGES[0];
     startPassage(pick);
   };
 
   const visiblePassages =
     filter === "all"
-      ? READING_PASSAGES
-      : READING_PASSAGES.filter((p) => p.category === filter);
+      ? yearPassages
+      : yearPassages.filter((p) => p.category === filter);
+
+  const handleYearChange = (nextYear: PrimaryYear) => {
+    setSelectedYear(nextYear);
+    setFilter("all");
+    setPage(0);
+  };
 
   const pageSize = isWide ? 6 : 4;
   const totalPages = Math.max(1, Math.ceil(visiblePassages.length / pageSize));
@@ -168,7 +180,7 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
           <div className="hub-nav-row hub-nav-row--split">
             {embedded && onExit ? (
               <button type="button" className="back-link back-link--btn" onClick={onExit}>
-                ← Year 6
+                ← Year {activeYear}
               </button>
             ) : !isInstalled ? (
               <a className="back-link" href="/english/">← All Years</a>
@@ -178,11 +190,32 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
             <A11yBar allowReadAloud={false} />
           </div>
 
-          <h1 className="title">Quick-Fire Reading</h1>
-          <p className="subtitle">20 extracts from classic books, short stories &amp; fact files — 4 SATs Qs each.</p>
+          <h1 className="title">{year ? `Year ${year} Reading` : "Quick-Fire Reading"}</h1>
+          <p className="subtitle">
+            {activeYear === 6
+              ? `${yearPassages.length} extracts from classic books, short stories & fact files — 4 SATs Qs each.`
+              : `${yearPassages.length} classic & themed extracts for Year ${activeYear} — 4 reading Qs each.`}
+          </p>
+
+          {!year && (
+            <div className="reading-filter-row" role="tablist" aria-label="Year groups">
+              {PRIMARY_YEARS.map((y) => (
+                <button
+                  key={y}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeYear === y}
+                  className={`sub-chip${activeYear === y ? " chip--purple" : ""}`}
+                  onClick={() => handleYearChange(y)}
+                >
+                  Y{y}
+                </button>
+              ))}
+            </div>
+          )}
 
           <div className="reading-filter-row" role="tablist" aria-label="Reading categories">
-            {FILTER_TABS.map((tab) => (
+            {filterTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
@@ -335,16 +368,21 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
             </div>
 
             <div className="reading-q-pane">
-              <span
-                className="y6-domain-tag"
-                style={{
-                  alignSelf: "flex-start",
-                  backgroundColor: `${READING_DOMAIN_META[q.domain].color}18`,
-                  color: READING_DOMAIN_META[q.domain].color,
-                }}
-              >
-                {READING_DOMAIN_META[q.domain].label}
-              </span>
+              {(() => {
+                const domainMeta = getReadingDomainMeta(q.domain, passage.year);
+                return (
+                  <span
+                    className="y6-domain-tag"
+                    style={{
+                      alignSelf: "flex-start",
+                      backgroundColor: `${domainMeta.color}18`,
+                      color: domainMeta.color,
+                    }}
+                  >
+                    {domainMeta.label}
+                  </span>
+                );
+              })()}
 
               <p className="gps-prompt">{q.prompt}</p>
 
@@ -510,7 +548,7 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
 
               {showCert && (
                 <CertificateModal
-                  title={`Quick-Fire Reading — ${passage.title}`}
+                  title={`Year ${passage.year} Reading — ${passage.title}`}
                   scoreText={`${okCount} / ${scores.length}`}
                   onClose={() => setShowCert(false)}
                 />

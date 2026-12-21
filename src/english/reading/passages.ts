@@ -1,9 +1,14 @@
+import type { PrimaryYear } from "../../shared/yearMeta";
 import { CLASSIC_PASSAGES } from "./classicPassages";
+import { KS1_PASSAGES } from "./ks1Passages";
+import { LOWER_KS2_PASSAGES } from "./lowerKs2Passages";
+import { UPPER_KS2_PASSAGES } from "./upperKs2Passages";
 import {
   READING_CATEGORY_META,
   READING_DOMAIN_META,
   cleanReadingToken,
   findWordTokenIndex,
+  getReadingDomainMeta,
   type ReadingCategory,
   type ReadingChoiceQ,
   type ReadingDomain,
@@ -15,10 +20,14 @@ import {
 
 export {
   CLASSIC_PASSAGES,
+  KS1_PASSAGES,
+  LOWER_KS2_PASSAGES,
   READING_CATEGORY_META,
   READING_DOMAIN_META,
+  UPPER_KS2_PASSAGES,
   cleanReadingToken,
   findWordTokenIndex,
+  getReadingDomainMeta,
   type ReadingCategory,
   type ReadingChoiceQ,
   type ReadingDomain,
@@ -31,6 +40,7 @@ export {
 export const ORIGINAL_PASSAGES: ReadingPassage[] = [
   {
     id: "rp-1",
+    year: 6,
     title: "The Lighthouse Keeper's Key",
     genre: "Fiction",
     category: "fiction",
@@ -72,6 +82,7 @@ export const ORIGINAL_PASSAGES: ReadingPassage[] = [
   },
   {
     id: "rp-2",
+    year: 6,
     title: "Incredible Honeybees",
     genre: "Non-fiction",
     category: "non_fiction",
@@ -121,6 +132,7 @@ export const ORIGINAL_PASSAGES: ReadingPassage[] = [
   },
   {
     id: "rp-3",
+    year: 6,
     title: "The Forgotten Shed",
     genre: "Fiction",
     category: "fiction",
@@ -167,6 +179,7 @@ export const ORIGINAL_PASSAGES: ReadingPassage[] = [
   },
   {
     id: "rp-4",
+    year: 6,
     title: "Deep Sea Lanterns",
     genre: "Non-fiction",
     category: "non_fiction",
@@ -211,6 +224,7 @@ export const ORIGINAL_PASSAGES: ReadingPassage[] = [
   },
   {
     id: "rp-5",
+    year: 6,
     title: "Train to the Coast",
     genre: "Fiction",
     category: "fiction",
@@ -261,6 +275,7 @@ export const ORIGINAL_PASSAGES: ReadingPassage[] = [
   },
   {
     id: "rp-6",
+    year: 6,
     title: "Roman Roads",
     genre: "Non-fiction",
     category: "non_fiction",
@@ -308,6 +323,7 @@ export const ORIGINAL_PASSAGES: ReadingPassage[] = [
       "Viking longships were masterpieces of medieval craftwork. Built from overlapping oak planks fastened with iron rivets, each sleek hull flexed easily over towering Atlantic waves. Because the keel sat remarkably shallow in the water, raiders could glide silently up narrow rivers and haul their vessel straight onto a sandy beach without needing a harbour.";
     return {
       id: "rp-7",
+      year: 6 as const,
       title: "Viking Longships",
       genre: "Non-fiction" as const,
       category: "non_fiction" as const,
@@ -356,6 +372,7 @@ export const ORIGINAL_PASSAGES: ReadingPassage[] = [
       "High above Earth, astronauts aboard the International Space Station orbit our planet roughly once every 90 minutes, witnessing 16 dazzling sunrises each day. Without strong gravity, crumbs drift dangerously into equipment vents, so crews eat tortillas instead of flaky bread. At bedtime, tired explorers zip themselves into lightweight sleeping bags tethered firmly to the cabin wall so they never float away mid-dream.";
     return {
       id: "rp-8",
+      year: 6 as const,
       title: "Life on the Space Station",
       genre: "Non-fiction" as const,
       category: "non_fiction" as const,
@@ -402,6 +419,13 @@ export const ORIGINAL_PASSAGES: ReadingPassage[] = [
 ];
 
 export const READING_PASSAGES: ReadingPassage[] = [
+  ...KS1_PASSAGES,
+  ...LOWER_KS2_PASSAGES,
+  ...UPPER_KS2_PASSAGES,
   ...ORIGINAL_PASSAGES,
   ...CLASSIC_PASSAGES,
 ];
+
+export function getReadingPassagesForYear(year: PrimaryYear): ReadingPassage[] {
+  return READING_PASSAGES.filter((p) => p.year === year);
+}

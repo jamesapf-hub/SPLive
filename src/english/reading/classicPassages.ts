@@ -11,6 +11,7 @@ function makeClassic(
 ): ReadingPassage {
   return {
     id,
+    year: 6,
     title,
     genre: "Fiction",
     category: "classic",

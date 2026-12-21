@@ -1,3 +1,5 @@
+import type { PrimaryYear } from "../../shared/yearMeta";
+
 export type ReadingDomain = "2a" | "2b" | "2c" | "2d" | "2e";
 
 export type ReadingCategory = "classic" | "fiction" | "non_fiction";
@@ -9,6 +11,25 @@ export const READING_DOMAIN_META: Record<ReadingDomain, { label: string; color: 
   "2d": { label: "2d: Inference", color: "#0D9488" },
   "2e": { label: "2e: Prediction", color: "#E11D48" },
 };
+
+const KS1_DOMAIN_LABELS: Record<ReadingDomain, string> = {
+  "2a": "1a: Vocabulary",
+  "2b": "1b: Retrieval",
+  "2c": "1c: Sequence",
+  "2d": "1d: Inference",
+  "2e": "1e: Prediction",
+};
+
+export function getReadingDomainMeta(
+  domain: ReadingDomain,
+  year: PrimaryYear
+): { label: string; color: string } {
+  const base = READING_DOMAIN_META[domain];
+  if (year <= 2) {
+    return { label: KS1_DOMAIN_LABELS[domain], color: base.color };
+  }
+  return base;
+}
 
 export const READING_CATEGORY_META: Record<ReadingCategory, { label: string }> = {
   classic: { label: "Classic Books" },
@@ -51,6 +72,7 @@ export type ReadingQuestion = ReadingChoiceQ | ReadingFindWordQ | ReadingTrueFal
 
 export interface ReadingPassage {
   id: string;
+  year: PrimaryYear;
   title: string;
   genre: "Fiction" | "Non-fiction";
   category: ReadingCategory;
