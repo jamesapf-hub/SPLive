@@ -25,11 +25,15 @@ export function EquationPrompt({
 
   const showCorrect = state === "ok" || (state === "bad" && correctAnswer !== undefined);
   const shown = showCorrect ? (correctAnswer ?? answer) : answer;
+  const hasFraction = /\d+\/\d+/.test(shown) || /\d+\/\d+/.test(prompt);
+  const isCompact = !hasFraction && shown.length >= 8;
 
   const slotCls = [
     "answer-slot",
     "answer-slot--inline",
     wide ? "answer-slot--wide" : "",
+    hasFraction ? "answer-slot--frac" : "",
+    isCompact ? "answer-slot--compact" : "",
     examLook ? "answer-slot--exam" : "",
     !shown ? "answer-slot--empty" : "",
     showCorrect ? "answer-slot--ok" : "",

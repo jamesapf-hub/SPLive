@@ -181,38 +181,43 @@ export function Y6QuestionCard({
               {formatClock(remainingSec)}
             </span>
           )}
-          <button
-            type="button"
-            className={`sub-chip${showPad ? " sub-chip--active" : ""}`}
-            onClick={() => {
-              setShowGrid(false);
-              setShowPad((p) => !p);
-            }}
-          >
-            ✎ Pad
-          </button>
-          <button
-            type="button"
-            className={`sub-chip${boardMode ? " sub-chip--active" : ""}`}
-            title="Whiteboard starter mode"
-            onClick={() => {
-              setBoardMode((b) => !b);
-              setBoardRevealed(false);
-            }}
-          >
-            👁
-          </button>
-          {a11y.readAloud && (
+          <div className="top-tools">
             <button
               type="button"
-              className="sub-chip"
-              aria-label="Read question aloud"
-              onClick={() => speakQuestionText(question.prompt, index + 1)}
+              className={`sub-chip${showPad ? " sub-chip--active" : ""}`}
+              aria-label="Working-out pad"
+              title="Working-out pad"
+              onClick={() => {
+                setShowGrid(false);
+                setShowPad((p) => !p);
+              }}
             >
-              🔊
+              ✎<span className="top-tool-text"> Pad</span>
             </button>
-          )}
-          <A11yBar allowReadAloud onPrefsChange={setA11y} />
+            <button
+              type="button"
+              className={`sub-chip${boardMode ? " sub-chip--active" : ""}`}
+              aria-label="Whiteboard starter mode"
+              title="Whiteboard starter mode"
+              onClick={() => {
+                setBoardMode((b) => !b);
+                setBoardRevealed(false);
+              }}
+            >
+              👁
+            </button>
+            {a11y.readAloud && (
+              <button
+                type="button"
+                className="sub-chip"
+                aria-label="Read question aloud"
+                onClick={() => speakQuestionText(question.prompt, index + 1)}
+              >
+                🔊
+              </button>
+            )}
+            <A11yBar allowReadAloud onPrefsChange={setA11y} />
+          </div>
           {isTest && (
             <button
               type="button"
@@ -406,11 +411,11 @@ export function Y6QuestionCard({
                         </button>
                         <button
                           type="button"
-                          className="key-btn y6-key"
+                          className="key-btn y6-key y6-key--word"
                           onClick={() => appendKey(" ")}
                           aria-label="Space for mixed number"
                         >
-                          ␣
+                          Space
                         </button>
                         <button
                           type="button"

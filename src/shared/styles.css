@@ -1211,6 +1211,46 @@ body.exam-body {
   gap: 8px;
 }
 
+.top-tools {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 6px;
+}
+
+.top-tools > .a11y-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+}
+
+.top-tools > .sub-chip,
+.top-tools > .a11y-wrap > .a11y-trigger {
+  width: 100%;
+  min-width: 40px;
+  height: clamp(30px, 4.2dvh, 36px);
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .top-tool-text {
+    display: none;
+  }
+
+  .top-tools > .sub-chip,
+  .top-tools > .a11y-wrap > .a11y-trigger {
+    min-width: 34px;
+    padding: 0 6px;
+  }
+}
+
 .q-label {
   font-family: var(--font-display);
   font-size: clamp(0.98rem, 2dvh, 1.15rem);
@@ -1357,6 +1397,7 @@ body.exam-body {
 }
 
 .answer-slot {
+  box-sizing: border-box;
   width: calc(3.6ch + 24px);
   min-width: 0;
   flex: 0 0 auto;
@@ -1389,7 +1430,7 @@ body.exam-body {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.28em;
+  gap: 0.36em 0.28em;
 }
 
 .answer-slot--inline {
@@ -1407,7 +1448,28 @@ body.exam-body {
 }
 
 .answer-slot--wide {
-  width: calc(5.5ch + 20px);
+  width: calc(8.2ch + 24px);
+  max-width: 100%;
+  padding: 0 12px;
+}
+
+.answer-slot--compact {
+  font-size: 0.8em;
+}
+
+.answer-slot--frac {
+  height: clamp(68px, 10.5dvh, 94px);
+  padding: 4px 12px;
+}
+
+.answer-slot--frac .math-frac {
+  font-size: 0.66em;
+  line-height: 0.98;
+}
+
+.answer-slot--frac .math-frac-bar {
+  height: 2px;
+  margin: 1px 0;
 }
 
 .answer-slot--ok {
@@ -3331,6 +3393,11 @@ body.exam-body {
   padding: 0;
 }
 
+.y6-key--word {
+  font-size: clamp(0.84rem, 1.85dvh, 1.05rem);
+  letter-spacing: 0.01em;
+}
+
 .y6-choices {
   flex: 1 1 auto;
   min-height: 0;
@@ -3847,9 +3914,9 @@ body.exam-body {
   }
 
   .y6-q-body {
-    grid-template-columns: minmax(0, 54%) minmax(0, 46%);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
-    gap: clamp(18px, 2.6vw, 34px);
+    gap: 0;
     align-items: stretch;
   }
 
@@ -3860,7 +3927,28 @@ body.exam-body {
 
   .y6-q-left {
     justify-content: center;
-    padding-right: 6px;
+    padding-right: clamp(20px, 2.8vw, 34px);
+  }
+
+  .y6-q-left > .y6-q-badges,
+  .y6-q-left > .y6-prompt-box,
+  .y6-q-left > .y6-diagram-box {
+    width: 100%;
+    max-width: 460px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .y6-prompt-box:not(.y6-prompt-box--compact) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: clamp(300px, 43dvh, 410px);
+  }
+
+  .y6-q-left:not(:has(.y6-q-badges)) .y6-prompt-box:not(.y6-prompt-box--compact) {
+    min-height: clamp(280px, 39dvh, 370px);
   }
 
   .y6-prompt-box--equation {
@@ -3896,6 +3984,10 @@ body.exam-body {
   .y6-q-right .y6-key {
     min-height: clamp(50px, 7.2dvh, 68px);
     font-size: clamp(1.35rem, 2.5dvh, 1.7rem);
+  }
+
+  .y6-q-right .y6-key--word {
+    font-size: clamp(1rem, 2dvh, 1.2rem);
   }
 
   .y6-q-right .word-input {
@@ -4454,8 +4546,8 @@ body.exam-body {
 
 .a11y-voice-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .voice-picker-row {

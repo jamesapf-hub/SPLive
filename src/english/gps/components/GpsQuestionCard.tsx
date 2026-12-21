@@ -253,35 +253,38 @@ export function GpsQuestionCard({
               {formatClock(remainingSec)}
             </span>
           )}
-          <button
-            type="button"
-            className={`sub-chip${boardMode ? " sub-chip--active" : ""}`}
-            title="Whiteboard starter mode"
-            onClick={() => {
-              setBoardMode((b) => !b);
-              setBoardRevealed(false);
-            }}
-          >
-            👁
-          </button>
-          {a11y.readAloud && (
+          <div className="top-tools">
             <button
               type="button"
-              className="sub-chip"
-              aria-label="Read question aloud"
-              onClick={() =>
-                speakQuestionText(
-                  "context" in question && question.context
-                    ? `${question.prompt} ${question.context}`
-                    : question.prompt,
-                  index + 1
-                )
-              }
+              className={`sub-chip${boardMode ? " sub-chip--active" : ""}`}
+              aria-label="Whiteboard starter mode"
+              title="Whiteboard starter mode"
+              onClick={() => {
+                setBoardMode((b) => !b);
+                setBoardRevealed(false);
+              }}
             >
-              🔊
+              👁
             </button>
-          )}
-          <A11yBar allowReadAloud onPrefsChange={setA11y} />
+            {a11y.readAloud && (
+              <button
+                type="button"
+                className="sub-chip"
+                aria-label="Read question aloud"
+                onClick={() =>
+                  speakQuestionText(
+                    "context" in question && question.context
+                      ? `${question.prompt} ${question.context}`
+                      : question.prompt,
+                    index + 1
+                  )
+                }
+              >
+                🔊
+              </button>
+            )}
+            <A11yBar allowReadAloud onPrefsChange={setA11y} />
+          </div>
           {isTest && (
             <button
               type="button"
