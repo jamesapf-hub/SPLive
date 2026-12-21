@@ -13,11 +13,11 @@ export const READING_DOMAIN_META: Record<ReadingDomain, { label: string; color: 
 };
 
 const KS1_DOMAIN_LABELS: Record<ReadingDomain, string> = {
-  "2a": "1a: Vocabulary",
-  "2b": "1b: Retrieval",
-  "2c": "1c: Sequence",
-  "2d": "1d: Inference",
-  "2e": "1e: Prediction",
+  "2a": "Word Hunt",
+  "2b": "Find It",
+  "2c": "Story Order",
+  "2d": "Clue Detective",
+  "2e": "What Next?",
 };
 
 export function getReadingDomainMeta(
@@ -68,12 +68,24 @@ export interface ReadingTrueFalseQ {
   explanation: string;
 }
 
-export type ReadingQuestion = ReadingChoiceQ | ReadingFindWordQ | ReadingTrueFalseQ;
+export interface ReadingYesNoQ {
+  id: string;
+  domain: ReadingDomain;
+  kind: "yes_no";
+  /** Optional standalone sentence (e.g. Year 1 Silly Sentences) shown in the passage box */
+  sentence?: string;
+  prompt: string;
+  answer: boolean;
+  explanation: string;
+}
+
+export type ReadingQuestion = ReadingChoiceQ | ReadingFindWordQ | ReadingTrueFalseQ | ReadingYesNoQ;
 
 export interface ReadingPassage {
   id: string;
   year: PrimaryYear;
   title: string;
+  icon?: string;
   genre: "Fiction" | "Non-fiction";
   category: ReadingCategory;
   bookTitle?: string;

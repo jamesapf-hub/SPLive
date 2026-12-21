@@ -8,11 +8,11 @@ import {
 } from "./passages";
 
 describe("Quick-Fire Reading passages", () => {
-  it("has 53 passages across Years 1–6 with unique IDs and 4 valid questions each", () => {
-    expect(READING_PASSAGES.length).toBe(53);
+  it("has 55 passages across Years 1–6 with age-appropriate length, IDs and valid questions", () => {
+    expect(READING_PASSAGES.length).toBe(55);
 
     const expectedCounts: Record<number, number> = {
-      1: 6,
+      1: 8,
       2: 6,
       3: 6,
       4: 6,
@@ -29,8 +29,15 @@ describe("Quick-Fire Reading passages", () => {
     for (const p of READING_PASSAGES) {
       expect(seenPassageIds.has(p.id), `duplicate passage ${p.id}`).toBe(false);
       seenPassageIds.add(p.id);
-      expect(p.questions.length, p.id).toBe(4);
       expect(PRIMARY_YEARS.includes(p.year), `${p.id} valid year`).toBe(true);
+
+      const expectedQs = p.year <= 2 ? 3 : 4;
+      expect(p.questions.length, `${p.id} question count`).toBe(expectedQs);
+
+      const tokens = p.text.split(/\s+/).filter(Boolean);
+      if (p.year === 1) expect(tokens.length, `${p.id} Y1 word ceiling`).toBeLessThanOrEqual(32);
+      if (p.year === 2) expect(tokens.length, `${p.id} Y2 word ceiling`).toBeLessThanOrEqual(48);
+      if (p.year === 3) expect(tokens.length, `${p.id} Y3 word ceiling`).toBeLessThanOrEqual(62);
 
       if (p.category === "classic") {
         expect(p.bookTitle, `${p.id} bookTitle`).toBeTruthy();
@@ -40,14 +47,14 @@ describe("Quick-Fire Reading passages", () => {
         }
       }
 
-      const tokens = p.text.split(/\s+/);
       for (const q of p.questions) {
         expect(seenQuestionIds.has(q.id), `duplicate question ${q.id}`).toBe(false);
         seenQuestionIds.add(q.id);
 
         if (q.kind === "choice") {
-          expect(q.options.length, q.id).toBe(4);
-          expect(new Set(q.options).size, `${q.id} unique options`).toBe(4);
+          const expectedOpts = p.year <= 2 ? 3 : 4;
+          expect(q.options.length, `${q.id} options length`).toBe(expectedOpts);
+          expect(new Set(q.options).size, `${q.id} unique options`).toBe(expectedOpts);
           expect(q.correctIndex, q.id).toBeGreaterThanOrEqual(0);
           expect(q.correctIndex, q.id).toBeLessThan(q.options.length);
         }
@@ -57,16 +64,21 @@ describe("Quick-Fire Reading passages", () => {
           expect(tok, `${q.id} token at ${q.correctTokenIndex}`).toBe(q.targetWord?.toLowerCase());
         }
         if (q.kind === "true_false") {
-          expect(q.statements.length, q.id).toBe(3);
+          expect(q.statements.length, q.id).toBeGreaterThanOrEqual(2);
+          expect(q.statements.length, q.id).toBeLessThanOrEqual(3);
+        }
+        if (q.kind === "yes_no") {
+          expect(typeof q.answer, `${q.id} yes_no answer`).toBe("boolean");
         }
       }
     }
   });
 
-  it("returns KS1 domain labels for Years 1–2 and KS2 domain labels for Years 3–6", () => {
-    expect(getReadingDomainMeta("2a", 1).label).toBe("1a: Vocabulary");
-    expect(getReadingDomainMeta("2c", 2).label).toBe("1c: Sequence");
-    expect(getReadingDomainMeta("2d", 2).label).toBe("1d: Inference");
+  it("returns friendly KS1 labels for Years 1–2 and KS2 domain labels for Years 3–6", () => {
+    expect(getReadingDomainMeta("2a", 1).label).toBe("Word Hunt");
+    expect(getReadingDomainMeta("2c", 2).label).toBe("Story Order");
+    expect(getReadingDomainMeta("2d", 2).label).toBe("Clue Detective");
+    expect(getReadingDomainMeta("2e", 1).label).toBe("What Next?");
     expect(getReadingDomainMeta("2a", 3).label).toBe("2a: Vocabulary");
     expect(getReadingDomainMeta("2c", 6).label).toBe("2c: Summarise");
     expect(getReadingDomainMeta("2e", 5).label).toBe("2e: Prediction");

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../../shared/A11yBar";
+import { speakQuestionText, stopQuestionSpeech } from "../../shared/a11y";
 import { CertificateModal } from "../../shared/CertificateModal";
 import { InstallShareRow } from "../../shared/InstallShareRow";
 import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
@@ -61,9 +62,14 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   const [choiceIdx, setChoiceIdx] = useState<number | null>(null);
   const [wordIdx, setWordIdx] = useState<number | null>(null);
   const [tfMap, setTfMap] = useState<Record<number, boolean>>({});
+  const [yesNoVal, setYesNoVal] = useState<boolean | null>(null);
   const [checked, setChecked] = useState<boolean | null>(null);
   const [scores, setScores] = useState<Array<{ qPrompt: string; ok: boolean }>>([]);
   const [showCert, setShowCert] = useState(false);
+
+  useEffect(() => {
+    return () => stopQuestionSpeech();
+  }, []);
 
   const handleShare = async () => {
     const ok = await copyShareUrl({});
@@ -88,11 +94,13 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   };
 
   const startPassage = (p: ReadingPassage) => {
+    stopQuestionSpeech();
     setPassage(p);
     setQIdx(0);
     setChoiceIdx(null);
     setWordIdx(null);
     setTfMap({});
+    setYesNoVal(null);
     setChecked(null);
     setScores([]);
     setPhase("active");
@@ -146,21 +154,26 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
       ? choiceIdx !== null
       : q.kind === "find_word"
         ? wordIdx !== null
-        : Object.keys(tfMap).length === q.statements.length;
+        : q.kind === "yes_no"
+          ? yesNoVal !== null
+          : Object.keys(tfMap).length === q.statements.length;
 
   const check = () => {
     let ok = false;
     if (q.kind === "choice") ok = choiceIdx === q.correctIndex;
     else if (q.kind === "find_word") ok = wordIdx !== null && isTokenCorrect(wordIdx);
+    else if (q.kind === "yes_no") ok = yesNoVal === q.answer;
     else ok = q.statements.every((s, i) => tfMap[i] === s.answer);
     setChecked(ok);
     setScores((prev) => [...prev, { qPrompt: q.prompt, ok }]);
   };
 
   const next = () => {
+    stopQuestionSpeech();
     setChoiceIdx(null);
     setWordIdx(null);
     setTfMap({});
+    setYesNoVal(null);
     setChecked(null);
     if (isLast) {
       const okCount = scores.filter((s) => s.ok).length;
@@ -170,6 +183,25 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
       setQIdx((i) => i + 1);
     }
   };
+
+  const exitToStart = () => {
+    stopQuestionSpeech();
+    setYesNoVal(null);
+    setPhase("start");
+  };
+
+  const startSubtitle =
+    activeYear === 1
+      ? `${yearPassages.length} short stories & silly sentences — 3 quick Qs each.`
+      : activeYear === 2
+        ? `${yearPassages.length} short classics & fact files — 3 quick Qs each.`
+        : activeYear === 6
+          ? `${yearPassages.length} extracts from classic books, short stories & fact files — 4 SATs Qs each.`
+          : `${yearPassages.length} classic & themed extracts for Year ${activeYear} — 4 reading Qs each.`;
+
+  const activePassageText = q.kind === "yes_no" && q.sentence ? q.sentence : passage.text;
+  const cardYearCls =
+    passage.year === 1 ? " reading-card--y1" : passage.year === 2 ? " reading-card--y2" : "";
 
   return (
     <main className="app-shell">
@@ -191,11 +223,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
           </div>
 
           <h1 className="title">{year ? `Year ${year} Reading` : "Quick-Fire Reading"}</h1>
-          <p className="subtitle">
-            {activeYear === 6
-              ? `${yearPassages.length} extracts from classic books, short stories & fact files — 4 SATs Qs each.`
-              : `${yearPassages.length} classic & themed extracts for Year ${activeYear} — 4 reading Qs each.`}
-          </p>
+          <p className="subtitle">{startSubtitle}</p>
 
           {!year && (
             <div className="reading-filter-row" role="tablist" aria-label="Year groups">
@@ -251,7 +279,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                   onClick={() => startPassage(p)}
                 >
                   <span className="reading-pick-head">
-                    <span className="y6-paper-title">{p.title}</span>
+                    <span className="y6-paper-title">{p.icon ? `${p.icon} ` : ""}{p.title}</span>
                     {rec && (
                       <span className="reading-done-pill" aria-label={`Best score ${rec.best} out of ${rec.total}`}>
                         ✓ {rec.best}/{rec.total}
@@ -319,19 +347,29 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
 
       {phase === "active" && (
         <section
-          className={`card card--rainbow reading-card${checked === true ? " card--answer-correct" : checked === false ? " card--answer-wrong" : ""}`}
+          className={`card card--rainbow reading-card${cardYearCls}${checked === true ? " card--answer-correct" : checked === false ? " card--answer-wrong" : ""}`}
           aria-label={passage.title}
         >
           <div className="top-bar">
-            <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>← Passages</button>
+            <button type="button" className="btn-ghost" onClick={exitToStart}>← Passages</button>
             <span className="q-label">Q{qIdx + 1}/{totalQs}</span>
-            <A11yBar allowReadAloud={false} />
+            <A11yBar allowReadAloud />
           </div>
 
           <div className="reading-split">
             <div className="reading-passage-pane">
-              <div className="y6-q-badges">
-                <h2 className="reading-title">{passage.title}</h2>
+              <div className="reading-passage-head">
+                <h2 className="reading-title">
+                  {passage.icon ? `${passage.icon} ` : ""}{passage.title}
+                </h2>
+                <button
+                  type="button"
+                  className="sub-chip reading-listen-btn"
+                  aria-label="Listen to passage"
+                  onClick={() => speakQuestionText(activePassageText)}
+                >
+                  🔊 Listen
+                </button>
               </div>
               {passage.bookTitle && passage.author && (
                 <p className="reading-source">
@@ -340,7 +378,9 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                 </p>
               )}
 
-              {q.kind === "find_word" ? (
+              {q.kind === "yes_no" && q.sentence ? (
+                <p className="reading-text reading-text--sentence">{q.sentence}</p>
+              ) : q.kind === "find_word" ? (
                 <div className="gps-sentence-tokens reading-tokens" role="group" aria-label="Tap a word in the passage">
                   {tokens.map((tok, i) => {
                     const picked = wordIdx === i;
@@ -384,7 +424,44 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                 );
               })()}
 
-              <p className="gps-prompt">{q.prompt}</p>
+              <div className="reading-prompt-row">
+                <p className="gps-prompt">{q.prompt}</p>
+                <button
+                  type="button"
+                  className="sub-chip reading-listen-btn"
+                  aria-label="Read question aloud"
+                  title="Read question aloud"
+                  onClick={() => speakQuestionText(q.prompt)}
+                >
+                  🔊
+                </button>
+              </div>
+
+              {q.kind === "yes_no" && (
+                <div className="reading-yesno-row" role="group" aria-label="Choose Yes or No">
+                  {[
+                    { val: true, label: "✓ Yes" },
+                    { val: false, label: "✗ No" },
+                  ].map((opt) => {
+                    const active = yesNoVal === opt.val;
+                    const showOk = checked !== null && opt.val === q.answer;
+                    const showBad = checked !== null && active && opt.val !== q.answer;
+                    return (
+                      <button
+                        key={String(opt.val)}
+                        type="button"
+                        disabled={checked !== null}
+                        className={`y6-choice-btn reading-yesno-btn${
+                          active && checked === null ? " reading-choice--active" : ""
+                        }${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                        onClick={() => setYesNoVal(opt.val)}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
 
               {q.kind === "choice" && (
                 <div className="y6-choices">

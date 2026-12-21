@@ -29,10 +29,18 @@ interface HubTile {
 function getTilesForYear(year: PrimaryYear): HubTile[] {
   const theme = YEAR_THEME[year];
   const readingCount = getReadingPassagesForYear(year).length;
+  const readingSub =
+    year === 1
+      ? `${readingCount} short stories & silly sentences`
+      : year === 2
+        ? `${readingCount} short classics & fact files`
+        : year === 6
+          ? `${readingCount} passages & classic extracts`
+          : `${readingCount} classic & themed extracts`;
   const readingTile: HubTile = {
     view: "reading",
     title: "Quick-Fire Reading",
-    sub: year === 6 ? `${readingCount} passages & classic extracts` : `${readingCount} classic & themed extracts`,
+    sub: readingSub,
     accent: "#0D9488",
     bg: "#F0FDFA",
     border: "#99F6E4",

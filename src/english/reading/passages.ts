@@ -16,6 +16,7 @@ import {
   type ReadingPassage,
   type ReadingQuestion,
   type ReadingTrueFalseQ,
+  type ReadingYesNoQ,
 } from "./types";
 
 export {
@@ -35,6 +36,7 @@ export {
   type ReadingPassage,
   type ReadingQuestion,
   type ReadingTrueFalseQ,
+  type ReadingYesNoQ,
 };
 
 export const ORIGINAL_PASSAGES: ReadingPassage[] = [

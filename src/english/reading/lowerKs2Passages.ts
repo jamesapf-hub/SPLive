@@ -22,12 +22,13 @@ export const LOWER_KS2_PASSAGES: ReadingPassage[] = [
       id: "y3-1",
       year: 3,
       title: "The Spider and the Fly",
+      icon: "🕷️",
       genre: "Fiction",
       category: "classic",
       bookTitle: "The Spider and the Fly",
       author: "Mary Howitt",
       yearPublished: 1829,
-      text: "'Will you walk into my parlour?' said the Spider to the Fly. 'It is the prettiest little parlour that ever you did spy. The way into my parlour is up a winding stair, and I have many curious things to show when you are there.' 'Oh no, no,' said the little Fly, 'to ask me is in vain, for who goes up your winding stair can never come down again!'",
+      text: "'Will you walk into my parlour?' said the Spider to the Fly. 'The way into my parlour is up a winding stair, with curious things to see.' 'Oh no, no,' said the little Fly, 'for who goes up your winding stair can never come down again!'",
     },
     (idx) => [
       {
@@ -77,11 +78,12 @@ export const LOWER_KS2_PASSAGES: ReadingPassage[] = [
       id: "y3-2",
       year: 3,
       title: "Rhodopis and the Rose-Red Slipper",
+      icon: "🦅",
       genre: "Fiction",
       category: "classic",
       bookTitle: "The Ancient Tale of Rhodopis",
       author: "Traditional Ancient Egyptian Tale",
-      text: "Long ago beside the sunlit Nile, Rhodopis rinsed her rosy slippers in the rippling shallows and laid them on the warm reeds to dry. Suddenly, a magnificent falcon swooped down from the sky, snatched one gleaming slipper in its talons, and soared south toward Memphis. There the royal bird dropped the tiny shoe straight onto the Pharaoh's lap while he sat holding court.",
+      text: "Beside the sunlit Nile, Rhodopis rinsed her rosy slippers and left them on warm reeds to dry. A magnificent falcon swooped down, snatched one gleaming shoe, and soared south to Memphis. There the bird dropped it straight onto the Pharaoh's lap while he sat holding court.",
     },
     (idx) => [
       {
@@ -133,9 +135,10 @@ export const LOWER_KS2_PASSAGES: ReadingPassage[] = [
       id: "y3-3",
       year: 3,
       title: "Boudicca's Rebellion",
+      icon: "🛡️",
       genre: "Non-fiction",
       category: "non_fiction",
-      text: "In AD 60, Queen Boudicca of the Iceni tribe refused to bow to Roman rule. Fierce and determined, she united neighbouring Celtic tribes across eastern Britain to fight back against unfair taxes and stolen land. Standing tall inside a wooden chariot, her red hair streaming behind her, Boudicca led a vast army that burned Colchester and Londinium before Roman legions finally defeated her.",
+      text: "In AD 60, Queen Boudicca of the Iceni tribe refused to obey Roman rule. Fierce and determined, she united neighbouring Celtic tribes against unfair taxes and stolen land. Standing tall inside a wooden chariot, Boudicca led a huge army that burned Colchester and Londinium.",
     },
     (idx) => [
       {
@@ -180,9 +183,10 @@ export const LOWER_KS2_PASSAGES: ReadingPassage[] = [
       id: "y3-4",
       year: 3,
       title: "Life in the Stone Age",
+      icon: "🪨",
       genre: "Non-fiction",
       category: "non_fiction",
-      text: "Long before metal tools existed, early people shaped sharp axes and arrowheads by chipping lumps of brittle flint. Early hunter-gatherers followed migrating herds of deer and collected wild berries and nuts. Thousands of years later, Neolithic farmers settled permanently in stone villages such as Skara Brae in Orkney, where thick walls sheltered families from howling sea winds.",
+      text: "Before metal tools existed, people chipped sharp axes and arrowheads from brittle flint. Early hunter-gatherers followed migrating herds and gathered wild berries. Later, Neolithic farmers settled in stone villages like Skara Brae in Orkney, where thick walls sheltered families from howling sea winds.",
     },
     (idx) => [
       {
@@ -227,9 +231,10 @@ export const LOWER_KS2_PASSAGES: ReadingPassage[] = [
       id: "y3-5",
       year: 3,
       title: "The Cave Painter's Torch",
+      icon: "🔥",
       genre: "Fiction",
       category: "fiction",
-      text: "Crouching beside the flickering hearth, Tara ground chunks of red ochre into fine powder inside a hollowed pebble. She dipped a frayed twig into the paste and held her smoking pine torch high against the damp limestone wall. Slowly, curving tusks and shaggy woollen shoulders emerged from the shadows, making the painted mammoth look ready to stampede across the rock.",
+      text: "Beside the flickering fire, Tara ground red ochre into powder inside a stone bowl. She dipped a frayed twig into the paste and raised her pine torch to the damp wall. Slowly, curving tusks and shaggy shoulders emerged, making the painted mammoth seem ready to charge.",
     },
     (idx) => [
       {
@@ -276,9 +281,10 @@ export const LOWER_KS2_PASSAGES: ReadingPassage[] = [
       id: "y3-6",
       year: 3,
       title: "The Sprouting Oak",
+      icon: "🌳",
       genre: "Fiction",
       category: "fiction",
-      text: "After a heavy autumn storm, a cracked copper-brown acorn rolled straight into the middle of Sam's vegetable patch. Next morning, tiny silver-veined leaves burst from the soil, humming softly like a swarm of bees. By dusk, slender branches arched gracefully over the garden fence, shielding shivering robins beneath a canopy that sparkled even without sunlight.",
+      text: "After a heavy storm, a cracked brown acorn rolled into Sam's vegetable patch. Next morning, silver-veined leaves burst from the soil, humming softly like bees. By dusk, slender branches arched over the fence, shielding shivering robins beneath a glowing canopy that sparkled even after sunset.",
     },
     (idx) => [
       {
