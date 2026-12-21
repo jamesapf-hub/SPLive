@@ -1,0 +1,16 @@
+{
+  "id": "/tv/",
+  "name": "TV Mode — Primary Practice",
+  "short_name": "TV Mode",
+  "description": "Link a TV or smartboard display with a phone remote for Primary Practice.",
+  "start_url": "/tv/",
+  "scope": "/tv/",
+  "display": "standalone",
+  "background_color": "#F4F7FF",
+  "theme_color": "#1E293B",
+  "icons": [
+    { "src": "/icons/tv/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/tv/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/tv/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

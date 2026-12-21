@@ -1,6 +1,9 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { InstallShareRow } from "../shared/InstallShareRow";
 import { registerRootServiceWorker } from "../shared/registerSw";
+import { copyShareUrl } from "../shared/shareLink";
+import { usePwa } from "../shared/usePwa";
 import { TvDisplay } from "./TvDisplay";
 import { TvRemote } from "./TvRemote";
 import { isValidRoomCode, normalizeRoomCode } from "./protocol";
@@ -9,6 +12,7 @@ import "../shared/styles.css";
 type Mode = "choose" | "display" | "remote";
 
 function TvEntry() {
+  const { isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
   const params = new URLSearchParams(window.location.search);
   const urlCode = normalizeRoomCode(params.get("code") ?? "");
   const urlJoin = params.get("join") === "1";
@@ -18,6 +22,15 @@ function TvEntry() {
     if (isValidRoomCode(urlCode) || urlJoin) return "remote";
     return "choose";
   });
+  const [copied, setCopied] = useState(false);
+
+  const handleShare = async () => {
+    const ok = await copyShareUrl({});
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   if (mode === "display") {
     return <TvDisplay onBack={() => setMode("choose")} />;
@@ -40,7 +53,7 @@ function TvEntry() {
     <main className="app-shell">
       <section className="card card--rainbow card--start start-screen" aria-label="TV Mode">
         <div className="hub-nav-row">
-          <a className="back-link" href="/">← Home</a>
+          {!isInstalled ? <a className="back-link" href="/">← Home</a> : <span />}
         </div>
         <h1 className="title">TV Mode</h1>
         <p className="subtitle">
@@ -64,6 +77,19 @@ function TvEntry() {
             Connect a Phone (Enter Code)
           </button>
         </div>
+
+        {!isInstalled && (
+          <div className="hub-footer-controls">
+            <InstallShareRow
+              isInstalled={isInstalled}
+              canPromptInstall={canPromptInstall}
+              showIosInstallHint={showIosInstallHint}
+              onInstall={() => void promptInstall()}
+              onShare={() => void handleShare()}
+              copied={copied}
+            />
+          </div>
+        )}
       </section>
     </main>
   );

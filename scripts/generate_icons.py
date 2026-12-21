@@ -1,49 +1,37 @@
-"""Generate unified year-colour-coded PWA icons for Primary Practice.
+"""Generate unified Fredoka Bold Year-colour PWA icons for Primary Practice.
 
-Colour = Year (or All-Years neutral/accent).
-Layout = Top-left Y# pill + crisp centred white symbol + bottom darker subject strip.
+Canonical installable set:
+- hub (slate, 3-tile Primary Practice emblem)
+- maths-y1..maths-y6 (Year 1–6 Numbers: equal-size Y# + rounded + − × ÷)
+- year-1..year-6 (Year 1–6 Words: equal-size Y# + tracked white WORDS)
+
+All icons are generated at 2× supersampling with Android circle-safe proportions.
 """
 
+import math
 import pathlib
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ICONS_DIR = ROOT / "public" / "icons"
+FREDOKA_PATH = pathlib.Path(__file__).resolve().parent / "fonts" / "Fredoka-Bold.ttf"
 
-# (folder, bg_hex, accent_hex, year_badge, symbol, strip_label, include_maskable)
-SPECS: list[tuple[str, str, str, str | None, str, str, bool]] = [
-    ("hub", "#1E293B", "#0F172A", None, "HUB", "", False),
-    # 5-Min Blast per year
-    ("blast-y1", "#EA580C", "#C2410C", "Y1", "BOLT", "BLAST", True),
-    ("blast-y2", "#D97706", "#B45309", "Y2", "BOLT", "BLAST", True),
-    ("blast-y3", "#2563EB", "#1D4ED8", "Y3", "BOLT", "BLAST", True),
-    ("blast-y4", "#059669", "#047857", "Y4", "BOLT", "BLAST", True),
-    ("blast-y5", "#7C3AED", "#6D28D9", "Y5", "BOLT", "BLAST", True),
-    ("blast-y6", "#E11D48", "#BE123C", "Y6", "BOLT", "BLAST", True),
-    # Numbers per year
-    ("maths-y1", "#EA580C", "#C2410C", "Y1", "+−", "NUMBERS", True),
-    ("maths-y2", "#D97706", "#B45309", "Y2", "+−", "NUMBERS", True),
-    ("maths-y3", "#2563EB", "#1D4ED8", "Y3", "+−", "NUMBERS", True),
-    ("maths-y4", "#059669", "#047857", "Y4", "×", "NUMBERS", True),
-    ("maths-y5", "#7C3AED", "#6D28D9", "Y5", "+−", "NUMBERS", True),
-    ("maths-y6", "#E11D48", "#BE123C", "Y6", "+−", "NUMBERS", True),
-    ("quick-maths", "#0284C7", "#0369A1", None, "+−", "NUMBERS", True),
-    ("times-tables", "#059669", "#047857", "Y4", "×", "TABLES", True),
-    ("year-6-maths", "#E11D48", "#BE123C", "Y6", "+−", "NUMBERS", True),
-    # Words / Phonics / Reading / SPaG
-    ("phonics", "#EA580C", "#C2410C", "Y1", "Ph", "PHONICS", True),
-    ("reading", "#0D9488", "#0F766E", None, "Rd", "READ", True),
-    ("year-6-gps", "#E11D48", "#BE123C", "Y6", "Aa", "SPAG", True),
-    ("year-1", "#EA580C", "#C2410C", "Y1", "Ph", "WORDS", True),
-    ("year-2", "#D97706", "#B45309", "Y2", "Abc", "WORDS", True),
-    ("year-3", "#2563EB", "#1D4ED8", "Y3", "Abc", "WORDS", True),
-    ("year-4", "#059669", "#047857", "Y4", "Abc", "WORDS", True),
-    ("year-5", "#7C3AED", "#6D28D9", "Y5", "Abc", "WORDS", True),
-    ("year-6", "#E11D48", "#BE123C", "Y6", "Abc", "WORDS", True),
+WHITE = (255, 255, 255, 255)
+
+# (year, light_hex, mid_hex, dark_hex)
+YEARS: list[tuple[int, str, str, str]] = [
+    (1, "#FB923C", "#EA580C", "#C2410C"),
+    (2, "#FBBF24", "#D97706", "#B45309"),
+    (3, "#60A5FA", "#2563EB", "#1D4ED8"),
+    (4, "#10B981", "#059669", "#047857"),
+    (5, "#A78BFA", "#7C3AED", "#6D28D9"),
+    (6, "#FB7185", "#E11D48", "#BE123C"),
 ]
 
 
-def load_bold_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+def load_fredoka(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    if FREDOKA_PATH.exists():
+        return ImageFont.truetype(str(FREDOKA_PATH), size)
     candidates = [
         r"C:\Windows\Fonts\segoeuib.ttf",
         r"C:\Windows\Fonts\arialbd.ttf",
@@ -61,32 +49,92 @@ def hex_rgb(value: str) -> tuple[int, int, int]:
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
 
 
+def draw_centered_text(
+    draw: ImageDraw.ImageDraw,
+    cx: float,
+    cy: float,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    fill: tuple[int, int, int, int],
+) -> None:
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    draw.text((cx - tw / 2 - bbox[0], cy - th / 2 - bbox[1]), text, font=font, fill=fill)
+
+
+def draw_tracked_text(
+    draw: ImageDraw.ImageDraw,
+    cx: float,
+    cy: float,
+    text: str,
+    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
+    fill: tuple[int, int, int, int],
+    tracking: float = 0.0,
+) -> None:
+    widths: list[int] = []
+    bboxes: list[tuple[int, int, int, int]] = []
+    for ch in text:
+        bb = draw.textbbox((0, 0), ch, font=font)
+        bboxes.append(bb)
+        widths.append(bb[2] - bb[0])
+    total_w = sum(widths) + tracking * (len(text) - 1)
+    ref_bb = draw.textbbox((0, 0), text, font=font)
+    ref_h = ref_bb[3] - ref_bb[1]
+    y_top = cy - ref_h / 2 - ref_bb[1]
+    x = cx - total_w / 2
+    for ch, bb, w in zip(text, bboxes, widths):
+        draw.text((x - bb[0], y_top), ch, font=font, fill=fill)
+        x += w + tracking
+
+
+def make_radial_bg(
+    s: int,
+    c_inner: tuple[int, int, int],
+    c_outer: tuple[int, int, int],
+    cy_bias: float = 0.30,
+) -> Image.Image:
+    g = 128
+    small = Image.new("RGBA", (g, g))
+    px = small.load()
+    cx = g * 0.5
+    cy = g * cy_bias
+    max_d = g * 0.78
+    for y in range(g):
+        for x in range(g):
+            t = min(1.0, math.hypot(x - cx, y - cy) / max_d)
+            t = t * t * (3 - 2 * t)
+            r = int(c_inner[0] + (c_outer[0] - c_inner[0]) * t)
+            gr = int(c_inner[1] + (c_outer[1] - c_inner[1]) * t)
+            b = int(c_inner[2] + (c_outer[2] - c_inner[2]) * t)
+            px[x, y] = (r, gr, b, 255)
+    return small.resize((s, s), Image.Resampling.BICUBIC)
+
+
 def draw_bolt(draw: ImageDraw.ImageDraw, cx: int, cy: int, h: int, fill: tuple[int, int, int, int]) -> None:
-    """Draw a crisp balanced vector lightning bolt centred at (cx, cy)."""
     w = int(h * 0.68)
     pts = [
-        (cx + int(w * 0.14), cy - int(h * 0.50)),  # top-right peak
-        (cx - int(w * 0.44), cy + int(h * 0.05)),  # mid-left edge
-        (cx - int(w * 0.02), cy + int(h * 0.05)),  # inner-left notch
-        (cx - int(w * 0.18), cy + int(h * 0.50)),  # bottom-left tip
-        (cx + int(w * 0.44), cy - int(h * 0.06)),  # mid-right edge
-        (cx + int(w * 0.02), cy - int(h * 0.06)),  # inner-right notch
+        (cx + int(w * 0.14), cy - int(h * 0.50)),
+        (cx - int(w * 0.44), cy + int(h * 0.05)),
+        (cx - int(w * 0.02), cy + int(h * 0.05)),
+        (cx - int(w * 0.18), cy + int(h * 0.50)),
+        (cx + int(w * 0.44), cy - int(h * 0.06)),
+        (cx + int(w * 0.02), cy - int(h * 0.06)),
     ]
     draw.polygon(pts, fill=fill)
 
 
 def draw_multiply(
     draw: ImageDraw.ImageDraw,
-    cx: int,
-    cy: int,
-    arm: int,
+    cx: float,
+    cy: float,
+    arm: float,
     stroke: int,
     fill: tuple[int, int, int, int],
 ) -> None:
-    """Draw a crisp rounded-cap multiplication cross centred at (cx, cy)."""
     draw.line([(cx - arm, cy - arm), (cx + arm, cy + arm)], fill=fill, width=stroke)
     draw.line([(cx - arm, cy + arm), (cx + arm, cy - arm)], fill=fill, width=stroke)
-    r = stroke // 2
+    r = stroke / 2
     for px, py in [
         (cx - arm, cy - arm),
         (cx + arm, cy + arm),
@@ -96,62 +144,72 @@ def draw_multiply(
         draw.ellipse([px - r, py - r, px + r, py + r], fill=fill)
 
 
-def draw_plus_minus(
+def draw_ops_row(
     draw: ImageDraw.ImageDraw,
-    cx: int,
-    cy: int,
-    span: int,
-    stroke: int,
+    cx: float,
+    cy: float,
+    total_w: float,
+    stroke: float,
     fill: tuple[int, int, int, int],
 ) -> None:
-    """Draw crisp vector + and − bars side-by-side."""
-    r = stroke // 2
-    arm = int(span * 0.40)
-    gap = int(span * 0.18)
-    pcx = cx - arm - gap
-    mcx = cx + arm + gap
+    """Draw rounded-stroke vector +  −  ×  ÷ centred at (cx, cy)."""
+    r = stroke / 2
+    arm = total_w * 0.088
+    step = (total_w - arm * 2) / 3.0
+    xs = [cx - total_w / 2 + arm + i * step for i in range(4)]
 
-    # Plus vertical + horizontal
-    draw.rounded_rectangle([pcx - r, cy - arm, pcx + r, cy + arm], radius=r, fill=fill)
-    draw.rounded_rectangle([pcx - arm, cy - r, pcx + arm, cy + r], radius=r, fill=fill)
-    # Minus horizontal
-    draw.rounded_rectangle([mcx - arm, cy - r, mcx + arm, cy + r], radius=r, fill=fill)
+    # + (plus)
+    px = xs[0]
+    draw.rounded_rectangle([px - arm, cy - r, px + arm, cy + r], radius=r, fill=fill)
+    draw.rounded_rectangle([px - r, cy - arm, px + r, cy + arm], radius=r, fill=fill)
+
+    # − (minus)
+    mx = xs[1]
+    draw.rounded_rectangle([mx - arm, cy - r, mx + arm, cy + r], radius=r, fill=fill)
+
+    # × (multiply)
+    tx = xs[2]
+    d_arm = arm * 0.76
+    sw = max(2, int(round(stroke)))
+    draw.line([(tx - d_arm, cy - d_arm), (tx + d_arm, cy + d_arm)], fill=fill, width=sw)
+    draw.line([(tx - d_arm, cy + d_arm), (tx + d_arm, cy - d_arm)], fill=fill, width=sw)
+    for ex, ey in [
+        (tx - d_arm, cy - d_arm),
+        (tx + d_arm, cy + d_arm),
+        (tx - d_arm, cy + d_arm),
+        (tx + d_arm, cy - d_arm),
+    ]:
+        draw.ellipse([ex - r, ey - r, ex + r, ey + r], fill=fill)
+
+    # ÷ (divide)
+    dx = xs[3]
+    draw.rounded_rectangle([dx - arm, cy - r, dx + arm, cy + r], radius=r, fill=fill)
+    dot_r = stroke * 0.62
+    dot_off = arm * 0.84
+    draw.ellipse([dx - dot_r, cy - dot_off - dot_r, dx + dot_r, cy - dot_off + dot_r], fill=fill)
+    draw.ellipse([dx - dot_r, cy + dot_off - dot_r, dx + dot_r, cy + dot_off + dot_r], fill=fill)
 
 
-def draw_centered_text(
-    draw: ImageDraw.ImageDraw,
-    cx: int,
-    cy: int,
-    text: str,
-    font: ImageFont.FreeTypeFont | ImageFont.ImageFont,
-    fill: tuple[int, int, int, int],
-) -> None:
-    bbox = draw.textbbox((0, 0), text, font=font)
-    tw = bbox[2] - bbox[0]
-    th = bbox[3] - bbox[1]
-    draw.text((cx - tw // 2 - bbox[0], cy - th // 2 - bbox[1]), text, font=font, fill=fill)
-
-
-def draw_hub_icon(s: int, bg_hex: str) -> Image.Image:
-    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+def draw_hub_icon(size: int, opaque: bool = False) -> Image.Image:
+    s = size * 2
+    bg = hex_rgb("#1E293B")
+    img = Image.new("RGBA", (s, s), (*bg, 255) if opaque else (0, 0, 0, 0))
     draw = ImageDraw.Draw(img, "RGBA")
-    bg = hex_rgb(bg_hex)
-    white = (255, 255, 255, 255)
 
-    radius = int(s * 0.22)
-    draw.rounded_rectangle([0, 0, s - 1, s - 1], radius=radius, fill=bg)
-    ring_layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    inner_pad = int(s * 0.055)
-    ImageDraw.Draw(ring_layer).rounded_rectangle(
-        [inner_pad, inner_pad, s - inner_pad, s - inner_pad],
-        radius=int(s * 0.17),
-        outline=(255, 255, 255, 48),
-        width=max(2, int(s * 0.012)),
-    )
-    img = Image.alpha_composite(img, ring_layer)
-    draw = ImageDraw.Draw(img)
+    if not opaque:
+        radius = int(s * 0.22)
+        draw.rounded_rectangle([0, 0, s - 1, s - 1], radius=radius, fill=(*bg, 255))
+        ring_layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+        inner_pad = int(s * 0.055)
+        ImageDraw.Draw(ring_layer).rounded_rectangle(
+            [inner_pad, inner_pad, s - inner_pad, s - inner_pad],
+            radius=int(s * 0.17),
+            outline=(255, 255, 255, 48),
+            width=max(2, int(s * 0.012)),
+        )
+        img = Image.alpha_composite(img, ring_layer)
+        draw = ImageDraw.Draw(img, "RGBA")
 
-    # Three vertical mini-cards: Blast (amber), Numbers (blue), Words (emerald)
     pad_x = int(s * 0.12)
     gap = int(s * 0.045)
     card_w = (s - pad_x * 2 - gap * 2) // 3
@@ -169,162 +227,121 @@ def draw_hub_icon(s: int, bg_hex: str) -> Image.Image:
         x1 = x0 + card_w
         cx = (x0 + x1) // 2
         cy = top + card_h // 2
-        draw.rounded_rectangle([x0, top, x1, top + card_h], radius=r, fill=hex_rgb(color_hex))
+        draw.rounded_rectangle([x0, top, x1, top + card_h], radius=r, fill=(*hex_rgb(color_hex), 255))
         if glyph == "BOLT":
-            draw_bolt(draw, cx, cy, int(card_h * 0.52), white)
+            draw_bolt(draw, cx, cy, int(card_h * 0.52), WHITE)
         elif glyph == "×":
-            draw_multiply(draw, cx, cy, int(card_w * 0.25), max(4, int(s * 0.036)), white)
+            draw_multiply(draw, cx, cy, int(card_w * 0.25), max(4, int(s * 0.036)), WHITE)
         else:
-            font = load_bold_font(int(card_h * 0.46))
-            draw_centered_text(draw, cx, cy, glyph, font, white)
+            font = load_fredoka(int(card_h * 0.48))
+            draw_centered_text(draw, cx, cy, glyph, font, WHITE)
 
-    return img
+    out = img.resize((size, size), Image.Resampling.LANCZOS)
+    return out.convert("RGB") if opaque else out
 
 
-def draw_icon(
+def draw_year_icon(
     size: int,
-    bg_hex: str,
-    accent_hex: str,
-    year_badge: str | None,
-    symbol: str,
-    strip_label: str,
-    maskable: bool,
+    hero_text: str,
+    light_hex: str,
+    mid_hex: str,
+    dark_hex: str,
+    sub_kind: str,
+    variant: str,
 ) -> Image.Image:
-    scale = 2
-    s = size * scale
+    """variant: 'rounded' (any PNG), 'opaque' (apple-touch-icon), or 'maskable' (Android adaptive).
+    sub_kind: 'ops' (+ − × ÷), or a literal tracked uppercase label (e.g. 'WORDS', 'MODE').
+    """
+    s = size * 2
+    c_light = hex_rgb(light_hex)
+    c_mid = hex_rgb(mid_hex)
+    c_dark = hex_rgb(dark_hex)
 
-    if symbol == "HUB":
-        return draw_hub_icon(s, bg_hex).resize((size, size), Image.Resampling.LANCZOS)
+    # Full-bleed gradient background with soft upper sheen
+    img = make_radial_bg(s, c_mid, c_dark, cy_bias=0.30)
+    sheen = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    ImageDraw.Draw(sheen).ellipse(
+        [int(s * 0.08), int(-s * 0.25), int(s * 0.92), int(s * 0.55)],
+        fill=c_light + (55,),
+    )
+    sheen = sheen.filter(ImageFilter.GaussianBlur(radius=int(s * 0.09)))
+    img = Image.alpha_composite(img, sheen)
 
-    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
+    shadow_rgba = (max(0, c_dark[0] // 2), max(0, c_dark[1] // 2), max(0, c_dark[2] // 2), 90)
 
-    bg = hex_rgb(bg_hex)
-    accent = hex_rgb(accent_hex)
-    white = (255, 255, 255, 255)
-
-    # Outer tile
-    if maskable:
-        draw.rectangle([0, 0, s, s], fill=bg)
-        safe_x0 = int(s * 0.14)
-        safe_x1 = int(s * 0.86)
-        safe_y0 = int(s * 0.14)
-        safe_y1 = int(s * 0.86)
-        # Subtle inner safe-zone backing strip for maskable icons
-        strip_h = int(s * 0.17)
-        strip_y0 = safe_y1 - strip_h
-        draw.rounded_rectangle(
-            [safe_x0, strip_y0, safe_x1, safe_y1],
-            radius=int(s * 0.055),
-            fill=accent,
-        )
-        strip_font_size = int(s * 0.095)
-        badge_font_size = int(s * 0.095)
-        badge_h = int(s * 0.145)
-        badge_w = int(s * 0.24)
-        badge_x0 = safe_x0
-        badge_y0 = safe_y0
+    if variant == "maskable":
+        hero_font = load_fredoka(int(s * 0.36))
+        hero_cy = s * 0.43
+        sub_cy = s * 0.685
+        ops_w = s * 0.47
+        ops_stroke = s * 0.021
+        word_font = load_fredoka(int(s * 0.106))
+        tracking = s * 0.008
     else:
-        radius = int(s * 0.22)
-        draw.rounded_rectangle([0, 0, s - 1, s - 1], radius=radius, fill=bg)
-        # Draw bottom accent band clipped cleanly to the rounded tile shape
-        strip_h = int(s * 0.23)
-        strip_y0 = s - strip_h
-        tile_mask = Image.new("L", (s, s), 0)
-        ImageDraw.Draw(tile_mask).rounded_rectangle([0, 0, s - 1, s - 1], radius=radius, fill=255)
-        band_mask = Image.new("L", (s, s), 0)
-        ImageDraw.Draw(band_mask).rectangle([0, strip_y0, s, s], fill=255)
-        clipped_band = Image.new("RGBA", (s, s), (*accent, 255))
-        from PIL import ImageChops
-        final_mask = ImageChops.multiply(tile_mask, band_mask)
-        img.paste(clipped_band, (0, 0), final_mask)
-        draw = ImageDraw.Draw(img, "RGBA")
+        hero_font = load_fredoka(int(s * 0.43))
+        hero_cy = s * 0.415
+        sub_cy = s * 0.720
+        ops_w = s * 0.56
+        ops_stroke = s * 0.025
+        word_font = load_fredoka(int(s * 0.125))
+        tracking = s * 0.010
 
-        # Subtle translucent inner bevel ring (alpha-composited cleanly)
-        ring_layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-        inner_pad = int(s * 0.045)
-        ImageDraw.Draw(ring_layer).rounded_rectangle(
-            [inner_pad, inner_pad, s - inner_pad, s - inner_pad],
-            radius=int(s * 0.18),
-            outline=(255, 255, 255, 48),
-            width=max(2, int(s * 0.01)),
-        )
-        img = Image.alpha_composite(img, ring_layer)
-        draw = ImageDraw.Draw(img)
-        safe_x0 = 0
-        safe_x1 = s
-        safe_y0 = int(s * 0.08)
-        safe_y1 = s - int(s * 0.02)
-        strip_font_size = int(s * 0.115)
-        badge_font_size = int(s * 0.115)
-        badge_h = int(s * 0.17)
-        badge_w = int(s * 0.28)
-        badge_x0 = int(s * 0.095)
-        badge_y0 = int(s * 0.095)
+    sh = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sh)
+    fg = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(fg, "RGBA")
 
-    # Bottom strip label
-    if strip_label:
-        strip_font = load_bold_font(strip_font_size)
-        strip_cy = (strip_y0 + safe_y1) // 2
-        draw_centered_text(draw, s // 2, strip_cy, strip_label, strip_font, white)
+    draw_centered_text(sd, s / 2, hero_cy + int(s * 0.016), hero_text, hero_font, shadow_rgba)
+    draw_centered_text(fd, s / 2, hero_cy, hero_text, hero_font, WHITE)
 
-    # Top-left Year badge pill (only for year-specific apps)
-    if year_badge:
-        bx1 = badge_x0 + badge_w
-        by1 = badge_y0 + badge_h
-        draw.rounded_rectangle(
-            [badge_x0, badge_y0, bx1, by1],
-            radius=badge_h // 2,
-            fill=white,
-        )
-        badge_font = load_bold_font(badge_font_size)
-        draw_centered_text(
-            draw,
-            (badge_x0 + bx1) // 2,
-            (badge_y0 + by1) // 2,
-            year_badge,
-            badge_font,
-            (*bg, 255),
-        )
-        content_top = by1 + int(s * 0.015)
+    if sub_kind == "ops":
+        draw_ops_row(sd, s / 2, sub_cy + int(s * 0.012), ops_w, ops_stroke, shadow_rgba)
+        draw_ops_row(fd, s / 2, sub_cy, ops_w, ops_stroke, WHITE)
     else:
-        content_top = safe_y0 + int(s * 0.03)
+        draw_tracked_text(sd, s / 2, sub_cy + int(s * 0.012), sub_kind, word_font, shadow_rgba, tracking=tracking)
+        draw_tracked_text(fd, s / 2, sub_cy, sub_kind, word_font, WHITE, tracking=tracking)
 
-    content_bottom = strip_y0 - int(s * 0.015)
-    cx = s // 2
-    cy = (content_top + content_bottom) // 2
-    avail_h = max(10, content_bottom - content_top)
+    img = Image.alpha_composite(img, sh.filter(ImageFilter.GaussianBlur(radius=int(s * 0.012))))
+    img = Image.alpha_composite(img, fg)
 
-    if symbol == "BOLT":
-        draw_bolt(draw, cx, cy, int(avail_h * 0.86), white)
-    elif symbol == "×":
-        arm = int(avail_h * 0.34)
-        stroke = max(6, int(avail_h * 0.19))
-        draw_multiply(draw, cx, cy, arm, stroke, white)
-    elif symbol == "+−":
-        span = int(avail_h * 0.78 if not maskable else avail_h * 0.88)
-        stroke = max(6, int(avail_h * 0.155))
-        draw_plus_minus(draw, cx, cy, span, stroke, white)
-    else:
-        font_ratio = 0.68 if len(symbol) <= 2 else 0.56
-        font = load_bold_font(int(avail_h * font_ratio))
-        draw_centered_text(draw, cx, cy, symbol, font, white)
+    if variant == "rounded":
+        mask = Image.new("L", (s, s), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, s - 1, s - 1], radius=int(s * 0.22), fill=255)
+        rounded = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+        rounded.paste(img, (0, 0), mask)
+        return rounded.resize((size, size), Image.Resampling.LANCZOS)
 
-    return img.resize((size, size), Image.Resampling.LANCZOS)
+    return img.resize((size, size), Image.Resampling.LANCZOS).convert("RGB")
 
 
 def main() -> None:
-    for folder, bg, accent, year_badge, symbol, strip_label, include_maskable in SPECS:
-        out = ICONS_DIR / folder
-        out.mkdir(parents=True, exist_ok=True)
-        draw_icon(192, bg, accent, year_badge, symbol, strip_label, False).save(out / "icon-192.png")
-        draw_icon(512, bg, accent, year_badge, symbol, strip_label, False).save(out / "icon-512.png")
-        draw_icon(180, bg, accent, year_badge, symbol, strip_label, False).save(out / "apple-touch-icon.png")
-        if include_maskable:
-            draw_icon(512, bg, accent, year_badge, symbol, strip_label, True).save(
-                out / "icon-maskable-512.png"
-            )
-        print(f"Generated icons in {out.relative_to(ROOT)}")
+    if not FREDOKA_PATH.exists():
+        print(f"Warning: {FREDOKA_PATH} not found; using system fallback font.")
+
+    hub_dir = ICONS_DIR / "hub"
+    hub_dir.mkdir(parents=True, exist_ok=True)
+    draw_hub_icon(192, opaque=False).save(hub_dir / "icon-192.png")
+    draw_hub_icon(512, opaque=False).save(hub_dir / "icon-512.png")
+    draw_hub_icon(180, opaque=True).save(hub_dir / "apple-touch-icon.png")
+    print(f"Generated icons in {hub_dir.relative_to(ROOT)}")
+
+    for year, light_hex, mid_hex, dark_hex in YEARS:
+        for folder, sub_kind in ((f"maths-y{year}", "ops"), (f"year-{year}", "WORDS")):
+            out = ICONS_DIR / folder
+            out.mkdir(parents=True, exist_ok=True)
+            draw_year_icon(192, f"Y{year}", light_hex, mid_hex, dark_hex, sub_kind, "rounded").save(out / "icon-192.png")
+            draw_year_icon(512, f"Y{year}", light_hex, mid_hex, dark_hex, sub_kind, "rounded").save(out / "icon-512.png")
+            draw_year_icon(180, f"Y{year}", light_hex, mid_hex, dark_hex, sub_kind, "opaque").save(out / "apple-touch-icon.png")
+            draw_year_icon(512, f"Y{year}", light_hex, mid_hex, dark_hex, sub_kind, "maskable").save(out / "icon-maskable-512.png")
+            print(f"Generated icons in {out.relative_to(ROOT)}")
+
+    tv_dir = ICONS_DIR / "tv"
+    tv_dir.mkdir(parents=True, exist_ok=True)
+    draw_year_icon(192, "TV", "#475569", "#1E293B", "#0F172A", "MODE", "rounded").save(tv_dir / "icon-192.png")
+    draw_year_icon(512, "TV", "#475569", "#1E293B", "#0F172A", "MODE", "rounded").save(tv_dir / "icon-512.png")
+    draw_year_icon(180, "TV", "#475569", "#1E293B", "#0F172A", "MODE", "opaque").save(tv_dir / "apple-touch-icon.png")
+    draw_year_icon(512, "TV", "#475569", "#1E293B", "#0F172A", "MODE", "maskable").save(tv_dir / "icon-maskable-512.png")
+    print(f"Generated icons in {tv_dir.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":
