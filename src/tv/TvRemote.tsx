@@ -1,10 +1,18 @@
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { YEAR_META, type YearLevel } from "../words/data";
 import { RemoteGpsController } from "./RemoteGpsController";
 import { RemoteMathsController } from "./RemoteMathsController";
 import { RemoteWordsController } from "./RemoteWordsController";
 import { RemoteY6Controller } from "./RemoteY6Controller";
-import { isValidRoomCode, normalizeRoomCode } from "./protocol";
+import {
+  clearRecentTvCode,
+  isValidRoomCode,
+  loadRecentTvCode,
+  normalizeRoomCode,
+  saveRecentTvCode,
+  type ClientToServerMsg,
+  type TvScreenState,
+} from "./protocol";
 import { useTvSocket } from "./useTvSocket";
 
 type RemoteApp = "menu" | "maths" | "year-6-maths" | "year-6-gps" | YearLevel;
@@ -20,23 +28,63 @@ function parseInitialApp(raw: string | null | undefined): RemoteApp {
   if (raw === "maths") return "maths";
   if (raw === "year-6-maths") return "year-6-maths";
   if (raw === "year-6-gps") return "year-6-gps";
-  const match = /^year-([3456])$/.exec(raw);
+  const match = /^year-([23456])$/.exec(raw);
   if (match) return Number(match[1]) as YearLevel;
   return "menu";
 }
 
 export function TvRemote({ initialCode = "", initialApp = null, onBack }: TvRemoteProps) {
   const cleanInitial = normalizeRoomCode(initialCode);
-  const [codeInput, setCodeInput] = useState(cleanInitial);
+  const [codeInput, setCodeInput] = useState(() => cleanInitial || loadRecentTvCode("phone"));
   const [connectedCode, setConnectedCode] = useState<string | null>(
     isValidRoomCode(cleanInitial) ? cleanInitial : null
   );
   const [activeApp, setActiveApp] = useState<RemoteApp>(() => parseInitialApp(initialApp));
+  const latestStateRef = useRef<TvScreenState>({ kind: "lobby" });
 
   const { status, tvConnected, send, disconnect } = useTvSocket({
     code: connectedCode,
     role: "phone",
   });
+
+  const sendWithSync = useCallback(
+    (msg: ClientToServerMsg) => {
+      if (msg.type === "state") {
+        latestStateRef.current = msg.state;
+      }
+      return send(msg);
+    },
+    [send]
+  );
+
+  useEffect(() => {
+    if (!connectedCode) return;
+    saveRecentTvCode("phone", connectedCode);
+    const appParam =
+      activeApp === "menu"
+        ? null
+        : typeof activeApp === "number"
+          ? `year-${activeApp}`
+          : activeApp;
+    const nextUrl = appParam
+      ? `/tv/?code=${connectedCode}&app=${appParam}`
+      : `/tv/?code=${connectedCode}`;
+    window.history.replaceState({}, "", nextUrl);
+  }, [activeApp, connectedCode]);
+
+  useEffect(() => {
+    if (activeApp === "menu") {
+      latestStateRef.current = { kind: "lobby" };
+      if (connectedCode && status === "open") {
+        send({ type: "state", state: { kind: "lobby" } });
+      }
+    }
+  }, [activeApp, connectedCode, send, status]);
+
+  useEffect(() => {
+    if (!connectedCode || status !== "open" || !tvConnected) return;
+    send({ type: "state", state: latestStateRef.current });
+  }, [connectedCode, send, status, tvConnected]);
 
   const handleJoin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,8 +94,13 @@ export function TvRemote({ initialCode = "", initialApp = null, onBack }: TvRemo
   };
 
   const handleDisconnect = () => {
+    send({ type: "state", state: { kind: "lobby" } });
+    latestStateRef.current = { kind: "lobby" };
+    clearRecentTvCode("phone");
     disconnect();
+    window.history.replaceState({}, "", "/tv/");
     setConnectedCode(null);
+    setCodeInput("");
     setActiveApp("menu");
   };
 
@@ -159,21 +212,21 @@ export function TvRemote({ initialCode = "", initialApp = null, onBack }: TvRemo
       )}
 
       {activeApp === "maths" && (
-        <RemoteMathsController send={send} onExit={() => setActiveApp("menu")} />
+        <RemoteMathsController send={sendWithSync} onExit={() => setActiveApp("menu")} />
       )}
 
       {activeApp === "year-6-maths" && (
-        <RemoteY6Controller send={send} onExit={() => setActiveApp("menu")} />
+        <RemoteY6Controller send={sendWithSync} onExit={() => setActiveApp("menu")} />
       )}
 
       {activeApp === "year-6-gps" && (
-        <RemoteGpsController send={send} onExit={() => setActiveApp("menu")} />
+        <RemoteGpsController send={sendWithSync} onExit={() => setActiveApp("menu")} />
       )}
 
       {typeof activeApp === "number" && (
         <RemoteWordsController
           year={activeApp}
-          send={send}
+          send={sendWithSync}
           onExit={() => setActiveApp("menu")}
         />
       )}

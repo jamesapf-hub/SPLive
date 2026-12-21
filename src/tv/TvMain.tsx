@@ -14,11 +14,13 @@ type Mode = "choose" | "display" | "remote";
 function TvEntry() {
   const { isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
   const params = new URLSearchParams(window.location.search);
+  const urlDisplay = normalizeRoomCode(params.get("display") ?? "");
   const urlCode = normalizeRoomCode(params.get("code") ?? "");
   const urlJoin = params.get("join") === "1";
   const urlApp = params.get("app");
 
   const [mode, setMode] = useState<Mode>(() => {
+    if (isValidRoomCode(urlDisplay)) return "display";
     if (isValidRoomCode(urlCode) || urlJoin) return "remote";
     return "choose";
   });
@@ -33,7 +35,15 @@ function TvEntry() {
   };
 
   if (mode === "display") {
-    return <TvDisplay onBack={() => setMode("choose")} />;
+    return (
+      <TvDisplay
+        initialCode={urlDisplay}
+        onBack={() => {
+          window.history.replaceState({}, "", "/tv/");
+          setMode("choose");
+        }}
+      />
+    );
   }
 
   if (mode === "remote") {

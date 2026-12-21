@@ -13,10 +13,18 @@ import {
   stopSpeaking,
 } from "../words/lib/speech";
 import { resolveVoiceAudioUrl } from "../shared/voice";
-import type { ServerToClientMsg, TvScreenState } from "./protocol";
+import {
+  isValidRoomCode,
+  loadRecentTvCode,
+  normalizeRoomCode,
+  saveRecentTvCode,
+  type ServerToClientMsg,
+  type TvScreenState,
+} from "./protocol";
 import { useTvSocket } from "./useTvSocket";
 
 interface TvDisplayProps {
+  initialCode?: string;
   onBack: () => void;
 }
 
@@ -41,14 +49,49 @@ function unlockTvAudio(): void {
   }
 }
 
-export function TvDisplay({ onBack }: TvDisplayProps) {
-  const [unlocked, setUnlocked] = useState(false);
-  const [code, setCode] = useState<string | null>(null);
+export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
+  const cleanInitial = normalizeRoomCode(initialCode);
+  const hasInitialRoom = isValidRoomCode(cleanInitial);
+  const [unlocked, setUnlocked] = useState(hasInitialRoom);
+  const [soundUnlocked, setSoundUnlocked] = useState(false);
+  const [code, setCode] = useState<string | null>(hasInitialRoom ? cleanInitial : null);
   const [qrSvg, setQrSvg] = useState<string>("");
   const [allocError, setAllocError] = useState<string | null>(null);
   const [allocating, setAllocating] = useState(false);
   const [screen, setScreen] = useState<TvScreenState>({ kind: "lobby" });
   const [audioBadge, setAudioBadge] = useState<string | null>(null);
+
+  const generateQrForCode = useCallback(async (roomCode: string) => {
+    const joinUrl = `${window.location.origin}/tv/?code=${roomCode}`;
+    const svg = await QRCode.toString(joinUrl, {
+      type: "svg",
+      margin: 1,
+      width: 240,
+      color: { dark: "#0F172A", light: "#FFFFFF" },
+    });
+    setQrSvg(svg);
+  }, []);
+
+  useEffect(() => {
+    if (!hasInitialRoom) return undefined;
+    saveRecentTvCode("tv", cleanInitial);
+    void generateQrForCode(cleanInitial).catch(() => {});
+    return undefined;
+  }, [cleanInitial, generateQrForCode, hasInitialRoom]);
+
+  useEffect(() => {
+    if (!unlocked || soundUnlocked) return undefined;
+    const unlockOnGesture = () => {
+      unlockTvAudio();
+      setSoundUnlocked(true);
+    };
+    window.addEventListener("pointerdown", unlockOnGesture, { once: true });
+    window.addEventListener("keydown", unlockOnGesture, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlockOnGesture);
+      window.removeEventListener("keydown", unlockOnGesture);
+    };
+  }, [soundUnlocked, unlocked]);
 
   const allocateCode = useCallback(async () => {
     setAllocating(true);
@@ -66,26 +109,30 @@ export function TvDisplay({ onBack }: TvDisplayProps) {
         throw new Error("Missing code");
       }
       setCode(data.code);
-      const joinUrl = `${window.location.origin}/tv/?code=${data.code}`;
-      const svg = await QRCode.toString(joinUrl, {
-        type: "svg",
-        margin: 1,
-        width: 240,
-        color: { dark: "#0F172A", light: "#FFFFFF" },
-      });
-      setQrSvg(svg);
+      saveRecentTvCode("tv", data.code);
+      window.history.replaceState({}, "", `/tv/?display=${data.code}`);
+      await generateQrForCode(data.code);
     } catch {
       setAllocError("Could not start a TV room. Check your internet connection and try again.");
     } finally {
       setAllocating(false);
     }
-  }, []);
+  }, [generateQrForCode]);
 
   const handleStartTv = useCallback(() => {
     unlockTvAudio();
     setUnlocked(true);
+    setSoundUnlocked(true);
+    const recentCode = loadRecentTvCode("tv");
+    if (isValidRoomCode(recentCode)) {
+      setCode(recentCode);
+      saveRecentTvCode("tv", recentCode);
+      window.history.replaceState({}, "", `/tv/?display=${recentCode}`);
+      void generateQrForCode(recentCode).catch(() => {});
+      return;
+    }
     void allocateCode();
-  }, [allocateCode]);
+  }, [allocateCode, generateQrForCode]);
 
   const handleMessage = useCallback((msg: ServerToClientMsg) => {
     if (msg.type === "state") {
@@ -252,6 +299,18 @@ export function TvDisplay({ onBack }: TvDisplayProps) {
       <div className="tv-stage">
         <div className="tv-corner-bar">
           <span className="tv-mini-pill">TV {code}</span>
+          {!soundUnlocked && (
+            <button
+              type="button"
+              className="tv-mini-btn"
+              onClick={() => {
+                unlockTvAudio();
+                setSoundUnlocked(true);
+              }}
+            >
+              🔇 Tap for sound
+            </button>
+          )}
           {audioBadge && <span className="tv-mini-pill tv-mini-pill--audio">{audioBadge}</span>}
           <span className={`tv-mini-pill${phoneConnected ? " tv-mini-pill--ok" : " tv-mini-pill--warn"}`}>
             {phoneConnected ? "Phone connected" : "Phone reconnecting…"}

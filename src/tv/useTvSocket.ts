@@ -36,6 +36,8 @@ export function useTvSocket({ code, role, onMessage }: UseTvSocketOptions) {
   };
 
   useEffect(() => {
+    setTvConnected(role === "tv");
+    setPhoneConnected(role === "phone");
     if (!code) {
       clearTimers();
       setStatus("idle");
@@ -87,6 +89,8 @@ export function useTvSocket({ code, role, onMessage }: UseTvSocketOptions) {
         if (wsRef.current === ws) {
           wsRef.current = null;
         }
+        setTvConnected(role === "tv");
+        setPhoneConnected(role === "phone");
         if (manualCloseRef.current) {
           setStatus("closed");
           return;
@@ -146,8 +150,10 @@ export function useTvSocket({ code, role, onMessage }: UseTvSocketOptions) {
         // Ignore close errors.
       }
     }
+    setTvConnected(role === "tv");
+    setPhoneConnected(role === "phone");
     setStatus("closed");
-  }, []);
+  }, [role]);
 
   return { status, tvConnected, phoneConnected, send, disconnect };
 }

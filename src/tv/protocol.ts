@@ -161,6 +161,7 @@ export type ServerToClientMsg =
 
 export const TV_MAX_PAYLOAD_BYTES = 64 * 1024;
 export const TV_IDLE_TTL_MS = 30 * 60 * 1000;
+const TV_RECENT_CODE_TTL_MS = 25 * 60 * 1000;
 
 export function normalizeRoomCode(raw: string): string {
   return raw.replace(/\D/g, "").slice(0, 4);
@@ -168,4 +169,60 @@ export function normalizeRoomCode(raw: string): string {
 
 export function isValidRoomCode(code: string): boolean {
   return /^\d{4}$/.test(code);
+}
+
+function recentCodeKey(role: TvRole): string {
+  return `learn_tv_recent_${role}_v1`;
+}
+
+interface SimpleStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+}
+
+function getSessionStorage(): SimpleStorage | null {
+  const win = (globalThis as { window?: { sessionStorage?: SimpleStorage } }).window;
+  return win?.sessionStorage ?? null;
+}
+
+export function saveRecentTvCode(role: TvRole, code: string, now: number = Date.now()): void {
+  const clean = normalizeRoomCode(code);
+  if (!isValidRoomCode(clean)) return;
+  const storage = getSessionStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(recentCodeKey(role), JSON.stringify({ code: clean, savedAt: now }));
+  } catch {
+    // Ignore storage quota or private-mode errors.
+  }
+}
+
+export function loadRecentTvCode(role: TvRole, now: number = Date.now()): string {
+  const storage = getSessionStorage();
+  if (!storage) return "";
+  try {
+    const raw = storage.getItem(recentCodeKey(role));
+    if (!raw) return "";
+    const parsed = JSON.parse(raw) as { code?: unknown; savedAt?: unknown };
+    if (typeof parsed.code !== "string" || typeof parsed.savedAt !== "number") return "";
+    const clean = normalizeRoomCode(parsed.code);
+    if (!isValidRoomCode(clean) || now - parsed.savedAt > TV_RECENT_CODE_TTL_MS || now < parsed.savedAt) {
+      storage.removeItem(recentCodeKey(role));
+      return "";
+    }
+    return clean;
+  } catch {
+    return "";
+  }
+}
+
+export function clearRecentTvCode(role: TvRole): void {
+  const storage = getSessionStorage();
+  if (!storage) return;
+  try {
+    storage.removeItem(recentCodeKey(role));
+  } catch {
+    // Ignore storage errors.
+  }
 }

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  clearRecentTvCode,
   isValidRoomCode,
+  loadRecentTvCode,
   normalizeRoomCode,
+  saveRecentTvCode,
   type ClientToServerMsg,
   type TvScreenState,
 } from "./protocol";
@@ -14,6 +17,38 @@ describe("TV pairing codes", () => {
     expect(isValidRoomCode("4829")).toBe(true);
     expect(isValidRoomCode("482")).toBe(false);
     expect(isValidRoomCode("48a9")).toBe(false);
+  });
+
+  it("persists, expires, and clears recent TV room codes per role", () => {
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window: unknown }).window = {
+      sessionStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+        removeItem: (k: string) => void store.delete(k),
+      },
+    };
+    try {
+      const t0 = 1_000_000;
+      saveRecentTvCode("tv", "48-29", t0);
+      saveRecentTvCode("phone", "1357", t0);
+      expect(loadRecentTvCode("tv", t0 + 5_000)).toBe("4829");
+      expect(loadRecentTvCode("phone", t0 + 5_000)).toBe("1357");
+
+      // Expired after 25 minutes
+      expect(loadRecentTvCode("tv", t0 + 26 * 60 * 1000)).toBe("");
+      expect(loadRecentTvCode("phone", t0 + 5_000)).toBe("1357");
+
+      clearRecentTvCode("phone");
+      expect(loadRecentTvCode("phone", t0 + 5_000)).toBe("");
+    } finally {
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        (globalThis as { window: unknown }).window = prevWindow;
+      }
+    }
   });
 });
 
