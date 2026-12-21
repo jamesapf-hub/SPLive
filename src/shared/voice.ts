@@ -17,7 +17,7 @@ export const VOICE_OPTIONS: ReadonlyArray<VoiceOption> = [
 ];
 
 const VOICE_KEY = "learn_voice_v1";
-const VOICE_CHANGE_EVENT = "westview-voice-change";
+const VOICE_CHANGE_EVENT = "splive-voice-change";
 
 export function isVoiceId(value: unknown): value is VoiceId {
   return value === "oliver" || value === "maisie";

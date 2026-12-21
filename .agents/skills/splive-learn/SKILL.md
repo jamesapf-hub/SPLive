@@ -7,7 +7,7 @@ description: Architecture, conventions, audio generation, UI parity rules, verif
 
 ## Hosting & Worker Topology
 - **Public repo**: `https://github.com/jamesapf-hub/SPLive.git` (`main`)
-- **Cloudflare Worker**: `westview-learn` (keep `"name": "westview-learn"` in `wrangler.jsonc` so `learn.splive.uk` and `TvRelayDO` deploy with zero downtime)
+- **Cloudflare Worker**: `splive-learn` (`"name": "splive-learn"` in `wrangler.jsonc`, custom domain `learn.splive.uk`, SQLite Durable Object `TvRelayDO`)
 - **Custom domain**: `learn.splive.uk` (zone `splive.uk`)
 - **Bindings**: `env.ASSETS` (`./dist`, `html_handling: "auto-trailing-slash"`, `run_worker_first: ["/api/tv/*", "/ws/tv/*"]`) and `env.TV_ROOMS` (`TvRelayDO`, SQLite Durable Object)
 

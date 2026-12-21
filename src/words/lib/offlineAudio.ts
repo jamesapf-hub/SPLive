@@ -3,7 +3,7 @@ import { WORDS_BY_YEAR, type YearLevel } from "../data";
 import { DEFAULT_VOICE, loadVoice, type VoiceId } from "../../shared/voice";
 import { getSentenceAudioUrl, getWordAudioUrl } from "./speech";
 
-export const AUDIO_CACHE_NAME = "westview-learn-audio-v2";
+export const AUDIO_CACHE_NAME = "splive-learn-audio-v2";
 
 const CONCURRENCY = 6;
 const START_DELAY_MS = 800;

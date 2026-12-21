@@ -1,6 +1,6 @@
 # SPLive — Primary Practice (`learn.splive.uk`)
 
-Standalone public repository for **`https://learn.splive.uk`** (Cloudflare Worker name kept as `westview-learn` with SQLite Durable Object `TvRelayDO` for zero-downtime deploys and TV Mode state preservation).
+Standalone public repository for **`https://learn.splive.uk`** (Cloudflare Worker `splive-learn` with SQLite Durable Object `TvRelayDO` for TV Mode state preservation).
 
 ## Quick Rules
 - **Skill**: Load [.agents/skills/splive-learn/SKILL.md](.agents/skills/splive-learn/SKILL.md) before modifying architecture, routes, PWAs, audio, or UI.

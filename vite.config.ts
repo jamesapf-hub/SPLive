@@ -130,17 +130,17 @@ function fnv1aHex(input: string): string {
   return (hash >>> 0).toString(16).padStart(8, "0");
 }
 
-function westviewLearnPwa(): Plugin {
+function spliveLearnPwa(): Plugin {
   return {
-    name: "westview-learn-pwa",
+    name: "splive-learn-pwa",
     apply: "build",
     generateBundle(_options, bundle) {
       const bundleFiles = Object.keys(bundle)
         .filter((name) => name !== "sw.js" && name !== "_headers")
         .sort();
 
-      const buildHash = fnv1aHex(`learn-v44|friday-shuffle-v1|friday-spellings-v1|visual-maths-v1|tv-blast-phonics-v1|worksheets-v1|y2-blast-balance-v1|reading-neural-audio-v1|reception-all-years-v1|phonics-phases-reception-v1|calm-header-v1|tv-mobile-topbar-v1|audit-layout-fixes-v1|sats-original-mocks-v1|all-years-parity-v1|eq-slot-v1|year-pwas-v1|blast-start-v2|stage-80-v2|blast-hub-v2|snow-drift-v1|read-aloud-v2|seasonal-v1|fireworks-v1|qmark-v1|big-laptop-v1|icons-v3|blast-pwa-v1|all-v1|gps-v2|y6-v2|tv-v3|voices-v2|${bundleFiles.join("|")}`);
-      const cacheName = `westview-learn-${buildHash}`;
+      const buildHash = fnv1aHex(`learn-v45|splive-rename-v1|friday-shuffle-v1|friday-spellings-v1|visual-maths-v1|tv-blast-phonics-v1|worksheets-v1|y2-blast-balance-v1|reading-neural-audio-v1|reception-all-years-v1|phonics-phases-reception-v1|calm-header-v1|tv-mobile-topbar-v1|audit-layout-fixes-v1|sats-original-mocks-v1|all-years-parity-v1|eq-slot-v1|year-pwas-v1|blast-start-v2|stage-80-v2|blast-hub-v2|snow-drift-v1|read-aloud-v2|seasonal-v1|fireworks-v1|qmark-v1|big-laptop-v1|icons-v3|blast-pwa-v1|all-v1|gps-v2|y6-v2|tv-v3|voices-v2|${bundleFiles.join("|")}`);
+      const cacheName = `splive-learn-${buildHash}`;
 
       const htmlUrls = HTML_ROUTES.flatMap((route) => [route, `${route}index.html`]);
       const precacheUrls = Array.from(
@@ -153,8 +153,8 @@ function westviewLearnPwa(): Plugin {
       );
 
       const swSource = `const CACHE_NAME = ${JSON.stringify(cacheName)};
-const FONT_CACHE = "westview-learn-fonts-v1";
-const AUDIO_CACHE = "westview-learn-audio-v2";
+const FONT_CACHE = "splive-learn-fonts-v1";
+const AUDIO_CACHE = "splive-learn-audio-v2";
 const PRECACHE_URLS = ${JSON.stringify(precacheUrls, null, 2)};
 
 self.addEventListener("install", (event) => {
@@ -175,7 +175,7 @@ self.addEventListener("activate", (event) => {
           keys
             .filter(
               (key) =>
-                key.startsWith("westview-learn-") &&
+                (key.startsWith("splive-learn-") || key.startsWith("westview-learn-")) &&
                 key !== CACHE_NAME &&
                 key !== FONT_CACHE &&
                 key !== AUDIO_CACHE
@@ -352,7 +352,7 @@ self.addEventListener("fetch", (event) => {
 }
 
 export default defineConfig({
-  plugins: [react(), westviewLearnPwa()],
+  plugins: [react(), spliveLearnPwa()],
   build: {
     outDir: "dist",
     emptyOutDir: true,
