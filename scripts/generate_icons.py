@@ -325,6 +325,14 @@ def main() -> None:
     draw_hub_icon(180, opaque=True).save(hub_dir / "apple-touch-icon.png")
     print(f"Generated icons in {hub_dir.relative_to(ROOT)}")
 
+    rec_dir = ICONS_DIR / "reception"
+    rec_dir.mkdir(parents=True, exist_ok=True)
+    draw_year_icon(192, "R", "#22D3EE", "#0891B2", "#0E7490", "WORDS", "rounded").save(rec_dir / "icon-192.png")
+    draw_year_icon(512, "R", "#22D3EE", "#0891B2", "#0E7490", "WORDS", "rounded").save(rec_dir / "icon-512.png")
+    draw_year_icon(180, "R", "#22D3EE", "#0891B2", "#0E7490", "WORDS", "opaque").save(rec_dir / "apple-touch-icon.png")
+    draw_year_icon(512, "R", "#22D3EE", "#0891B2", "#0E7490", "WORDS", "maskable").save(rec_dir / "icon-maskable-512.png")
+    print(f"Generated icons in {rec_dir.relative_to(ROOT)}")
+
     for year, light_hex, mid_hex, dark_hex in YEARS:
         for folder, sub_kind in ((f"maths-y{year}", "ops"), (f"year-{year}", "WORDS")):
             out = ICONS_DIR / folder

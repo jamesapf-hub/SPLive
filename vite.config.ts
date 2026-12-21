@@ -25,6 +25,7 @@ const HTML_ROUTES = [
   "/english/reading/",
   "/english/year-6-gps/",
   "/words/",
+  "/words/reception/",
   "/words/year-1/",
   "/words/year-2/",
   "/words/year-3/",
@@ -41,6 +42,7 @@ const MANIFEST_URLS = [
   "/maths/year-4/manifest.webmanifest",
   "/maths/year-5/manifest.webmanifest",
   "/maths/year-6/manifest.webmanifest",
+  "/words/reception/manifest.webmanifest",
   "/words/year-1/manifest.webmanifest",
   "/words/year-2/manifest.webmanifest",
   "/words/year-3/manifest.webmanifest",
@@ -78,6 +80,10 @@ const ICON_URLS = [
   "/icons/maths-y6/icon-512.png",
   "/icons/maths-y6/icon-maskable-512.png",
   "/icons/maths-y6/apple-touch-icon.png",
+  "/icons/reception/icon-192.png",
+  "/icons/reception/icon-512.png",
+  "/icons/reception/icon-maskable-512.png",
+  "/icons/reception/apple-touch-icon.png",
   "/icons/year-1/icon-192.png",
   "/icons/year-1/icon-512.png",
   "/icons/year-1/icon-maskable-512.png",
@@ -126,7 +132,7 @@ function westviewLearnPwa(): Plugin {
         .filter((name) => name !== "sw.js" && name !== "_headers")
         .sort();
 
-      const buildHash = fnv1aHex(`learn-v36|audit-layout-fixes-v1|sats-original-mocks-v1|all-years-parity-v1|eq-slot-v1|year-pwas-v1|blast-start-v2|stage-80-v2|blast-hub-v2|snow-drift-v1|read-aloud-v2|seasonal-v1|fireworks-v1|qmark-v1|big-laptop-v1|icons-v3|blast-pwa-v1|all-v1|gps-v2|y6-v2|tv-v3|voices-v2|${bundleFiles.join("|")}`);
+      const buildHash = fnv1aHex(`learn-v39|phonics-phases-reception-v1|calm-header-v1|tv-mobile-topbar-v1|audit-layout-fixes-v1|sats-original-mocks-v1|all-years-parity-v1|eq-slot-v1|year-pwas-v1|blast-start-v2|stage-80-v2|blast-hub-v2|snow-drift-v1|read-aloud-v2|seasonal-v1|fireworks-v1|qmark-v1|big-laptop-v1|icons-v3|blast-pwa-v1|all-v1|gps-v2|y6-v2|tv-v3|voices-v2|${bundleFiles.join("|")}`);
       const cacheName = `westview-learn-${buildHash}`;
 
       const htmlUrls = HTML_ROUTES.flatMap((route) => [route, `${route}index.html`]);
@@ -367,6 +373,7 @@ export default defineConfig({
         reading: path.resolve(__dirname, "english/reading/index.html"),
         year6Gps: path.resolve(__dirname, "english/year-6-gps/index.html"),
         words: path.resolve(__dirname, "words/index.html"),
+        reception: path.resolve(__dirname, "words/reception/index.html"),
         year1: path.resolve(__dirname, "words/year-1/index.html"),
         year2: path.resolve(__dirname, "words/year-2/index.html"),
         year3: path.resolve(__dirname, "words/year-3/index.html"),

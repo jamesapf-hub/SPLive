@@ -15,9 +15,18 @@ import {
 } from "./seasonalTheme";
 import { VOICE_OPTIONS, useVoice } from "./voice";
 
+export interface A11yExtraTool {
+  id: string;
+  label: string;
+  active?: boolean;
+  onClick: () => void;
+  closeOnClick?: boolean;
+}
+
 interface A11yBarProps {
   allowReadAloud?: boolean;
   onPrefsChange?: (prefs: A11yPrefs) => void;
+  extraTools?: A11yExtraTool[];
 }
 
 const THEME_OPTIONS: Array<{ id: SeasonalThemePref; label: string; title: string }> = [
@@ -28,7 +37,7 @@ const THEME_OPTIONS: Array<{ id: SeasonalThemePref; label: string; title: string
   { id: "none", label: "Off", title: "Plain theme" },
 ];
 
-export function A11yBar({ allowReadAloud = false, onPrefsChange }: A11yBarProps) {
+export function A11yBar({ allowReadAloud = false, onPrefsChange, extraTools }: A11yBarProps) {
   const [open, setOpen] = useState(false);
   const [prefs, setPrefs] = useState<A11yPrefs>(() => loadA11yPrefs());
   const [seasonPref, setSeasonPref] = useState<SeasonalThemePref>(() => loadSeasonalPref());
@@ -70,7 +79,8 @@ export function A11yBar({ allowReadAloud = false, onPrefsChange }: A11yBarProps)
     prefs.creamTint ||
     prefs.wideText ||
     (allowReadAloud && prefs.readAloud) ||
-    seasonPref !== "auto";
+    seasonPref !== "auto" ||
+    Boolean(extraTools?.some((t) => t.active));
 
   return (
     <div className="a11y-wrap" ref={wrapRef}>
@@ -86,6 +96,25 @@ export function A11yBar({ allowReadAloud = false, onPrefsChange }: A11yBarProps)
 
       {open && (
         <div className="a11y-popover" role="dialog" aria-label="Reading options">
+          {extraTools && extraTools.length > 0 && (
+            <div className="a11y-tools-section">
+              <span className="a11y-theme-label">Tools</span>
+              {extraTools.map((tool) => (
+                <button
+                  key={tool.id}
+                  type="button"
+                  className={`a11y-option${tool.active ? " a11y-option--on" : ""}`}
+                  onClick={() => {
+                    tool.onClick();
+                    if (tool.closeOnClick) setOpen(false);
+                  }}
+                >
+                  <span>{tool.label}</span>
+                  <span>{tool.active ? "On" : "Off"}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             className={`a11y-option${prefs.creamTint ? " a11y-option--on" : ""}`}

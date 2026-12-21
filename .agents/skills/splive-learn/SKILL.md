@@ -15,19 +15,20 @@ description: Architecture, conventions, audio generation, UI parity rules, verif
 - `/` — 3-tile hub (`5-Min Blast`, `Numbers`, `Words`) + `TV Mode`
 - `/maths/` — 3×2 Year 1–6 hub → `/maths/year-{1..6}/` (installable per-year Numbers PWAs)
   - `/maths/times-tables/` (MTC), `/maths/quick-maths/`
-- `/english/` — 3×2 Year 1–6 hub → `/words/year-{1..6}/` (installable per-year Words/English PWAs)
-  - `/english/phonics/`, `/english/year-6-gps/`, `/english/reading/`
+- `/english/` — Reception + 3×2 Year 1–6 hub → `/words/reception/` & `/words/year-{1..6}/` (installable per-year Words/English PWAs)
+  - `/english/phonics/` (Reception Phases 2–4, Year 1 Phase 5 + Screening Check, Year 2 Phase 6), `/english/year-6-gps/`, `/english/reading/`
 - `/blast/` — web-only 3×2 Year 1–6 launcher (no PWA install manifest for direct Blast)
 - `/tv/` — 1-to-1 phone-to-TV relay mode via `TvRelayDO`
 
 ## Audio Assets (2 UK Voices)
-All MP3 clips live under `public/audio/{oliver,maisie}/` (`660` MP3s per voice = `1,320` total):
+All MP3 clips live under `public/audio/{oliver,maisie}/` (`849` MP3s per voice = `1,698` total):
 - `oliver`: `en-GB-OliverNeural` (`rate=-6%`, `pitch=+0Hz`, default UK Male)
 - `maisie`: `en-GB-MaisieNeural` (`rate=-6%`, `pitch=+0Hz`, UK Female)
 Regeneration scripts in `scripts/`:
 - `generate_y3_y6_audio.py` (reads `src/words/data/wordsYear{3..6}.ts`)
 - `generate_year2_audio.py` (reads `src/words/data/wordsYear2.ts`)
-- `generate_extra_audio.py` (2024 & 2025 SATs Paper 2 spelling + Phonics)
+- `generate_extra_audio.py` (2024 & 2025 SATs Paper 2 spelling + Phonics screening 40 real words)
+- `generate_phonics_phases_audio.py` (reads `src/english/phonics/phaseData.ts` → `public/audio/{oliver,maisie}/phonics-phases/`, 189 clips per voice)
 - `generate_sats2026_spelling_audio.py` (2026 SATs Paper 2 spelling)
 
 ## Key UI Parity Conventions

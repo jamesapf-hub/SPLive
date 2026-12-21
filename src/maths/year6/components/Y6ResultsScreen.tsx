@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { CertificateModal } from "../../../shared/CertificateModal";
 import { estimateScaledBand } from "../marking";
-import type { Y6Attempt, Y6Domain } from "../types";
+import { Y6_DOMAIN_META, type Y6Attempt, type Y6Domain } from "../types";
 import { MathDisplay } from "./MathDisplay";
 
 interface Y6ResultsScreenProps {
@@ -46,37 +46,48 @@ export function Y6ResultsScreen({
       </div>
 
       <div className="results-list" role="list" aria-label="Question breakdown">
-        {attempts.map((a, idx) => (
-          <div
-            key={`${a.question.id}-${idx}`}
-            role="listitem"
-            className={`result-row y6-res-row ${
-              a.correct ? "result-row--correct" : "result-row--wrong"
-            }`}
-          >
-            <div className="y6-res-top">
-              <span className="result-num">Q{idx + 1}</span>
-              <span className="y6-res-prompt">
-                <MathDisplay text={a.question.prompt.replace(/\n/g, " ")} />
-              </span>
-              <span className={`result-answer ${a.correct ? "result-answer--ok" : "result-answer--bad"}`}>
-                {a.marksAwarded}/{a.question.marks}m
-              </span>
-            </div>
-            {!a.correct && (
-              <div className="y6-res-detail">
-                <span>
-                  Your answer: <strong>{a.rawInput || a.selectedChoices?.join(", ") || "(blank)"}</strong>
-                  {" • "}Correct: <strong>{a.question.acceptedAnswers[0]}</strong>
+        {attempts.map((a, idx) => {
+          const domainMeta = Y6_DOMAIN_META[a.question.domain];
+          return (
+            <div
+              key={`${a.question.id}-${idx}`}
+              role="listitem"
+              className={`result-row y6-res-row ${
+                a.correct ? "result-row--correct" : "result-row--wrong"
+              }`}
+            >
+              <div className="y6-res-top">
+                <span className="result-num">Q{idx + 1}</span>
+                <span className="y6-res-prompt">
+                  <MathDisplay text={a.question.prompt.replace(/\n/g, " ")} />
                 </span>
-                {a.mistakeHint && (
-                  <span className="y6-res-hint">💡 {a.mistakeHint}</span>
-                )}
-                <span className="y6-res-exp">{a.question.explanation}</span>
+                <span className={`result-answer ${a.correct ? "result-answer--ok" : "result-answer--bad"}`}>
+                  {a.marksAwarded}/{a.question.marks}m
+                </span>
               </div>
-            )}
-          </div>
-        ))}
+              <div className="y6-res-meta">
+                <span
+                  className="y6-domain-tag y6-res-domain"
+                  style={{ backgroundColor: `${domainMeta.color}18`, color: domainMeta.color }}
+                >
+                  {domainMeta.label}
+                </span>
+              </div>
+              {!a.correct && (
+                <div className="y6-res-detail">
+                  <span>
+                    Your answer: <strong>{a.rawInput || a.selectedChoices?.join(", ") || "(blank)"}</strong>
+                    {" • "}Correct: <strong>{a.question.acceptedAnswers[0]}</strong>
+                  </span>
+                  {a.mistakeHint && (
+                    <span className="y6-res-hint">💡 {a.mistakeHint}</span>
+                  )}
+                  <span className="y6-res-exp">{a.question.explanation}</span>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className="results-actions">

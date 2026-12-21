@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 import { A11yBar } from "./A11yBar";
-import { YEAR_THEME, type PrimaryYear } from "./yearMeta";
+import { YEAR_THEME, type SchoolYear } from "./yearMeta";
 
 export interface YearHubItem {
-  year: PrimaryYear;
+  year: SchoolYear;
   href: string;
   summary: string;
 }
@@ -38,7 +38,7 @@ export function YearHubLayout({
         <h1 className="title">{title}</h1>
         <p className="subtitle">{subtitle}</p>
 
-        <div className="hub-grid hub-grid--six">
+        <div className={items.length === 7 ? "hub-grid hub-grid--seven" : "hub-grid hub-grid--six"}>
           {items.map((item) => {
             const theme = YEAR_THEME[item.year];
             const tileStyle = {

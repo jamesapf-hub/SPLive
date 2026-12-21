@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { A11yBar } from "../../../shared/A11yBar";
 import { loadA11yPrefs, speakQuestionText, stopQuestionSpeech, type A11yPrefs } from "../../../shared/a11y";
 import { formatGpsExpectedAnswer, isGpsDraftComplete } from "../marking";
-import { GPS_DOMAIN_META, type GpsDraft, type GpsQuestion } from "../types";
+import type { GpsDraft, GpsQuestion } from "../types";
 
 interface GpsQuestionCardProps {
   question: GpsQuestion;
@@ -183,7 +183,6 @@ export function GpsQuestionCard({
   const isLast = index + 1 >= total;
   const isFlagged = flaggedSet.has(index);
   const showPracticeFeedback = !isTest && checkedResult !== null;
-  const domainMeta = GPS_DOMAIN_META[question.domain];
   const readyToCheck = isGpsDraftComplete(question, draft);
 
   const toggleWord = (tokenIdx: number) => {
@@ -263,18 +262,6 @@ export function GpsQuestionCard({
             <span className="exam-timer">{formatClock(elapsedSec)}</span>
           )}
           <div className="top-tools">
-            <button
-              type="button"
-              className={`sub-chip${boardMode ? " sub-chip--active" : ""}`}
-              aria-label="Whiteboard starter mode"
-              title="Whiteboard starter mode"
-              onClick={() => {
-                setBoardMode((b) => !b);
-                setBoardRevealed(false);
-              }}
-            >
-              👁
-            </button>
             {a11y.readAloud && (
               <button
                 type="button"
@@ -292,7 +279,34 @@ export function GpsQuestionCard({
                 🔊
               </button>
             )}
-            <A11yBar allowReadAloud onPrefsChange={setA11y} />
+            <A11yBar
+              allowReadAloud
+              onPrefsChange={setA11y}
+              extraTools={[
+                {
+                  id: "board",
+                  label: "👁 Whiteboard mode",
+                  active: boardMode,
+                  closeOnClick: true,
+                  onClick: () => {
+                    setBoardMode((b) => !b);
+                    setBoardRevealed(false);
+                  },
+                },
+              ]}
+            />
+            {isTest && (
+              <button
+                type="button"
+                className={`sub-chip${isFlagged ? " y6-flag--on" : ""}`}
+                aria-label={isFlagged ? "Unflag question" : "Flag question for review"}
+                title={isFlagged ? "Flagged — tap to remove" : "Flag to review later"}
+                onClick={onToggleFlag}
+              >
+                {isFlagged ? "⚑" : "⚐"}
+                <span className="top-tool-text">{isFlagged ? " Flagged" : " Flag"}</span>
+              </button>
+            )}
           </div>
           {isTest && (
             <button
@@ -340,33 +354,20 @@ export function GpsQuestionCard({
         </div>
       ) : (
         <div className="gps-q-body">
-          <div className="y6-q-badges">
-            <span
-              className="y6-domain-tag"
-              style={{ backgroundColor: `${domainMeta.color}18`, color: domainMeta.color }}
-            >
-              {domainMeta.label}
-            </span>
-            {question.kind === "tap_words" && (
-              <span className="pill gps-count-pill">
-                Selected {(draft.selectedIndices ?? []).length}/{question.selectCount}
-              </span>
-            )}
-            {question.kind === "tap_gaps" && (
-              <span className="pill gps-count-pill">
-                Placed {Object.keys(draft.gapMap ?? {}).length}/{question.correctGaps.length}
-              </span>
-            )}
-            {isTest && (
-              <button
-                type="button"
-                className={`sub-chip${isFlagged ? " y6-flag--on" : ""}`}
-                onClick={onToggleFlag}
-              >
-                {isFlagged ? "⚑ Flagged" : "⚐ Flag"}
-              </button>
-            )}
-          </div>
+          {(question.kind === "tap_words" || question.kind === "tap_gaps") && (
+            <div className="y6-q-badges">
+              {question.kind === "tap_words" && (
+                <span className="pill gps-count-pill">
+                  Selected {(draft.selectedIndices ?? []).length}/{question.selectCount}
+                </span>
+              )}
+              {question.kind === "tap_gaps" && (
+                <span className="pill gps-count-pill">
+                  Placed {Object.keys(draft.gapMap ?? {}).length}/{question.correctGaps.length}
+                </span>
+              )}
+            </div>
+          )}
 
           <p className="gps-prompt">{question.prompt}</p>
 

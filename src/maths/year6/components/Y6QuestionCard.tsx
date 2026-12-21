@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../../../shared/A11yBar";
 import { loadA11yPrefs, speakQuestionText, stopQuestionSpeech, type A11yPrefs } from "../../../shared/a11y";
-import { Y6_DOMAIN_META, type Y6Question } from "../types";
+import type { Y6Question } from "../types";
 import { DiagramSvg } from "./DiagramSvg";
 import { MathDisplay } from "./MathDisplay";
 import { Scratchpad } from "./Scratchpad";
@@ -82,7 +82,6 @@ export function Y6QuestionCard({
     !question.prompt.includes("\n") &&
     (question.prompt.includes("?") || question.prompt.trimEnd().endsWith("="));
   const showPracticeFeedback = !isTest && checkedResult !== null;
-  const domainMeta = Y6_DOMAIN_META[question.domain];
   const shortChoices =
     (question.choices?.length ?? 0) > 0 && question.choices!.every((c) => c.length <= 14);
 
@@ -191,30 +190,6 @@ export function Y6QuestionCard({
             <span className="exam-timer">{formatClock(elapsedSec)}</span>
           )}
           <div className="top-tools">
-            <button
-              type="button"
-              className={`sub-chip${showPad ? " sub-chip--active" : ""}`}
-              aria-label="Working-out pad"
-              title="Working-out pad"
-              onClick={() => {
-                setShowGrid(false);
-                setShowPad((p) => !p);
-              }}
-            >
-              ✎<span className="top-tool-text"> Pad</span>
-            </button>
-            <button
-              type="button"
-              className={`sub-chip${boardMode ? " sub-chip--active" : ""}`}
-              aria-label="Whiteboard starter mode"
-              title="Whiteboard starter mode"
-              onClick={() => {
-                setBoardMode((b) => !b);
-                setBoardRevealed(false);
-              }}
-            >
-              👁
-            </button>
             {a11y.readAloud && (
               <button
                 type="button"
@@ -225,7 +200,44 @@ export function Y6QuestionCard({
                 🔊
               </button>
             )}
-            <A11yBar allowReadAloud onPrefsChange={setA11y} />
+            <A11yBar
+              allowReadAloud
+              onPrefsChange={setA11y}
+              extraTools={[
+                {
+                  id: "pad",
+                  label: "✎ Working-out pad",
+                  active: showPad,
+                  closeOnClick: true,
+                  onClick: () => {
+                    setShowGrid(false);
+                    setShowPad((p) => !p);
+                  },
+                },
+                {
+                  id: "board",
+                  label: "👁 Whiteboard mode",
+                  active: boardMode,
+                  closeOnClick: true,
+                  onClick: () => {
+                    setBoardMode((b) => !b);
+                    setBoardRevealed(false);
+                  },
+                },
+              ]}
+            />
+            {isTest && (
+              <button
+                type="button"
+                className={`sub-chip${isFlagged ? " y6-flag--on" : ""}`}
+                aria-label={isFlagged ? "Unflag question" : "Flag question for review"}
+                title={isFlagged ? "Flagged — tap to remove" : "Flag to review later"}
+                onClick={onToggleFlag}
+              >
+                {isFlagged ? "⚑" : "⚐"}
+                <span className="top-tool-text">{isFlagged ? " Flagged" : " Flag"}</span>
+              </button>
+            )}
           </div>
           {isTest && (
             <button
@@ -277,26 +289,11 @@ export function Y6QuestionCard({
       ) : (
         <div className={`y6-q-body${showPad ? " y6-q-body--with-pad" : ""}`}>
           <div className="y6-q-left">
-            <div className="y6-q-badges">
-              <span
-                className="y6-domain-tag"
-                style={{ backgroundColor: `${domainMeta.color}18`, color: domainMeta.color }}
-              >
-                {domainMeta.label}
-              </span>
-              {question.showMethodBadge && (
+            {question.showMethodBadge && (
+              <div className="y6-q-badges">
                 <span className="y6-method-tag">Show working on Pad</span>
-              )}
-              {isTest && (
-                <button
-                  type="button"
-                  className={`sub-chip${isFlagged ? " y6-flag--on" : ""}`}
-                  onClick={onToggleFlag}
-                >
-                  {isFlagged ? "⚑ Flagged" : "⚐ Flag"}
-                </button>
-              )}
-            </div>
+              </div>
+            )}
 
             <div
               className={`y6-prompt-box${

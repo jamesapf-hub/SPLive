@@ -10,12 +10,12 @@ import { InstallShareRow } from "../shared/InstallShareRow";
 import { copyShareUrl } from "../shared/shareLink";
 import { usePwa } from "../shared/usePwa";
 import { useVoice } from "../shared/voice";
-import { YEAR_THEME, type PrimaryYear } from "../shared/yearMeta";
+import { YEAR_THEME, type PrimaryYear, type SchoolYear } from "../shared/yearMeta";
 import { WordsApp } from "./WordsApp";
 import type { YearLevel } from "./data";
 import { useOfflineAudio } from "./lib/offlineAudio";
 
-type View = "hub" | "base" | "phonics" | "spag" | "reading" | "blast";
+type View = "hub" | "base" | "phonics" | "phonics-p2" | "phonics-p3" | "phonics-p4" | "spag" | "reading" | "blast";
 
 interface HubTile {
   view: Exclude<View, "hub">;
@@ -26,9 +26,45 @@ interface HubTile {
   border: string;
 }
 
-function getTilesForYear(year: PrimaryYear): HubTile[] {
+function getTilesForYear(year: SchoolYear): HubTile[] {
   const theme = YEAR_THEME[year];
-  const readingCount = getReadingPassagesForYear(year).length;
+  if (year === 0) {
+    return [
+      {
+        view: "phonics-p2",
+        title: "Phase 2 Phonics",
+        sub: "19 letters, ff/ll/ss & tricky words",
+        accent: theme.accent,
+        bg: theme.bg,
+        border: theme.border,
+      },
+      {
+        view: "phonics-p3",
+        title: "Phase 3 Phonics",
+        sub: "Digraphs, trigraphs & tricky words",
+        accent: "#0D9488",
+        bg: "#F0FDFA",
+        border: "#99F6E4",
+      },
+      {
+        view: "phonics-p4",
+        title: "Phase 4 Phonics",
+        sub: "Adjacent consonants & blends",
+        accent: "#2563EB",
+        bg: "#EFF6FF",
+        border: "#BFDBFE",
+      },
+      {
+        view: "phonics",
+        title: "All Reception Mix",
+        sub: "Phases 2–4 words, tricky & flashcards",
+        accent: "#7C3AED",
+        bg: "#F5F3FF",
+        border: "#DDD6FE",
+      },
+    ];
+  }
+  const readingCount = getReadingPassagesForYear(year as PrimaryYear).length;
   const readingSub =
     year === 1
       ? `${readingCount} short stories & silly sentences`
@@ -49,8 +85,37 @@ function getTilesForYear(year: PrimaryYear): HubTile[] {
     return [
       {
         view: "phonics",
-        title: "Phonics Screening",
-        sub: "2024–2025 real & alien words",
+        title: "Year 1 Phonics",
+        sub: "Phase 5 & 2024–2025 Screening Check",
+        accent: theme.accent,
+        bg: theme.bg,
+        border: theme.border,
+      },
+      readingTile,
+      {
+        view: "blast",
+        title: "5-Min Blast",
+        sub: "Daily 10-question challenge",
+        accent: "#D97706",
+        bg: "#FFFBEB",
+        border: "#FDE68A",
+      },
+    ];
+  }
+  if (year === 2) {
+    return [
+      {
+        view: "phonics",
+        title: "Phase 6 Phonics",
+        sub: "Fluency, suffixes & word building",
+        accent: "#0891B2",
+        bg: "#ECFEFF",
+        border: "#A5F3FC",
+      },
+      {
+        view: "base",
+        title: "Year 2 Spelling",
+        sub: "50 common exception words & audio",
         accent: theme.accent,
         bg: theme.bg,
         border: theme.border,
@@ -95,15 +160,11 @@ function getTilesForYear(year: PrimaryYear): HubTile[] {
       },
     ];
   }
-  const sub =
-    year === 2
-      ? "50 common exception words & audio"
-      : `50 Year ${year} statutory words & audio`;
   return [
     {
       view: "base",
       title: `Year ${year} Spelling`,
-      sub,
+      sub: `50 Year ${year} statutory words & audio`,
       accent: theme.accent,
       bg: theme.bg,
       border: theme.border,
@@ -120,11 +181,12 @@ function getTilesForYear(year: PrimaryYear): HubTile[] {
   ];
 }
 
-export function YearWordsHub({ year }: { year: PrimaryYear }) {
+export function YearWordsHub({ year }: { year: SchoolYear }) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
   const [voice] = useVoice();
   const [view, setView] = useState<View>("hub");
   const [copied, setCopied] = useState(false);
+  const yearLabel = YEAR_THEME[year].label;
 
   // Pre-cache spelling audio for Years 2–6 as soon as the parent/child opens the Year Words PWA.
   const audioYear = (year >= 2 ? year : 3) as YearLevel;
@@ -146,7 +208,7 @@ export function YearWordsHub({ year }: { year: PrimaryYear }) {
     }
   };
 
-  if (view === "blast") {
+  if (view === "blast" && year >= 1) {
     return (
       <DailyBlastApp
         fixedYear={year as BlastYear}
@@ -156,8 +218,14 @@ export function YearWordsHub({ year }: { year: PrimaryYear }) {
     );
   }
 
-  if (view === "phonics" && year === 1) {
-    return <PhonicsApp embedded onExit={() => setView("hub")} />;
+  if (year === 0 && (view === "phonics" || view === "phonics-p2" || view === "phonics-p3" || view === "phonics-p4")) {
+    const initialPhase =
+      view === "phonics-p2" ? 2 : view === "phonics-p3" ? 3 : view === "phonics-p4" ? 4 : "all";
+    return <PhonicsApp fixedYear={0} initialPhase={initialPhase} embedded onExit={() => setView("hub")} />;
+  }
+
+  if (view === "phonics" && (year === 1 || year === 2)) {
+    return <PhonicsApp fixedYear={year} embedded onExit={() => setView("hub")} />;
   }
 
   if (view === "base" && year >= 2) {
@@ -168,8 +236,8 @@ export function YearWordsHub({ year }: { year: PrimaryYear }) {
     return <Year6GpsApp embedded onExit={() => setView("hub")} />;
   }
 
-  if (view === "reading") {
-    return <ReadingApp year={year} embedded onExit={() => setView("hub")} />;
+  if (view === "reading" && year >= 1) {
+    return <ReadingApp year={year as PrimaryYear} embedded onExit={() => setView("hub")} />;
   }
 
   return (
@@ -178,14 +246,14 @@ export function YearWordsHub({ year }: { year: PrimaryYear }) {
 
       <section
         className="card card--rainbow card--wide start-screen"
-        aria-label={`Year ${year} Words`}
+        aria-label={`${yearLabel} Words`}
       >
         <div className="hub-nav-row hub-nav-row--split">
           {!isInstalled ? <a className="back-link" href="/english/">← All Years</a> : <span />}
           <A11yBar allowReadAloud={false} />
         </div>
 
-        <h1 className="title">Year {year} Words</h1>
+        <h1 className="title">{yearLabel} Words</h1>
         <p className="subtitle">Pick an activity to start.</p>
 
         <div className={gridCls}>

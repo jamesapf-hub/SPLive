@@ -5,7 +5,7 @@ import {
   formatGpsExpectedAnswer,
   formatGpsUserAnswer,
 } from "../marking";
-import type { GpsAttempt, GpsDomain } from "../types";
+import { GPS_DOMAIN_META, type GpsAttempt, type GpsDomain } from "../types";
 
 interface GpsResultsScreenProps {
   title: string;
@@ -53,35 +53,46 @@ export function GpsResultsScreen({
       </div>
 
       <div className="results-list" role="list" aria-label="Question breakdown">
-        {attempts.map((a, idx) => (
-          <div
-            key={`${a.question.id}-${idx}`}
-            role="listitem"
-            className={`result-row y6-res-row ${
-              a.correct ? "result-row--correct" : "result-row--wrong"
-            }`}
-          >
-            <div className="y6-res-top">
-              <span className="result-num">Q{idx + 1}</span>
-              <span className="y6-res-prompt">{a.question.prompt}</span>
-              <span className={`result-answer ${a.correct ? "result-answer--ok" : "result-answer--bad"}`}>
-                {a.marksAwarded}/{a.question.marks}m
-              </span>
-            </div>
-            {!a.correct && (
-              <div className="y6-res-detail">
-                <span>
-                  Your answer: <strong>{formatGpsUserAnswer(a.question, a.draft)}</strong>
-                  {" • "}Correct: <strong>{formatGpsExpectedAnswer(a.question)}</strong>
+        {attempts.map((a, idx) => {
+          const domainMeta = GPS_DOMAIN_META[a.question.domain];
+          return (
+            <div
+              key={`${a.question.id}-${idx}`}
+              role="listitem"
+              className={`result-row y6-res-row ${
+                a.correct ? "result-row--correct" : "result-row--wrong"
+              }`}
+            >
+              <div className="y6-res-top">
+                <span className="result-num">Q{idx + 1}</span>
+                <span className="y6-res-prompt">{a.question.prompt}</span>
+                <span className={`result-answer ${a.correct ? "result-answer--ok" : "result-answer--bad"}`}>
+                  {a.marksAwarded}/{a.question.marks}m
                 </span>
-                {a.mistakeHint && (
-                  <span className="y6-res-hint">💡 {a.mistakeHint}</span>
-                )}
-                <span className="y6-res-exp">{a.question.explanation}</span>
               </div>
-            )}
-          </div>
-        ))}
+              <div className="y6-res-meta">
+                <span
+                  className="y6-domain-tag y6-res-domain"
+                  style={{ backgroundColor: `${domainMeta.color}18`, color: domainMeta.color }}
+                >
+                  {domainMeta.label}
+                </span>
+              </div>
+              {!a.correct && (
+                <div className="y6-res-detail">
+                  <span>
+                    Your answer: <strong>{formatGpsUserAnswer(a.question, a.draft)}</strong>
+                    {" • "}Correct: <strong>{formatGpsExpectedAnswer(a.question)}</strong>
+                  </span>
+                  {a.mistakeHint && (
+                    <span className="y6-res-hint">💡 {a.mistakeHint}</span>
+                  )}
+                  <span className="y6-res-exp">{a.question.explanation}</span>
+                </div>
+              )}
+            </div>
+          );
+        })}
       </div>
 
       <div className="results-actions">
