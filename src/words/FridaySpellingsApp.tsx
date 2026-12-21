@@ -15,6 +15,7 @@ import {
   countStudioAudioMatches,
   encodeFridayListHash,
   formatFridayWordsInput,
+  isSameFridayList,
   loadFridayList,
   parseFridayWordsInput,
   playFridayDictation,
@@ -50,14 +51,29 @@ export function FridaySpellingsApp({
   onExit,
 }: FridaySpellingsAppProps) {
   const theme = YEAR_THEME[year];
-  const [savedList, setSavedList] = useState<FridaySpellingList | null>(() => {
-    if (initialSharedList) {
-      saveFridayList(year, initialSharedList);
-      return initialSharedList;
+  const [initState] = useState<{
+    saved: FridaySpellingList | null;
+    pending: FridaySpellingList | null;
+    loaded: boolean;
+  }>(() => {
+    const existing = loadFridayList(year);
+    if (!initialSharedList) {
+      return { saved: existing, pending: null, loaded: false };
     }
-    return loadFridayList(year);
+    if (!existing) {
+      saveFridayList(year, initialSharedList);
+      return { saved: initialSharedList, pending: null, loaded: true };
+    }
+    if (isSameFridayList(existing, initialSharedList)) {
+      return { saved: existing, pending: null, loaded: false };
+    }
+    return { saved: existing, pending: initialSharedList, loaded: false };
   });
-  const [sharedLoaded, setSharedLoaded] = useState(Boolean(initialSharedList));
+  const [savedList, setSavedList] = useState<FridaySpellingList | null>(initState.saved);
+  const [pendingSharedList, setPendingSharedList] = useState<FridaySpellingList | null>(
+    initState.pending
+  );
+  const [sharedLoaded, setSharedLoaded] = useState(initState.loaded);
   const [phase, setPhase] = useState<Phase>("start");
   const [sessionMode, setSessionMode] = useState<SessionMode>("practice");
 
@@ -307,6 +323,51 @@ export function FridaySpellingsApp({
                   >
                     {savedList ? `Friday (${savedList.items.length})` : "Friday List"}
                   </button>
+                </div>
+              )}
+
+              {pendingSharedList && (
+                <div className="friday-confirm-banner" role="alertdialog" aria-label="Replace saved spelling list">
+                  <p className="friday-confirm-title">
+                    New shared list:{" "}
+                    <strong>{pendingSharedList.title || "Friday Spellings"}</strong> (
+                    {pendingSharedList.items.length}{" "}
+                    {pendingSharedList.items.length === 1 ? "word" : "words"})
+                  </p>
+                  <div className="friday-word-chips friday-confirm-words">
+                    {pendingSharedList.items.slice(0, 8).map((item) => (
+                      <span key={item.word} className="friday-word-chip">
+                        {item.word}
+                      </span>
+                    ))}
+                    {pendingSharedList.items.length > 8 && (
+                      <span className="friday-word-chip friday-word-chip--more">
+                        +{pendingSharedList.items.length - 8} more
+                      </span>
+                    )}
+                  </div>
+                  <div className="friday-confirm-actions">
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
+                      onClick={() => {
+                        saveFridayList(year, pendingSharedList);
+                        setSavedList(pendingSharedList);
+                        setPendingSharedList(null);
+                        setSharedLoaded(true);
+                      }}
+                    >
+                      Replace my list
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      onClick={() => setPendingSharedList(null)}
+                    >
+                      Keep current
+                    </button>
+                  </div>
                 </div>
               )}
 

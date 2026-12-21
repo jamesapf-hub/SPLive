@@ -110,6 +110,18 @@ export function saveFridayList(year: SchoolYear, list: FridaySpellingList): void
   }
 }
 
+export function isSameFridayList(a: FridaySpellingList, b: FridaySpellingList): boolean {
+  if (a.title.trim().toLowerCase() !== b.title.trim().toLowerCase()) return false;
+  if (a.items.length !== b.items.length) return false;
+  return a.items.every((item, idx) => {
+    const other = b.items[idx];
+    return (
+      item.word.trim().toLowerCase() === other.word.trim().toLowerCase() &&
+      (item.sentence ?? "").trim().toLowerCase() === (other.sentence ?? "").trim().toLowerCase()
+    );
+  });
+}
+
 export function clearFridayList(year: SchoolYear): void {
   if (typeof window === "undefined") return;
   try {

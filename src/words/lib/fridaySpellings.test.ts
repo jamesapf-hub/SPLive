@@ -5,6 +5,7 @@ import {
   decodeFridayListHash,
   encodeFridayListHash,
   formatFridayWordsInput,
+  isSameFridayList,
   parseFridayWordsInput,
   type FridaySpellingList,
 } from "./fridaySpellings";
@@ -84,5 +85,35 @@ describe("Friday Spellings utilities", () => {
     expect(entries[1].sentence).toBe("The ancient _____ stood in the desert.");
     expect(bankMatchById[entries[1].id]).toBeUndefined();
     expect(entries[2].sentence).toBe("Listen carefully and spell _____.");
+  });
+
+  it("detects identical vs different Friday lists ignoring case and timestamp", () => {
+    const base: FridaySpellingList = {
+      title: "Week 6",
+      items: [
+        { word: "Friend" },
+        { word: "school", sentence: "Walk to school." },
+      ],
+      updatedAt: 1,
+    };
+    const same: FridaySpellingList = {
+      title: " week 6 ",
+      items: [
+        { word: "friend" },
+        { word: "School", sentence: "walk to school." },
+      ],
+      updatedAt: 999,
+    };
+    const diffWord: FridaySpellingList = { ...base, items: [{ word: "because" }, base.items[1]] };
+    const diffTitle: FridaySpellingList = { ...base, title: "Week 7" };
+    const diffSentence: FridaySpellingList = {
+      ...base,
+      items: [base.items[0], { word: "school", sentence: "New sentence." }],
+    };
+
+    expect(isSameFridayList(base, same)).toBe(true);
+    expect(isSameFridayList(base, diffWord)).toBe(false);
+    expect(isSameFridayList(base, diffTitle)).toBe(false);
+    expect(isSameFridayList(base, diffSentence)).toBe(false);
   });
 });

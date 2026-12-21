@@ -6174,3 +6174,38 @@ body.exam-body #seasonal-canvas {
   flex: 1 1 140px;
   max-width: 220px;
 }
+
+.friday-confirm-banner {
+  width: 100%;
+  background: #fffbeb;
+  border: 2px solid #fcd34d;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.friday-confirm-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #78350f;
+  text-align: center;
+}
+
+.friday-confirm-words {
+  justify-content: center;
+}
+
+.friday-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.friday-confirm-actions > button {
+  flex: 1 1 0;
+  max-width: none;
+  padding: 9px 10px;
+  font-size: 0.9rem;
+}
