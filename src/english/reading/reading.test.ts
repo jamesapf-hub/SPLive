@@ -1,11 +1,16 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { ALL_SCHOOL_YEARS } from "../../shared/yearMeta";
+import { getAllReadingAudioSpecs } from "./audio";
 import {
   READING_PASSAGES,
   cleanReadingToken,
   getReadingDomainMeta,
   getReadingPassagesForYear,
 } from "./passages";
+
+const AUDIO_ROOT = path.resolve(process.cwd(), "public", "audio");
 
 describe("Quick-Fire Reading passages", () => {
   it("has 61 passages across Reception & Years 1–6 with age-appropriate length, IDs and valid questions", () => {
@@ -86,5 +91,18 @@ describe("Quick-Fire Reading passages", () => {
     expect(getReadingDomainMeta("2a", 3).label).toBe("2a: Vocabulary");
     expect(getReadingDomainMeta("2c", 6).label).toBe("2c: Summarise");
     expect(getReadingDomainMeta("2e", 5).label).toBe("2e: Prediction");
+  });
+
+  it("has non-empty MP3 audio (>1024 bytes) in both oliver and maisie for every reading passage and prompt", () => {
+    const specs = getAllReadingAudioSpecs(READING_PASSAGES);
+    expect(specs.length).toBeGreaterThan(250);
+
+    for (const voice of ["oliver", "maisie"] as const) {
+      for (const spec of specs) {
+        const fullPath = path.join(AUDIO_ROOT, voice, "reading", spec.fileName);
+        expect(fs.existsSync(fullPath), `Missing ${voice} reading audio: ${fullPath}`).toBe(true);
+        expect(fs.statSync(fullPath).size, `Tiny ${voice} reading audio: ${fullPath}`).toBeGreaterThan(1024);
+      }
+    }
   });
 });

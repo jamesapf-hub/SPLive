@@ -1,3 +1,5 @@
+import { loadVoice } from "./voice";
+
 export const A11Y_STORAGE_KEY = "learn_a11y_v1";
 
 export type ReadSpeed = "slow" | "normal" | "fast";
@@ -24,6 +26,12 @@ const READ_SPEED_RATE: Record<ReadSpeed, number> = {
   fast: 1.15,
 };
 
+const AUDIO_PLAYBACK_RATE: Record<ReadSpeed, number> = {
+  slow: 0.78,
+  normal: 1.0,
+  fast: 1.2,
+};
+
 const READ_SPEED_LABEL: Record<ReadSpeed, string> = {
   slow: "🐢 Slow",
   normal: "Normal",
@@ -37,6 +45,10 @@ export function nextReadSpeed(cur: ReadSpeed): ReadSpeed {
 
 export function getReadSpeedRate(speed: ReadSpeed): number {
   return READ_SPEED_RATE[speed] ?? READ_SPEED_RATE.normal;
+}
+
+export function getAudioPlaybackRate(speed: ReadSpeed): number {
+  return AUDIO_PLAYBACK_RATE[speed] ?? AUDIO_PLAYBACK_RATE.normal;
 }
 
 export function getReadSpeedLabel(speed: ReadSpeed): string {
@@ -114,8 +126,13 @@ export function speakQuestionText(
     utt.lang = "en-GB";
     utt.rate = getReadSpeedRate(activeSpeed);
     const voices = window.speechSynthesis.getVoices();
+    const voiceId = loadVoice();
+    const preferredPattern =
+      voiceId === "oliver"
+        ? /oliver|ryan|george|daniel|arthur|thomas|male/i
+        : /maisie|libby|sonia|serena|hazel|martha|female/i;
     const gb =
-      voices.find((v) => /en[-_]GB/i.test(v.lang) && /libby|sonia|maisie|serena|female/i.test(v.name)) ||
+      voices.find((v) => /en[-_]GB/i.test(v.lang) && preferredPattern.test(v.name)) ||
       voices.find((v) => /en[-_]GB/i.test(v.lang));
     if (gb) utt.voice = gb;
     window.speechSynthesis.speak(utt);

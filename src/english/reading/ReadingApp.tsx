@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../../shared/A11yBar";
-import { speakQuestionText, stopQuestionSpeech } from "../../shared/a11y";
 import { CertificateModal } from "../../shared/CertificateModal";
 import { InstallShareRow } from "../../shared/InstallShareRow";
 import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
 import { ALL_SCHOOL_YEARS, getYearLabel, type SchoolYear } from "../../shared/yearMeta";
+import {
+  getReadingPassageAudioUrl,
+  getReadingPromptAudioUrl,
+  playReadingClip,
+  stopReadingAudio,
+} from "./audio";
 import {
   READING_PASSAGES,
   cleanReadingToken,
@@ -68,7 +73,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   const [showCert, setShowCert] = useState(false);
 
   useEffect(() => {
-    return () => stopQuestionSpeech();
+    return () => stopReadingAudio();
   }, []);
 
   const handleShare = async () => {
@@ -94,7 +99,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   };
 
   const startPassage = (p: ReadingPassage) => {
-    stopQuestionSpeech();
+    stopReadingAudio();
     setPassage(p);
     setQIdx(0);
     setChoiceIdx(null);
@@ -169,7 +174,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   };
 
   const next = () => {
-    stopQuestionSpeech();
+    stopReadingAudio();
     setChoiceIdx(null);
     setWordIdx(null);
     setTfMap({});
@@ -185,7 +190,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   };
 
   const exitToStart = () => {
-    stopQuestionSpeech();
+    stopReadingAudio();
     setYesNoVal(null);
     setPhase("start");
   };
@@ -368,7 +373,9 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                   type="button"
                   className="sub-chip reading-listen-btn"
                   aria-label="Listen to passage"
-                  onClick={() => speakQuestionText(activePassageText)}
+                  onClick={() =>
+                    playReadingClip(getReadingPassageAudioUrl(passage, q), activePassageText)
+                  }
                 >
                   🔊 Listen
                 </button>
@@ -433,7 +440,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                   className="sub-chip reading-listen-btn"
                   aria-label="Read question aloud"
                   title="Read question aloud"
-                  onClick={() => speakQuestionText(q.prompt)}
+                  onClick={() => playReadingClip(getReadingPromptAudioUrl(q.id), q.prompt)}
                 >
                   🔊
                 </button>

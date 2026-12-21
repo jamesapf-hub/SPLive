@@ -21,7 +21,7 @@ description: Architecture, conventions, audio generation, UI parity rules, verif
 - `/tv/` — 1-to-1 phone-to-TV relay mode via `TvRelayDO`
 
 ## Audio Assets (2 UK Voices)
-All MP3 clips live under `public/audio/{oliver,maisie}/` (`849` MP3s per voice = `1,698` total):
+All MP3 clips live under `public/audio/{oliver,maisie}/` (`1,140` MP3s per voice = `2,280` total):
 - `oliver`: `en-GB-OliverNeural` (`rate=-6%`, `pitch=+0Hz`, default UK Male)
 - `maisie`: `en-GB-MaisieNeural` (`rate=-6%`, `pitch=+0Hz`, UK Female)
 Regeneration scripts in `scripts/`:
@@ -29,6 +29,7 @@ Regeneration scripts in `scripts/`:
 - `generate_year2_audio.py` (reads `src/words/data/wordsYear2.ts`)
 - `generate_extra_audio.py` (2024 & 2025 SATs Paper 2 spelling + Phonics screening 40 real words)
 - `generate_phonics_phases_audio.py` (reads `src/english/phonics/phaseData.ts` → `public/audio/{oliver,maisie}/phonics-phases/`, 189 clips per voice)
+- `generate_reading_audio.py` (reads `src/english/reading/passages.ts` + `audio.ts` → `public/audio/{oliver,maisie}/reading/`, 291 clips per voice)
 - `generate_sats2026_spelling_audio.py` (2026 SATs Paper 2 spelling)
 
 ## Key UI Parity Conventions
