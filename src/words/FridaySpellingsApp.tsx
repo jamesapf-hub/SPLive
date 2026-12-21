@@ -7,7 +7,7 @@ import { TONAL_BTN_SHADOW, YEAR_THEME, type SchoolYear } from "../shared/yearMet
 import { PracticeCard, type CardFeedback } from "./components/PracticeCard";
 import { TestCard } from "./components/TestCard";
 import type { WordEntry } from "./data";
-import { isSpellingCorrect, pickNextHintIndex } from "./lib/game";
+import { isSpellingCorrect, pickNextHintIndex, shuffleArray } from "./lib/game";
 import {
   FRIDAY_MAX_WORDS,
   buildFridayWordEntries,
@@ -61,6 +61,7 @@ export function FridaySpellingsApp({
   const [titleDraft, setTitleDraft] = useState("");
   const [wordsDraft, setWordsDraft] = useState("");
   const [copied, setCopied] = useState(false);
+  const [shuffleOrder, setShuffleOrder] = useState(true);
 
   // Active round state
   const [roundEntries, setRoundEntries] = useState<WordEntry[]>([]);
@@ -137,7 +138,7 @@ export function FridaySpellingsApp({
 
   const startRound = (entries: WordEntry[], matches: Record<string, WordEntry>, mode: SessionMode) => {
     if (entries.length === 0) return;
-    setRoundEntries(entries);
+    setRoundEntries(shuffleOrder ? shuffleArray(entries) : [...entries]);
     setBankMatchById(matches);
     setCurrentIndex(0);
     setTyped("");
@@ -334,6 +335,19 @@ export function FridaySpellingsApp({
                   </button>
 
                   <div className="sub-actions-row">
+                    <button
+                      type="button"
+                      className={`sub-chip${shuffleOrder ? " chip--active" : ""}`}
+                      aria-pressed={shuffleOrder}
+                      style={
+                        shuffleOrder
+                          ? { backgroundColor: theme.accent, borderColor: theme.accent, color: "#FFFFFF" }
+                          : undefined
+                      }
+                      onClick={() => setShuffleOrder((s) => !s)}
+                    >
+                      🔀 Shuffle: {shuffleOrder ? "On" : "Off"}
+                    </button>
                     <button type="button" className="sub-chip" onClick={openEditor}>
                       ✏️ Edit List
                     </button>
