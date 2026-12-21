@@ -6,7 +6,7 @@ import { InstallShareRow } from "../../shared/InstallShareRow";
 import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
-import { PRIMARY_YEARS, type PrimaryYear } from "../../shared/yearMeta";
+import { ALL_SCHOOL_YEARS, getYearLabel, type SchoolYear } from "../../shared/yearMeta";
 import {
   READING_PASSAGES,
   cleanReadingToken,
@@ -21,7 +21,7 @@ type Phase = "start" | "active" | "results";
 type FilterTab = "all" | ReadingCategory;
 
 interface ReadingAppProps {
-  year?: PrimaryYear;
+  year?: SchoolYear;
   embedded?: boolean;
   onExit?: () => void;
 }
@@ -29,7 +29,7 @@ interface ReadingAppProps {
 export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps = {}) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
   const [phase, setPhase] = useState<Phase>("start");
-  const [selectedYear, setSelectedYear] = useState<PrimaryYear>(year ?? 6);
+  const [selectedYear, setSelectedYear] = useState<SchoolYear>(year ?? 6);
   const [filter, setFilter] = useState<FilterTab>("all");
   const [page, setPage] = useState(0);
   const [isWide, setIsWide] = useState(() =>
@@ -39,7 +39,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   const [progress, setProgress] = useState<ReadingProgressStore>(() => loadReadingProgress());
   const [copied, setCopied] = useState(false);
 
-  const activeYear: PrimaryYear = year ?? selectedYear;
+  const activeYear: SchoolYear = year ?? selectedYear;
   const yearPassages = getReadingPassagesForYear(activeYear);
   const filterTabs: Array<{ id: FilterTab; label: string }> = [
     { id: "all", label: `All (${yearPassages.length})` },
@@ -119,7 +119,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
       ? yearPassages
       : yearPassages.filter((p) => p.category === filter);
 
-  const handleYearChange = (nextYear: PrimaryYear) => {
+  const handleYearChange = (nextYear: SchoolYear) => {
     setSelectedYear(nextYear);
     setFilter("all");
     setPage(0);
@@ -191,17 +191,19 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   };
 
   const startSubtitle =
-    activeYear === 1
-      ? `${yearPassages.length} short stories & silly sentences — 3 quick Qs each.`
-      : activeYear === 2
-        ? `${yearPassages.length} short classics & fact files — 3 quick Qs each.`
-        : activeYear === 6
-          ? `${yearPassages.length} extracts from classic books, short stories & fact files — 4 SATs Qs each.`
-          : `${yearPassages.length} classic & themed extracts for Year ${activeYear} — 4 reading Qs each.`;
+    activeYear === 0
+      ? `${yearPassages.length} decodable captions & silly sentences — 3 quick Qs each.`
+      : activeYear === 1
+        ? `${yearPassages.length} short stories & silly sentences — 3 quick Qs each.`
+        : activeYear === 2
+          ? `${yearPassages.length} short classics & fact files — 3 quick Qs each.`
+          : activeYear === 6
+            ? `${yearPassages.length} extracts from classic books, short stories & fact files — 4 SATs Qs each.`
+            : `${yearPassages.length} classic & themed extracts for ${getYearLabel(activeYear)} — 4 reading Qs each.`;
 
   const activePassageText = q.kind === "yes_no" && q.sentence ? q.sentence : passage.text;
   const cardYearCls =
-    passage.year === 1 ? " reading-card--y1" : passage.year === 2 ? " reading-card--y2" : "";
+    passage.year <= 1 ? " reading-card--y1" : passage.year === 2 ? " reading-card--y2" : "";
 
   return (
     <main className="app-shell">
@@ -212,7 +214,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
           <div className="hub-nav-row hub-nav-row--split">
             {embedded && onExit ? (
               <button type="button" className="back-link back-link--btn" onClick={onExit}>
-                ← Year {activeYear}
+                ← {getYearLabel(activeYear)}
               </button>
             ) : !isInstalled ? (
               <a className="back-link" href="/english/">← All Years</a>
@@ -222,12 +224,12 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
             <A11yBar allowReadAloud={false} />
           </div>
 
-          <h1 className="title">{year ? `Year ${year} Reading` : "Quick-Fire Reading"}</h1>
+          <h1 className="title">{year !== undefined ? `${getYearLabel(year)} Reading` : "Quick-Fire Reading"}</h1>
           <p className="subtitle">{startSubtitle}</p>
 
-          {!year && (
+          {year === undefined && (
             <div className="reading-filter-row" role="tablist" aria-label="Year groups">
-              {PRIMARY_YEARS.map((y) => (
+              {ALL_SCHOOL_YEARS.map((y) => (
                 <button
                   key={y}
                   type="button"
@@ -236,7 +238,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                   className={`sub-chip${activeYear === y ? " chip--purple" : ""}`}
                   onClick={() => handleYearChange(y)}
                 >
-                  Y{y}
+                  {y === 0 ? "Rec" : `Y${y}`}
                 </button>
               ))}
             </div>
@@ -625,7 +627,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
 
               {showCert && (
                 <CertificateModal
-                  title={`Year ${passage.year} Reading — ${passage.title}`}
+                  title={`${getYearLabel(passage.year)} Reading — ${passage.title}`}
                   scoreText={`${okCount} / ${scores.length}`}
                   onClose={() => setShowCert(false)}
                 />

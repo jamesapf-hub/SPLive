@@ -145,18 +145,18 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
       {phase === "start" && (
         <section
           className="card card--rainbow card--start start-screen blast-start-card"
-          aria-label={`Year ${year} Numbers`}
+          aria-label={`${theme.label} Numbers`}
         >
           <div className="hub-nav-row hub-nav-row--split">
             <button type="button" className="back-link back-link--btn" onClick={onExit}>
-              ← Year {year}
+              ← {theme.label}
             </button>
             <A11yBar allowReadAloud onPrefsChange={setA11y} />
           </div>
 
           <div className="blast-start-body">
             <div className="blast-hero">
-              <h1 className="title">Year {year} Numbers</h1>
+              <h1 className="title">{theme.label} Numbers</h1>
               <p className="subtitle">{YEAR_MATHS_SUMMARY[year]}</p>
             </div>
 
@@ -381,7 +381,7 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
         return (
           <section
             className="card card--rainbow card--results"
-            aria-label={`Year ${year} Numbers Results`}
+            aria-label={`${theme.label} Numbers Results`}
           >
             <CelebrationEffect score={okCount} total={total} />
             <div className="results-header">
@@ -420,13 +420,13 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                 🏆 Certificate
               </button>
               <button type="button" className="btn-secondary" onClick={onExit}>
-                ← Year {year}
+                ← {theme.label}
               </button>
             </div>
 
             {showCert && (
               <CertificateModal
-                title={`Year ${year} Numbers`}
+                title={`${theme.label} Numbers`}
                 scoreText={`${okCount} / ${total} (${pct}%)`}
                 onClose={() => setShowCert(false)}
               />

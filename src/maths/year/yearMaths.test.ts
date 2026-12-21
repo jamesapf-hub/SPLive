@@ -3,7 +3,45 @@ import { createSeededRng } from "../../daily/blastBuilder";
 import { checkY6Answer } from "../year6/marking";
 import { generateYear5Maths, generateYearQuickMaths } from "./yearMathsGenerator";
 
-describe("Year-scoped Maths generators (Years 1-5)", () => {
+describe("Year-scoped Maths generators (Reception, Years 1-5)", () => {
+  it("Reception generates valid bonds to 5/10, 1 more/less (1-20), doubles (2-10), and +/- within 10", () => {
+    const rng = createSeededRng("rec-maths-test");
+    const mixed = generateYearQuickMaths(0, "mixed", 30, rng);
+    expect(mixed).toHaveLength(30);
+    for (const q of mixed) {
+      expect(q.answer.length).toBeGreaterThan(0);
+    }
+
+    const bonds = generateYearQuickMaths(0, "bonds", 20, rng);
+    for (const q of bonds) {
+      const m = /^(\d+) \+ \? = (5|10)$/.exec(q.prompt);
+      expect(m).not.toBeNull();
+      expect(Number(m![1]) + Number(q.answer)).toBe(Number(m![2]));
+    }
+
+    const moreLess = generateYearQuickMaths(0, "more_less", 20, rng);
+    for (const q of moreLess) {
+      const ans = Number(q.answer);
+      expect(ans).toBeGreaterThanOrEqual(1);
+      expect(ans).toBeLessThanOrEqual(20);
+    }
+
+    const doubles = generateYearQuickMaths(0, "doubles", 20, rng);
+    for (const q of doubles) {
+      const ans = Number(q.answer);
+      expect(ans).toBeGreaterThanOrEqual(2);
+      expect(ans).toBeLessThanOrEqual(10);
+      expect(ans % 2).toBe(0);
+    }
+
+    const addSub = generateYearQuickMaths(0, "add_sub", 20, rng);
+    for (const q of addSub) {
+      const ans = Number(q.answer);
+      expect(ans).toBeGreaterThanOrEqual(1);
+      expect(ans).toBeLessThanOrEqual(10);
+    }
+  });
+
   it("Year 1 generates valid bonds to 10/20, doubles <= 20, and o'clock/half-past clocks", () => {
     const rng = createSeededRng("y1-maths-test");
     const qs = generateYearQuickMaths(1, "mixed", 30, rng);

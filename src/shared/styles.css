@@ -5618,15 +5618,23 @@ body:has(.reading-card) #seasonal-canvas {
   gap: 8px;
 }
 
+.daily-year-grid > .daily-year-btn:first-child {
+  grid-column: 1 / -1;
+}
+
 .daily-year-btn {
   width: 100%;
   text-align: center;
   justify-content: center;
 }
 
-@media (min-width: 820px) {
+@media (min-width: 640px) {
   .daily-year-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+
+  .daily-year-grid > .daily-year-btn:first-child {
+    grid-column: auto;
   }
 }
 

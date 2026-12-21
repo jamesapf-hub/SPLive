@@ -13,11 +13,11 @@ description: Architecture, conventions, audio generation, UI parity rules, verif
 
 ## Route & PWA Map
 - `/` — 3-tile hub (`5-Min Blast`, `Numbers`, `Words`) + `TV Mode`
-- `/maths/` — 3×2 Year 1–6 hub → `/maths/year-{1..6}/` (installable per-year Numbers PWAs)
+- `/maths/` — Reception + 3×2 Year 1–6 hub → `/maths/reception/` & `/maths/year-{1..6}/` (installable per-year Numbers PWAs)
   - `/maths/times-tables/` (MTC), `/maths/quick-maths/`
 - `/english/` — Reception + 3×2 Year 1–6 hub → `/words/reception/` & `/words/year-{1..6}/` (installable per-year Words/English PWAs)
-  - `/english/phonics/` (Reception Phases 2–4, Year 1 Phase 5 + Screening Check, Year 2 Phase 6), `/english/year-6-gps/`, `/english/reading/`
-- `/blast/` — web-only 3×2 Year 1–6 launcher (no PWA install manifest for direct Blast)
+  - `/english/phonics/` (Reception Phases 2–4, Year 1 Phase 5 + Screening Check, Year 2 Phase 6), `/english/year-6-gps/`, `/english/reading/` (Reception + Years 1–6)
+- `/blast/` — web-only Reception + 3×2 Year 1–6 launcher (`/blast/reception/`, `/blast/year-{1..6}/`; no PWA install manifest for direct Blast)
 - `/tv/` — 1-to-1 phone-to-TV relay mode via `TvRelayDO`
 
 ## Audio Assets (2 UK Voices)

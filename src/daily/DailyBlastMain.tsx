@@ -7,8 +7,12 @@ import type { BlastYear } from "./blastBuilder";
 import "../shared/styles.css";
 
 function parseYear(raw: string | null | undefined): BlastYear | undefined {
-  const n = Number(raw);
-  return Number.isInteger(n) && n >= 1 && n <= 6 ? (n as BlastYear) : undefined;
+  if (raw == null) return undefined;
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return undefined;
+  if (trimmed === "reception" || trimmed === "r") return 0;
+  const n = Number(trimmed);
+  return Number.isInteger(n) && n >= 0 && n <= 6 ? (n as BlastYear) : undefined;
 }
 
 const rootEl = document.getElementById("root");
@@ -18,7 +22,7 @@ if (rootEl) {
   const resolvedYear = fixedYear ?? queryYear;
   createRoot(rootEl).render(
     <StrictMode>
-      {resolvedYear ? <DailyBlastApp fixedYear={resolvedYear} /> : <BlastHubPage />}
+      {resolvedYear !== undefined ? <DailyBlastApp fixedYear={resolvedYear} /> : <BlastHubPage />}
     </StrictMode>
   );
 }

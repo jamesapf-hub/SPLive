@@ -7,7 +7,8 @@ import "../shared/styles.css";
 
 const rootEl = document.getElementById("root");
 if (rootEl) {
-  const n = Number(rootEl.dataset.fixedYear);
+  const raw = rootEl.dataset.fixedYear?.trim();
+  const n = raw !== undefined && raw !== "" ? Number(raw) : NaN;
   const year = (Number.isInteger(n) && n >= 0 && n <= 6 ? n : 3) as SchoolYear;
   createRoot(rootEl).render(
     <StrictMode>

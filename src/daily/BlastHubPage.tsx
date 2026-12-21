@@ -1,6 +1,7 @@
 import { YearHubLayout, type YearHubItem } from "../shared/YearHubLayout";
 
 const BLAST_HUB_ITEMS: YearHubItem[] = [
+  { year: 0, href: "/blast/reception/", summary: "Bonds to 10 & phonics" },
   { year: 1, href: "/blast/year-1/", summary: "Bonds & phonics" },
   { year: 2, href: "/blast/year-2/", summary: "Time & 2×/5×/10×" },
   { year: 3, href: "/blast/year-3/", summary: "Tables & spelling" },

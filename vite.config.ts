@@ -5,6 +5,7 @@ import react from "@vitejs/plugin-react";
 const HTML_ROUTES = [
   "/",
   "/blast/",
+  "/blast/reception/",
   "/blast/year-1/",
   "/blast/year-2/",
   "/blast/year-3/",
@@ -12,6 +13,7 @@ const HTML_ROUTES = [
   "/blast/year-5/",
   "/blast/year-6/",
   "/maths/",
+  "/maths/reception/",
   "/maths/year-1/",
   "/maths/year-2/",
   "/maths/year-3/",
@@ -36,6 +38,7 @@ const HTML_ROUTES = [
 ];
 
 const MANIFEST_URLS = [
+  "/maths/reception/manifest.webmanifest",
   "/maths/year-1/manifest.webmanifest",
   "/maths/year-2/manifest.webmanifest",
   "/maths/year-3/manifest.webmanifest",
@@ -56,6 +59,10 @@ const ICON_URLS = [
   "/icons/hub/icon-192.png",
   "/icons/hub/icon-512.png",
   "/icons/hub/apple-touch-icon.png",
+  "/icons/maths-reception/icon-192.png",
+  "/icons/maths-reception/icon-512.png",
+  "/icons/maths-reception/icon-maskable-512.png",
+  "/icons/maths-reception/apple-touch-icon.png",
   "/icons/maths-y1/icon-192.png",
   "/icons/maths-y1/icon-512.png",
   "/icons/maths-y1/icon-maskable-512.png",
@@ -132,7 +139,7 @@ function westviewLearnPwa(): Plugin {
         .filter((name) => name !== "sw.js" && name !== "_headers")
         .sort();
 
-      const buildHash = fnv1aHex(`learn-v39|phonics-phases-reception-v1|calm-header-v1|tv-mobile-topbar-v1|audit-layout-fixes-v1|sats-original-mocks-v1|all-years-parity-v1|eq-slot-v1|year-pwas-v1|blast-start-v2|stage-80-v2|blast-hub-v2|snow-drift-v1|read-aloud-v2|seasonal-v1|fireworks-v1|qmark-v1|big-laptop-v1|icons-v3|blast-pwa-v1|all-v1|gps-v2|y6-v2|tv-v3|voices-v2|${bundleFiles.join("|")}`);
+      const buildHash = fnv1aHex(`learn-v40|reception-all-years-v1|phonics-phases-reception-v1|calm-header-v1|tv-mobile-topbar-v1|audit-layout-fixes-v1|sats-original-mocks-v1|all-years-parity-v1|eq-slot-v1|year-pwas-v1|blast-start-v2|stage-80-v2|blast-hub-v2|snow-drift-v1|read-aloud-v2|seasonal-v1|fireworks-v1|qmark-v1|big-laptop-v1|icons-v3|blast-pwa-v1|all-v1|gps-v2|y6-v2|tv-v3|voices-v2|${bundleFiles.join("|")}`);
       const cacheName = `westview-learn-${buildHash}`;
 
       const htmlUrls = HTML_ROUTES.flatMap((route) => [route, `${route}index.html`]);
@@ -353,6 +360,7 @@ export default defineConfig({
       input: {
         home: path.resolve(__dirname, "index.html"),
         blast: path.resolve(__dirname, "blast/index.html"),
+        blastRec: path.resolve(__dirname, "blast/reception/index.html"),
         blastY1: path.resolve(__dirname, "blast/year-1/index.html"),
         blastY2: path.resolve(__dirname, "blast/year-2/index.html"),
         blastY3: path.resolve(__dirname, "blast/year-3/index.html"),
@@ -360,6 +368,7 @@ export default defineConfig({
         blastY5: path.resolve(__dirname, "blast/year-5/index.html"),
         blastY6: path.resolve(__dirname, "blast/year-6/index.html"),
         maths: path.resolve(__dirname, "maths/index.html"),
+        mathsRec: path.resolve(__dirname, "maths/reception/index.html"),
         mathsY1: path.resolve(__dirname, "maths/year-1/index.html"),
         mathsY2: path.resolve(__dirname, "maths/year-2/index.html"),
         mathsY3: path.resolve(__dirname, "maths/year-3/index.html"),

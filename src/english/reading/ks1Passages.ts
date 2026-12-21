@@ -17,6 +17,208 @@ function makePassage(
  * themed passages are 100% original SPLive texts.
  */
 export const KS1_PASSAGES: ReadingPassage[] = [
+  // ===== RECEPTION =====
+  makePassage(
+    {
+      id: "r-1",
+      year: 0,
+      title: "The Big Red Hen",
+      icon: "🐔",
+      genre: "Fiction",
+      category: "classic",
+      bookTitle: "The Little Red Hen",
+      author: "Traditional Folk Tale",
+      yearPublished: 1874,
+      text: "The big red hen sits on a nest. She has six eggs in the pan. Then she digs in the mud.",
+    },
+    (idx) => [
+      {
+        id: "r-1-q1", domain: "2b", kind: "choice",
+        prompt: "What colour is the hen?",
+        options: ["Red", "Blue", "Black"],
+        correctIndex: 0,
+        explanation: "The story says 'The big red hen'.",
+      },
+      {
+        id: "r-1-q2", domain: "2a", kind: "find_word",
+        prompt: "Tap the word for where the hen sits.",
+        correctTokenIndex: idx("nest"), targetWord: "nest",
+        explanation: "'nest' is the cosy bed where a hen sits.",
+      },
+      {
+        id: "r-1-q3", domain: "2d", kind: "yes_no",
+        prompt: "Does the hen have six eggs?",
+        answer: true,
+        explanation: "Yes! She has six eggs in the pan.",
+      },
+    ]
+  ),
+  makePassage(
+    {
+      id: "r-2",
+      year: 0,
+      title: "The Three Pigs",
+      icon: "🐷",
+      genre: "Fiction",
+      category: "classic",
+      bookTitle: "The Three Little Pigs",
+      author: "Traditional Folk Tale",
+      yearPublished: 1886,
+      text: "The pig has a hut of mud and sticks. The bad wolf puffs and huffs, but the brick hut stands!",
+    },
+    (idx) => [
+      {
+        id: "r-2-q1", domain: "2b", kind: "choice",
+        prompt: "Which hut stays standing?",
+        options: ["The brick hut", "The mud hut", "The paper hut"],
+        correctIndex: 0,
+        explanation: "The brick hut is strong and stands up!",
+      },
+      {
+        id: "r-2-q2", domain: "2a", kind: "find_word",
+        prompt: "Tap the word that tells us what the wolf is like.",
+        correctTokenIndex: idx("bad"), targetWord: "bad",
+        explanation: "'bad' tells us the wolf is mean and naughty.",
+      },
+      {
+        id: "r-2-q3", domain: "2d", kind: "yes_no",
+        prompt: "Did the wolf knock down the brick hut?",
+        answer: false,
+        explanation: "No! The brick hut stands strong.",
+      },
+    ]
+  ),
+  makePassage(
+    {
+      id: "r-3",
+      year: 0,
+      title: "At the Pond",
+      icon: "🐸",
+      genre: "Non-fiction",
+      category: "non_fiction",
+      text: "A fat green frog sits on a wet log. A duck swims past the reeds to peck at a bug.",
+    },
+    (idx) => [
+      {
+        id: "r-3-q1", domain: "2b", kind: "choice",
+        prompt: "Where does the frog sit?",
+        options: ["On a wet log", "In a shop", "On a bus"],
+        correctIndex: 0,
+        explanation: "The frog sits on a wet log at the pond.",
+      },
+      {
+        id: "r-3-q2", domain: "2a", kind: "find_word",
+        prompt: "Tap the word that shows what the duck swims past.",
+        correctTokenIndex: idx("reeds"), targetWord: "reeds",
+        explanation: "'reeds' are tall plants growing by a pond.",
+      },
+      {
+        id: "r-3-q3", domain: "2d", kind: "yes_no",
+        prompt: "Is the frog green?",
+        answer: true,
+        explanation: "Yes! It is a fat green frog.",
+      },
+    ]
+  ),
+  makePassage(
+    {
+      id: "r-4",
+      year: 0,
+      title: "Bugs in the Sun",
+      icon: "🐞",
+      genre: "Non-fiction",
+      category: "non_fiction",
+      text: "Ants run up the hot rock to get a crumb. A red bug naps on a soft leaf in the sun.",
+    },
+    (idx) => [
+      {
+        id: "r-4-q1", domain: "2b", kind: "choice",
+        prompt: "What do the ants run up?",
+        options: ["A hot rock", "A cold bath", "A red car"],
+        correctIndex: 0,
+        explanation: "The ants run up the hot rock to find food.",
+      },
+      {
+        id: "r-4-q2", domain: "2a", kind: "find_word",
+        prompt: "Tap the word that tells us how the leaf feels.",
+        correctTokenIndex: idx("soft"), targetWord: "soft",
+        explanation: "'soft' tells us the leaf feels gentle.",
+      },
+      {
+        id: "r-4-q3", domain: "2d", kind: "yes_no",
+        prompt: "Does the red bug swim in the sea?",
+        answer: false,
+        explanation: "No! The red bug naps on a soft leaf.",
+      },
+    ]
+  ),
+  makePassage(
+    {
+      id: "r-5",
+      year: 0,
+      title: "Pip and the Tent",
+      icon: "⛺",
+      genre: "Fiction",
+      category: "fiction",
+      text: "Pip packs a lamp and a cup in his bag. He puts up a red tent on the flat sand.",
+    },
+    (idx) => [
+      {
+        id: "r-5-q1", domain: "2b", kind: "choice",
+        prompt: "Where does Pip put up the tent?",
+        options: ["On the flat sand", "In a big tree", "On a wet rug"],
+        correctIndex: 0,
+        explanation: "Pip puts up his red tent on the flat sand.",
+      },
+      {
+        id: "r-5-q2", domain: "2a", kind: "find_word",
+        prompt: "Tap the word for what gives Pip light.",
+        correctTokenIndex: idx("lamp"), targetWord: "lamp",
+        explanation: "A 'lamp' gives light when it gets dark.",
+      },
+      {
+        id: "r-5-q3", domain: "2d", kind: "yes_no",
+        prompt: "Did Pip pack a cup in his bag?",
+        answer: true,
+        explanation: "Yes! He packed a lamp and a cup.",
+      },
+    ]
+  ),
+  makePassage(
+    {
+      id: "r-6",
+      year: 0,
+      title: "Reception Silly Sentences",
+      icon: "🤪",
+      genre: "Fiction",
+      category: "fiction",
+      text: "Read each silly sentence and tap Yes or No!",
+    },
+    () => [
+      {
+        id: "r-6-q1", domain: "2d", kind: "yes_no",
+        sentence: "Can a cat sit on a mat?",
+        prompt: "Does this make sense?",
+        answer: true,
+        explanation: "Yes! A cat can sit on a mat.",
+      },
+      {
+        id: "r-6-q2", domain: "2d", kind: "yes_no",
+        sentence: "Can a fat dog hop to the moon?",
+        prompt: "Could this really happen?",
+        answer: false,
+        explanation: "No! Dogs cannot hop all the way to the moon.",
+      },
+      {
+        id: "r-6-q3", domain: "2d", kind: "yes_no",
+        sentence: "Can a duck swim in a pond?",
+        prompt: "Does this make sense?",
+        answer: true,
+        explanation: "Yes! Ducks love swimming in ponds.",
+      },
+    ]
+  ),
+
   // ===== YEAR 1 =====
   makePassage(
     {

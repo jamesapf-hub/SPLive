@@ -1,4 +1,4 @@
-import type { PrimaryYear } from "../../shared/yearMeta";
+import type { SchoolYear } from "../../shared/yearMeta";
 import { CLASSIC_PASSAGES } from "./classicPassages";
 import { KS1_PASSAGES } from "./ks1Passages";
 import { LOWER_KS2_PASSAGES } from "./lowerKs2Passages";
@@ -428,6 +428,6 @@ export const READING_PASSAGES: ReadingPassage[] = [
   ...CLASSIC_PASSAGES,
 ];
 
-export function getReadingPassagesForYear(year: PrimaryYear): ReadingPassage[] {
+export function getReadingPassagesForYear(year: SchoolYear): ReadingPassage[] {
   return READING_PASSAGES.filter((p) => p.year === year);
 }

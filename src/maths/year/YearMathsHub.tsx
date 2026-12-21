@@ -5,7 +5,7 @@ import { A11yBar } from "../../shared/A11yBar";
 import { InstallShareRow } from "../../shared/InstallShareRow";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
-import { YEAR_THEME, type PrimaryYear } from "../../shared/yearMeta";
+import { YEAR_THEME, type SchoolYear } from "../../shared/yearMeta";
 import { TimesTablesApp } from "../TimesTablesApp";
 import { Year6App } from "../year6/Year6App";
 import { YearBaseMathsApp } from "./YearBaseMathsApp";
@@ -22,7 +22,7 @@ interface HubTile {
   border: string;
 }
 
-function getTilesForYear(year: PrimaryYear): HubTile[] {
+function getTilesForYear(year: SchoolYear): HubTile[] {
   const theme = YEAR_THEME[year];
   if (year === 4) {
     return [
@@ -81,6 +81,7 @@ function getTilesForYear(year: PrimaryYear): HubTile[] {
     ];
   }
   const baseSub: Record<number, string> = {
+    0: "Bonds to 5 & 10, doubles & ± within 10",
     1: "Bonds to 20, doubles & time",
     2: "Bonds, 5-min time & 2×/5×/10×",
     3: "2, 3, 4, 5, 8, 10×, ÷ & time",
@@ -106,10 +107,11 @@ function getTilesForYear(year: PrimaryYear): HubTile[] {
   ];
 }
 
-export function YearMathsHub({ year }: { year: PrimaryYear }) {
+export function YearMathsHub({ year }: { year: SchoolYear }) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
   const [view, setView] = useState<View>("hub");
   const [copied, setCopied] = useState(false);
+  const yearLabel = YEAR_THEME[year].label;
 
   const tiles = getTilesForYear(year);
   const gridCls = tiles.length === 3 ? "hub-grid hub-grid--three" : "hub-grid hub-grid--two";
@@ -161,14 +163,14 @@ export function YearMathsHub({ year }: { year: PrimaryYear }) {
 
       <section
         className="card card--rainbow card--wide start-screen"
-        aria-label={`Year ${year} Numbers`}
+        aria-label={`${yearLabel} Numbers`}
       >
         <div className="hub-nav-row hub-nav-row--split">
           {!isInstalled ? <a className="back-link" href="/maths/">← All Years</a> : <span />}
           <A11yBar allowReadAloud={false} />
         </div>
 
-        <h1 className="title">Year {year} Numbers</h1>
+        <h1 className="title">{yearLabel} Numbers</h1>
         <p className="subtitle">Pick an activity to start.</p>
 
         <div className={gridCls}>

@@ -10,12 +10,12 @@ import { InstallShareRow } from "../shared/InstallShareRow";
 import { copyShareUrl } from "../shared/shareLink";
 import { usePwa } from "../shared/usePwa";
 import { useVoice } from "../shared/voice";
-import { YEAR_THEME, type PrimaryYear, type SchoolYear } from "../shared/yearMeta";
+import { YEAR_THEME, type SchoolYear } from "../shared/yearMeta";
 import { WordsApp } from "./WordsApp";
 import type { YearLevel } from "./data";
 import { useOfflineAudio } from "./lib/offlineAudio";
 
-type View = "hub" | "base" | "phonics" | "phonics-p2" | "phonics-p3" | "phonics-p4" | "spag" | "reading" | "blast";
+type View = "hub" | "base" | "phonics" | "spag" | "reading" | "blast";
 
 interface HubTile {
   view: Exclude<View, "hub">;
@@ -28,51 +28,17 @@ interface HubTile {
 
 function getTilesForYear(year: SchoolYear): HubTile[] {
   const theme = YEAR_THEME[year];
-  if (year === 0) {
-    return [
-      {
-        view: "phonics-p2",
-        title: "Phase 2 Phonics",
-        sub: "19 letters, ff/ll/ss & tricky words",
-        accent: theme.accent,
-        bg: theme.bg,
-        border: theme.border,
-      },
-      {
-        view: "phonics-p3",
-        title: "Phase 3 Phonics",
-        sub: "Digraphs, trigraphs & tricky words",
-        accent: "#0D9488",
-        bg: "#F0FDFA",
-        border: "#99F6E4",
-      },
-      {
-        view: "phonics-p4",
-        title: "Phase 4 Phonics",
-        sub: "Adjacent consonants & blends",
-        accent: "#2563EB",
-        bg: "#EFF6FF",
-        border: "#BFDBFE",
-      },
-      {
-        view: "phonics",
-        title: "All Reception Mix",
-        sub: "Phases 2–4 words, tricky & flashcards",
-        accent: "#7C3AED",
-        bg: "#F5F3FF",
-        border: "#DDD6FE",
-      },
-    ];
-  }
-  const readingCount = getReadingPassagesForYear(year as PrimaryYear).length;
+  const readingCount = getReadingPassagesForYear(year).length;
   const readingSub =
-    year === 1
-      ? `${readingCount} short stories & silly sentences`
-      : year === 2
-        ? `${readingCount} short classics & fact files`
-        : year === 6
-          ? `${readingCount} passages & classic extracts`
-          : `${readingCount} classic & themed extracts`;
+    year === 0
+      ? `${readingCount} decodable captions & silly sentences`
+      : year === 1
+        ? `${readingCount} short stories & silly sentences`
+        : year === 2
+          ? `${readingCount} short classics & fact files`
+          : year === 6
+            ? `${readingCount} passages & classic extracts`
+            : `${readingCount} classic & themed extracts`;
   const readingTile: HubTile = {
     view: "reading",
     title: "Quick-Fire Reading",
@@ -81,6 +47,27 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
     bg: "#F0FDFA",
     border: "#99F6E4",
   };
+  if (year === 0) {
+    return [
+      {
+        view: "phonics",
+        title: "Reception Phonics",
+        sub: "Phases 2–4 words, tricky & flashcards",
+        accent: theme.accent,
+        bg: theme.bg,
+        border: theme.border,
+      },
+      readingTile,
+      {
+        view: "blast",
+        title: "5-Min Blast",
+        sub: "Daily 10-question challenge",
+        accent: "#D97706",
+        bg: "#FFFBEB",
+        border: "#FDE68A",
+      },
+    ];
+  }
   if (year === 1) {
     return [
       {
@@ -208,7 +195,7 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
     }
   };
 
-  if (view === "blast" && year >= 1) {
+  if (view === "blast") {
     return (
       <DailyBlastApp
         fixedYear={year as BlastYear}
@@ -218,13 +205,7 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
     );
   }
 
-  if (year === 0 && (view === "phonics" || view === "phonics-p2" || view === "phonics-p3" || view === "phonics-p4")) {
-    const initialPhase =
-      view === "phonics-p2" ? 2 : view === "phonics-p3" ? 3 : view === "phonics-p4" ? 4 : "all";
-    return <PhonicsApp fixedYear={0} initialPhase={initialPhase} embedded onExit={() => setView("hub")} />;
-  }
-
-  if (view === "phonics" && (year === 1 || year === 2)) {
+  if (view === "phonics" && (year === 0 || year === 1 || year === 2)) {
     return <PhonicsApp fixedYear={year} embedded onExit={() => setView("hub")} />;
   }
 
@@ -236,8 +217,8 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
     return <Year6GpsApp embedded onExit={() => setView("hub")} />;
   }
 
-  if (view === "reading" && year >= 1) {
-    return <ReadingApp year={year as PrimaryYear} embedded onExit={() => setView("hub")} />;
+  if (view === "reading") {
+    return <ReadingApp year={year} embedded onExit={() => setView("hub")} />;
   }
 
   return (

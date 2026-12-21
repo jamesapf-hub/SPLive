@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BLAST_YEARS, buildDailyBlast, buildDailyChallenge, formatShortDate } from "./blastBuilder";
 
-describe("5-Min Blast Years 1–6 builder", () => {
-  it("builds exactly 10 valid age-appropriate questions for every year 1–6", () => {
+describe("5-Min Blast Reception & Years 1–6 builder", () => {
+  it("builds exactly 10 valid age-appropriate questions for Reception and every year 1–6", () => {
+    expect(BLAST_YEARS).toEqual([0, 1, 2, 3, 4, 5, 6]);
     for (const year of BLAST_YEARS) {
       const items = buildDailyBlast(year);
       expect(items.length, `Year ${year}`).toBe(10);

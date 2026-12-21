@@ -1,20 +1,23 @@
 import { generateGpsPractice } from "../english/gps/gpsGenerator";
 import type { GpsQuestion } from "../english/gps/types";
-import { PHONICS_2024, PHONICS_2025, type PhonicsWord } from "../english/phonics/data";
+import { PHONICS_2024, PHONICS_2025 } from "../english/phonics/data";
+import { PHASE_2_WORDS, PHASE_3_WORDS, PHASE_4_WORDS } from "../english/phonics/phaseData";
 import { generateQuickMaths, type QuickMathsQuestion } from "../maths/quick/generator";
+import { generateYearQuickMaths } from "../maths/year/yearMathsGenerator";
 import { generateArithmeticByDomain } from "../maths/year6/paper1Generator";
 import type { Y6Question } from "../maths/year6/types";
 import { WORDS_BY_YEAR, type WordEntry, type YearLevel } from "../words/data";
 
-export type BlastYear = 1 | 2 | 3 | 4 | 5 | 6;
+export type BlastYear = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type BlastMode = "daily" | "test" | "practice";
 
-export const BLAST_YEARS: BlastYear[] = [1, 2, 3, 4, 5, 6];
+export const BLAST_YEARS: BlastYear[] = [0, 1, 2, 3, 4, 5, 6];
 
 export const BLAST_YEAR_META: Record<
   BlastYear,
   { label: string; summary: string; accent: string; bg: string; border: string }
 > = {
+  0: { label: "Reception", summary: "5 early numbers + 5 Phases 2–4 phonics words", accent: "#0891B2", bg: "#ECFEFF", border: "#A5F3FC" },
   1: { label: "Year 1", summary: "5 number bonds & doubles + 5 phonics words", accent: "#EA580C", bg: "#FFF7ED", border: "#FED7AA" },
   2: { label: "Year 2", summary: "5 bonds, doubles & time + 5 times tables (2×, 5×, 10×)", accent: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
   3: { label: "Year 3", summary: "5 times tables (2, 3, 4, 5, 8, 10×) + 5 Year 3 words", accent: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
@@ -23,10 +26,19 @@ export const BLAST_YEAR_META: Record<
   6: { label: "Year 6", summary: "5 Year 6 arithmetic + 5 SPaG questions", accent: "#E11D48", bg: "#FFF1F2", border: "#FECDD3" },
 };
 
+export interface BlastPhonicsWord {
+  word: string;
+  isAlien: boolean;
+  graphemes: string[];
+  alienVariant?: number;
+  phase?: 2 | 3 | 4 | 5 | 6;
+  audioUrl?: string;
+}
+
 export type BlastItem =
   | { kind: "quick_maths"; q: QuickMathsQuestion }
   | { kind: "times_table"; left: number; right: number; answer: number }
-  | { kind: "phonics"; word: PhonicsWord }
+  | { kind: "phonics"; word: BlastPhonicsWord }
   | { kind: "spelling"; entry: WordEntry; year: YearLevel }
   | { kind: "y6_maths"; q: Y6Question }
   | { kind: "y6_gps"; q: GpsQuestion };
@@ -107,6 +119,27 @@ function pickSpellings(year: YearLevel, count: number, rng: () => number): Blast
 }
 
 export function buildDailyBlast(year: BlastYear, rng: () => number = cryptoRng): BlastItem[] {
+  if (year === 0) {
+    const maths = generateYearQuickMaths(0, "mixed", 5, rng).map((q) => ({
+      kind: "quick_maths" as const,
+      q,
+    }));
+    const recPool = [...PHASE_2_WORDS, ...PHASE_3_WORDS, ...PHASE_4_WORDS];
+    const phonics = shuffle(recPool, rng)
+      .slice(0, 5)
+      .map((w) => ({
+        kind: "phonics" as const,
+        word: {
+          word: w.word,
+          isAlien: false,
+          graphemes: w.graphemes,
+          phase: w.phase,
+          audioUrl: w.audioUrl,
+        },
+      }));
+    return [...maths, ...phonics];
+  }
+
   if (year === 1) {
     const maths = [
       ...generateQuickMaths("bonds", 3, rng),

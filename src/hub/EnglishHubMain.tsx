@@ -5,7 +5,7 @@ import { YearHubLayout, type YearHubItem } from "../shared/YearHubLayout";
 import "../shared/styles.css";
 
 const ENGLISH_HUB_ITEMS: YearHubItem[] = [
-  { year: 0, href: "/words/reception/", summary: "Phonics Phases 2–4 & tricky words" },
+  { year: 0, href: "/words/reception/", summary: "Phonics (Phases 2–4), reading & blast" },
   { year: 1, href: "/words/year-1/", summary: "Phase 5 phonics, screening & reading" },
   { year: 2, href: "/words/year-2/", summary: "Phase 6 phonics, spelling & reading" },
   { year: 3, href: "/words/year-3/", summary: "Spelling, reading & blast" },

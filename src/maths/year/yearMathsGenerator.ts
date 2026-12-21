@@ -2,7 +2,7 @@ import { generateQuickMaths, type QuickMathsQuestion } from "../quick/generator"
 import { generateArithmeticByDomain } from "../year6/paper1Generator";
 import type { Y6Domain, Y6Question } from "../year6/types";
 
-export type YearMathsLevel = 1 | 2 | 3 | 4 | 5;
+export type YearMathsLevel = 0 | 1 | 2 | 3 | 4 | 5;
 
 export interface YearMathsTopicMeta {
   id: string;
@@ -10,6 +10,13 @@ export interface YearMathsTopicMeta {
 }
 
 export const YEAR_MATHS_TOPICS: Record<YearMathsLevel, YearMathsTopicMeta[]> = {
+  0: [
+    { id: "mixed", label: "Mixed (10)" },
+    { id: "bonds", label: "Bonds to 5 & 10" },
+    { id: "more_less", label: "1 More / 1 Less" },
+    { id: "doubles", label: "Doubles to 10" },
+    { id: "add_sub", label: "Add & Take Away" },
+  ],
   1: [
     { id: "mixed", label: "Mixed (10)" },
     { id: "bonds", label: "Bonds to 20" },
@@ -46,6 +53,7 @@ export const YEAR_MATHS_TOPICS: Record<YearMathsLevel, YearMathsTopicMeta[]> = {
 };
 
 export const YEAR_MATHS_SUMMARY: Record<YearMathsLevel, string> = {
+  0: "Bonds to 5 & 10, 1 more/less, doubles & ± within 10.",
   1: "Bonds to 20, doubles & o'clock / half-past.",
   2: "Bonds to 100, 5-min clocks & 2×/5×/10× tables.",
   3: "2, 3, 4, 5, 8, 10× tables, division, bonds & time.",
@@ -70,6 +78,73 @@ function pick<T>(rng: () => number, arr: readonly T[]): T {
 function fmtTime(h: number, m: number): string {
   const hh = ((h - 1 + 12) % 12) + 1;
   return `${hh}:${String(m).padStart(2, "0")}`;
+}
+
+function makeRecBond(id: string, rng: () => number): QuickMathsQuestion {
+  const target = pick(rng, [5, 10]);
+  const a = randInt(rng, 0, target);
+  const ans = target - a;
+  return {
+    id,
+    topic: "bonds",
+    prompt: `${a} + ? = ${target}`,
+    inputType: "number",
+    answer: String(ans),
+    explanation: `${target} − ${a} = ${ans}, so ${a} + ${ans} = ${target}.`,
+  };
+}
+
+function makeRecMoreLess(id: string, rng: () => number): QuickMathsQuestion {
+  const isMore = rng() < 0.5;
+  const n = isMore ? randInt(rng, 1, 19) : randInt(rng, 2, 20);
+  const ans = isMore ? n + 1 : n - 1;
+  return {
+    id,
+    topic: "bonds",
+    prompt: isMore ? `1 more than ${n} =` : `1 less than ${n} =`,
+    inputType: "number",
+    answer: String(ans),
+    explanation: isMore ? `${n} + 1 = ${ans}.` : `${n} − 1 = ${ans}.`,
+  };
+}
+
+function makeRecDouble(id: string, rng: () => number): QuickMathsQuestion {
+  const n = randInt(rng, 1, 5);
+  return {
+    id,
+    topic: "doubles",
+    prompt: `Double ${n} =`,
+    inputType: "number",
+    answer: String(n * 2),
+    explanation: `${n} + ${n} = ${n * 2}.`,
+  };
+}
+
+function makeRecAddSub(id: string, rng: () => number): QuickMathsQuestion {
+  if (rng() < 0.55) {
+    const total = randInt(rng, 2, 10);
+    const a = randInt(rng, 1, total - 1);
+    const b = total - a;
+    return {
+      id,
+      topic: "bonds",
+      prompt: `${a} + ${b} =`,
+      inputType: "number",
+      answer: String(total),
+      explanation: `Count on ${b} from ${a} to reach ${total}.`,
+    };
+  }
+  const a = randInt(rng, 2, 10);
+  const b = randInt(rng, 1, a - 1);
+  const ans = a - b;
+  return {
+    id,
+    topic: "bonds",
+    prompt: `${a} − ${b} =`,
+    inputType: "number",
+    answer: String(ans),
+    explanation: `Start at ${a} and count back ${b} to reach ${ans}.`,
+  };
 }
 
 function makeY1Bond(id: string, rng: () => number): QuickMathsQuestion {
@@ -170,7 +245,7 @@ function makeTableOrDiv(
 }
 
 export function generateYearQuickMaths(
-  year: 1 | 2 | 3 | 4,
+  year: 0 | 1 | 2 | 3 | 4,
   topic: string,
   count = 10,
   rng: () => number = cryptoRng
@@ -188,7 +263,16 @@ export function generateYearQuickMaths(
 
   for (let i = 0; i < count; i += 1) {
     const id = `ym-y${year}-${tag}-${i}`;
-    if (year === 1) {
+    if (year === 0) {
+      const choice =
+        topic === "mixed"
+          ? pick(rng, ["bonds", "more_less", "doubles", "add_sub"] as const)
+          : topic;
+      if (choice === "bonds") out.push(makeRecBond(id, rng));
+      else if (choice === "more_less") out.push(makeRecMoreLess(id, rng));
+      else if (choice === "doubles") out.push(makeRecDouble(id, rng));
+      else out.push(makeRecAddSub(id, rng));
+    } else if (year === 1) {
       const choice =
         topic === "mixed" ? pick(rng, ["bonds", "doubles", "time"] as const) : topic;
       if (choice === "bonds") out.push(makeY1Bond(id, rng));

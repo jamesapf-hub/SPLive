@@ -1,4 +1,4 @@
-import type { PrimaryYear } from "../../shared/yearMeta";
+import type { SchoolYear } from "../../shared/yearMeta";
 
 export type ReadingDomain = "2a" | "2b" | "2c" | "2d" | "2e";
 
@@ -22,7 +22,7 @@ const KS1_DOMAIN_LABELS: Record<ReadingDomain, string> = {
 
 export function getReadingDomainMeta(
   domain: ReadingDomain,
-  year: PrimaryYear
+  year: SchoolYear
 ): { label: string; color: string } {
   const base = READING_DOMAIN_META[domain];
   if (year <= 2) {
@@ -83,7 +83,7 @@ export type ReadingQuestion = ReadingChoiceQ | ReadingFindWordQ | ReadingTrueFal
 
 export interface ReadingPassage {
   id: string;
-  year: PrimaryYear;
+  year: SchoolYear;
   title: string;
   icon?: string;
   genre: "Fiction" | "Non-fiction";

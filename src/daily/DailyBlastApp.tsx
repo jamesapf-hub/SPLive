@@ -40,11 +40,18 @@ const PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
 function loadSavedYear(): BlastYear {
   if (typeof window === "undefined") return 4;
-  const qp = Number(new URLSearchParams(window.location.search).get("year"));
-  if (Number.isInteger(qp) && qp >= 1 && qp <= 6) return qp as BlastYear;
+  const rawQp = new URLSearchParams(window.location.search).get("year")?.trim().toLowerCase();
+  if (rawQp === "reception" || rawQp === "r") return 0;
+  if (rawQp) {
+    const qp = Number(rawQp);
+    if (Number.isInteger(qp) && qp >= 0 && qp <= 6) return qp as BlastYear;
+  }
   try {
-    const saved = Number(window.localStorage.getItem(YEAR_KEY));
-    if (Number.isInteger(saved) && saved >= 1 && saved <= 6) return saved as BlastYear;
+    const rawSaved = window.localStorage.getItem(YEAR_KEY)?.trim();
+    if (rawSaved) {
+      const saved = Number(rawSaved);
+      if (Number.isInteger(saved) && saved >= 0 && saved <= 6) return saved as BlastYear;
+    }
   } catch {
     // Ignore storage errors.
   }
@@ -123,7 +130,7 @@ export function DailyBlastApp({
   const phonicsAudioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    if (fixedYear) return;
+    if (fixedYear !== undefined) return;
     try {
       window.localStorage.setItem(YEAR_KEY, String(year));
     } catch {
@@ -264,8 +271,8 @@ export function DailyBlastApp({
 
   const handleShare = async () => {
     const isYearRoute =
-      typeof window !== "undefined" && /^\/blast\/year-[1-6]\/?/.test(window.location.pathname);
-    const ok = await copyShareUrl(isYearRoute && fixedYear ? { mode } : { year, mode });
+      typeof window !== "undefined" && /^\/blast\/(reception|year-[1-6])\/?/.test(window.location.pathname);
+    const ok = await copyShareUrl(isYearRoute && fixedYear !== undefined ? { mode } : { year, mode });
     if (ok) {
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
@@ -274,10 +281,11 @@ export function DailyBlastApp({
 
   const handleShareScore = async (okCount: number) => {
     const grid = scores.map((s) => (s.ok ? "🟩" : "🟥")).join("");
+    const slug = year === 0 ? "reception" : `year-${year}`;
     const text = [
-      `5-Min Blast • Year ${year} • ${activeShort}`,
+      `5-Min Blast • ${yearMeta.label} • ${activeShort}`,
       `${grid} ${okCount}/${scores.length} (${formatDuration(elapsedSec)})`,
-      `https://learn.splive.uk/blast/year-${year}/?mode=daily`,
+      `https://learn.splive.uk/blast/${slug}/?mode=daily`,
     ].join("\n");
     let ok = false;
     try {
@@ -312,14 +320,14 @@ export function DailyBlastApp({
       {phase === "start" && (
           <section
             className="card card--rainbow card--start start-screen blast-start-card"
-            aria-label={fixedYear ? `Year ${fixedYear} Blast` : "5-Min Blast"}
+            aria-label={fixedYear !== undefined ? `${yearMeta.label} Blast` : "5-Min Blast"}
           >
             <div className="hub-nav-row hub-nav-row--split">
               {embedded && onExit ? (
                 <button type="button" className="back-link back-link--btn" onClick={onExit}>
-                  ← Year {year}
+                  ← {yearMeta.label}
                 </button>
-              ) : fixedYear ? (
+              ) : fixedYear !== undefined ? (
                 !isInstalled ? <a className="back-link" href="/blast/">← All Years</a> : <span />
               ) : (
                 <a className="back-link" href="/">← Home</a>
@@ -329,7 +337,7 @@ export function DailyBlastApp({
 
             <div className="blast-start-body">
               <div className="blast-hero">
-                <h1 className="title">{fixedYear ? `Year ${fixedYear} Blast` : "5-Min Blast"}</h1>
+                <h1 className="title">{fixedYear !== undefined ? `${yearMeta.label} Blast` : "5-Min Blast"}</h1>
                 <p className="subtitle">
                   {mode === "daily"
                     ? `${todayShort} daily mix • ${yearMeta.summary}`
@@ -339,7 +347,7 @@ export function DailyBlastApp({
                 </p>
               </div>
 
-              {!fixedYear && (
+              {fixedYear === undefined && (
                 <div className="daily-year-grid" role="radiogroup" aria-label="Choose year group">
                   {BLAST_YEARS.map((y) => {
                     const active = year === y;
@@ -361,7 +369,7 @@ export function DailyBlastApp({
                         }
                         onClick={() => setYear(y)}
                       >
-                        Year {y}
+                        {BLAST_YEAR_META[y].label}
                       </button>
                     );
                   })}
@@ -412,8 +420,8 @@ export function DailyBlastApp({
                   onClick={start}
                 >
                   {isDaily
-                    ? `Start Today's Year ${year}`
-                    : `Start Year ${year} ${mode === "test" ? "Test" : "Practice"}`}
+                    ? `Start Today's ${yearMeta.label}`
+                    : `Start ${yearMeta.label} ${mode === "test" ? "Test" : "Practice"}`}
                 </button>
 
                 {!embedded && (
@@ -518,14 +526,18 @@ export function DailyBlastApp({
           <div className="phonics-stage">
             <div className="phonics-kind-pill">
               <span className={`badge${cur.word.isAlien ? " badge--orange" : " badge--teal"}`}>
-                {cur.word.isAlien ? "👾 Alien Word" : "✓ Real Word"}
+                {cur.word.phase
+                  ? `Phase ${cur.word.phase} Word`
+                  : cur.word.isAlien
+                    ? "👾 Alien Word"
+                    : "✓ Real Word"}
               </span>
             </div>
             {cur.word.isAlien && <AlienSvg variant={cur.word.alienVariant ?? 0} />}
             <div className="phonics-big-word">{cur.word.word}</div>
             {cur.word.audioUrl && (
               <button type="button" className="sub-chip" onClick={() => playPhonicsWord(cur.word.audioUrl)}>
-                🔊 Hear real word
+                {cur.word.phase ? "🔊 Hear word" : "🔊 Hear real word"}
               </button>
             )}
           </div>
@@ -808,7 +820,7 @@ export function DailyBlastApp({
             <section className="card card--rainbow card--results" aria-label="5-Min Blast Results">
               <div className="results-header">
                 <span className="badge badge--orange">
-                  Year {year} • {isDaily ? `Today's Challenge (${activeShort})` : getModeLabel(mode)}
+                  {yearMeta.label} • {isDaily ? `Today's Challenge (${activeShort})` : getModeLabel(mode)}
                 </span>
                 <div className="score-ring">
                   <span className="score-main">{okCount}</span>
@@ -856,13 +868,13 @@ export function DailyBlastApp({
                 {isDaily ? "Retry Today's" : "Do Another"}
               </button>
               <button type="button" className="btn-secondary" onClick={() => setPhase("start")}>
-                {fixedYear ? "Back to Start" : "Change Year"}
+                {fixedYear !== undefined ? "Back to Start" : "Change Year"}
               </button>
             </div>
 
             {showCert && (
               <CertificateModal
-                title={`Year ${year} • 5-Min Blast`}
+                title={`${yearMeta.label} • 5-Min Blast`}
                 scoreText={`${okCount} / ${scores.length}`}
                 subtitle={`Finished at ${finishedAt} • Took ${formatDuration(elapsedSec)}`}
                 onClose={() => setShowCert(false)}
