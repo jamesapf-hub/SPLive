@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
 import { InstallShareRow } from "../../shared/InstallShareRow";
@@ -33,8 +33,22 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
   const [phase, setPhase] = useState<Phase>("start");
   const [filter, setFilter] = useState<FilterTab>("all");
+  const [page, setPage] = useState(0);
+  const [isWide, setIsWide] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 820px)").matches : true
+  );
+  const touchStartXRef = useRef<number | null>(null);
   const [progress, setProgress] = useState<ReadingProgressStore>(() => loadReadingProgress());
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return undefined;
+    const mq = window.matchMedia("(min-width: 820px)");
+    const onChange = (e: MediaQueryListEvent) => setIsWide(e.matches);
+    setIsWide(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   const [passage, setPassage] = useState<ReadingPassage>(READING_PASSAGES[0]);
   const [qIdx, setQIdx] = useState(0);
@@ -90,6 +104,30 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
     filter === "all"
       ? READING_PASSAGES
       : READING_PASSAGES.filter((p) => p.category === filter);
+
+  const pageSize = isWide ? 6 : 4;
+  const totalPages = Math.max(1, Math.ceil(visiblePassages.length / pageSize));
+  const safePage = Math.min(page, totalPages - 1);
+  const pagePassages = visiblePassages.slice(safePage * pageSize, (safePage + 1) * pageSize);
+
+  const handleFilterChange = (nextFilter: FilterTab) => {
+    setFilter(nextFilter);
+    setPage(0);
+  };
+
+  const handleGridTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchStartXRef.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleGridTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    const startX = touchStartXRef.current;
+    touchStartXRef.current = null;
+    if (startX === null || totalPages <= 1) return;
+    const endX = e.changedTouches[0]?.clientX ?? startX;
+    const delta = endX - startX;
+    if (delta < -40 && safePage < totalPages - 1) setPage(safePage + 1);
+    else if (delta > 40 && safePage > 0) setPage(safePage - 1);
+  };
 
   const canCheck =
     q.kind === "choice"
@@ -151,7 +189,7 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
                 role="tab"
                 aria-selected={filter === tab.id}
                 className={`sub-chip${filter === tab.id ? " chip--purple" : ""}`}
-                onClick={() => setFilter(tab.id)}
+                onClick={() => handleFilterChange(tab.id)}
               >
                 {tab.label}
               </button>
@@ -161,8 +199,12 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
             </button>
           </div>
 
-          <div className="reading-grid">
-            {visiblePassages.map((p) => {
+          <div
+            className="reading-grid"
+            onTouchStart={handleGridTouchStart}
+            onTouchEnd={handleGridTouchEnd}
+          >
+            {pagePassages.map((p) => {
               const rec = progress[p.id];
               const meta =
                 p.category === "classic" && p.author
@@ -188,6 +230,44 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
               );
             })}
           </div>
+
+          {totalPages > 1 && (
+            <nav className="reading-pager" aria-label="Passage pages">
+              <button
+                type="button"
+                className="sub-chip reading-pager-btn"
+                aria-label="Previous page"
+                disabled={safePage === 0}
+                onClick={() => setPage(Math.max(0, safePage - 1))}
+              >
+                ‹
+              </button>
+              <div className="reading-dots">
+                {Array.from({ length: totalPages }, (_, idx) => {
+                  const active = idx === safePage;
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      className={`reading-dot${active ? " reading-dot--active" : ""}`}
+                      aria-label={`Page ${idx + 1} of ${totalPages}`}
+                      aria-current={active ? "page" : undefined}
+                      onClick={() => setPage(idx)}
+                    />
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                className="sub-chip reading-pager-btn"
+                aria-label="Next page"
+                disabled={safePage >= totalPages - 1}
+                onClick={() => setPage(Math.min(totalPages - 1, safePage + 1))}
+              >
+                ›
+              </button>
+            </nav>
+          )}
 
           {!embedded && (
             <div className="hub-footer-controls">

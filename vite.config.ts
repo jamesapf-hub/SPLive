@@ -126,7 +126,7 @@ function westviewLearnPwa(): Plugin {
         .filter((name) => name !== "sw.js" && name !== "_headers")
         .sort();
 
-      const buildHash = fnv1aHex(`learn-v29|reading-classics-v1|all-years-parity-v1|eq-slot-v1|year-pwas-v1|blast-start-v2|stage-80-v2|blast-hub-v2|snow-drift-v1|read-aloud-v2|seasonal-v1|fireworks-v1|qmark-v1|big-laptop-v1|icons-v3|blast-pwa-v1|all-v1|gps-v2|y6-v2|tv-v3|voices-v2|${bundleFiles.join("|")}`);
+      const buildHash = fnv1aHex(`learn-v30|reading-classics-v2|all-years-parity-v1|eq-slot-v1|year-pwas-v1|blast-start-v2|stage-80-v2|blast-hub-v2|snow-drift-v1|read-aloud-v2|seasonal-v1|fireworks-v1|qmark-v1|big-laptop-v1|icons-v3|blast-pwa-v1|all-v1|gps-v2|y6-v2|tv-v3|voices-v2|${bundleFiles.join("|")}`);
       const cacheName = `westview-learn-${buildHash}`;
 
       const htmlUrls = HTML_ROUTES.flatMap((route) => [route, `${route}index.html`]);

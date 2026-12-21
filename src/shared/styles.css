@@ -4960,9 +4960,58 @@ body.a11y-wide {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
   gap: 8px;
-  overflow-y: auto;
-  align-content: start;
+  overflow: hidden;
+  align-content: stretch;
+}
+
+.reading-pager {
+  width: 100%;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 2px 0;
+}
+
+.reading-pager-btn {
+  min-width: 34px;
+  height: 30px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.reading-pager-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.reading-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reading-dot {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #d8b4fe;
+  cursor: pointer;
+  transition: width 160ms ease, background-color 160ms ease;
+}
+
+.reading-dot--active {
+  width: 22px;
+  background: #9333ea;
 }
 
 .reading-pick-btn {
@@ -5016,6 +5065,8 @@ body.a11y-wide {
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: start;
   gap: 12px;
   overflow-y: auto;
 }
@@ -5049,12 +5100,54 @@ body.a11y-wide {
 
 .reading-tokens {
   border-color: #e9d5ff;
+  gap: 2px 2px;
+  padding: clamp(10px, 1.8dvh, 18px);
+  line-height: 1.45;
+}
+
+.reading-tokens .gps-word-btn {
+  padding: 2px 4px;
+  border-radius: 6px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  font-size: clamp(0.95rem, 2.05dvh, 1.12rem);
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: underline dotted rgba(147, 51, 234, 0.3);
+  text-underline-offset: 3px;
+}
+
+.reading-tokens .gps-word-btn:hover:not(:disabled):not(.reading-word--selected) {
+  border-color: #c084fc;
+  background: #faf5ff;
+  text-decoration: none;
 }
 
 .reading-word--selected {
   border-color: #9333ea;
   background: #9333ea;
   color: #ffffff;
+}
+
+.reading-tokens .reading-word--selected {
+  border-color: #9333ea;
+  background: #9333ea;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.reading-tokens .gps-word-btn--ok {
+  border-color: #10b981;
+  background: #d1fae5;
+  color: #065f46;
+  text-decoration: none;
+}
+
+.reading-tokens .gps-word-btn--bad {
+  border-color: #ef4444;
+  background: #fee2e2;
+  color: #991b1b;
+  text-decoration: none;
 }
 
 .reading-choice--active {
@@ -5149,6 +5242,8 @@ body:has(.reading-card) #seasonal-canvas {
 
   .reading-split {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    align-content: stretch;
     gap: clamp(18px, 2.6vw, 32px);
     overflow: hidden;
   }
