@@ -5,9 +5,24 @@ import { InstallShareRow } from "../../shared/InstallShareRow";
 import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
-import { READING_DOMAIN_META, READING_PASSAGES, type ReadingPassage } from "./passages";
+import {
+  READING_DOMAIN_META,
+  READING_PASSAGES,
+  cleanReadingToken,
+  type ReadingCategory,
+  type ReadingPassage,
+} from "./passages";
+import { loadReadingProgress, recordReadingScore, type ReadingProgressStore } from "./storage";
 
 type Phase = "start" | "active" | "results";
+type FilterTab = "all" | ReadingCategory;
+
+const FILTER_TABS: Array<{ id: FilterTab; label: string }> = [
+  { id: "all", label: "All (20)" },
+  { id: "classic", label: "Classic Books" },
+  { id: "non_fiction", label: "Non-Fiction" },
+  { id: "fiction", label: "Short Stories" },
+];
 
 interface ReadingAppProps {
   embedded?: boolean;
@@ -17,15 +32,10 @@ interface ReadingAppProps {
 export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
   const [phase, setPhase] = useState<Phase>("start");
+  const [filter, setFilter] = useState<FilterTab>("all");
+  const [progress, setProgress] = useState<ReadingProgressStore>(() => loadReadingProgress());
   const [copied, setCopied] = useState(false);
 
-  const handleShare = async () => {
-    const ok = await copyShareUrl({});
-    if (ok) {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    }
-  };
   const [passage, setPassage] = useState<ReadingPassage>(READING_PASSAGES[0]);
   const [qIdx, setQIdx] = useState(0);
   const [choiceIdx, setChoiceIdx] = useState<number | null>(null);
@@ -35,9 +45,27 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
   const [scores, setScores] = useState<Array<{ qPrompt: string; ok: boolean }>>([]);
   const [showCert, setShowCert] = useState(false);
 
+  const handleShare = async () => {
+    const ok = await copyShareUrl({});
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
   const q = passage.questions[qIdx];
   const tokens = passage.text.split(/\s+/);
-  const isLast = qIdx + 1 >= passage.questions.length;
+  const totalQs = passage.questions.length;
+  const isLast = qIdx + 1 >= totalQs;
+
+  const isTokenCorrect = (idx: number): boolean => {
+    if (q.kind !== "find_word") return false;
+    if (idx === q.correctTokenIndex) return true;
+    if (q.targetWord) {
+      return cleanReadingToken(tokens[idx] ?? "") === q.targetWord.toLowerCase();
+    }
+    return false;
+  };
 
   const startPassage = (p: ReadingPassage) => {
     setPassage(p);
@@ -50,6 +78,19 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
     setPhase("active");
   };
 
+  const pickSurprise = () => {
+    const pool = filter === "all" ? READING_PASSAGES : READING_PASSAGES.filter((p) => p.category === filter);
+    const unfinished = pool.filter((p) => !progress[p.id]);
+    const list = unfinished.length > 0 ? unfinished : pool;
+    const pick = list[Math.floor(Math.random() * list.length)] ?? READING_PASSAGES[0];
+    startPassage(pick);
+  };
+
+  const visiblePassages =
+    filter === "all"
+      ? READING_PASSAGES
+      : READING_PASSAGES.filter((p) => p.category === filter);
+
   const canCheck =
     q.kind === "choice"
       ? choiceIdx !== null
@@ -60,7 +101,7 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
   const check = () => {
     let ok = false;
     if (q.kind === "choice") ok = choiceIdx === q.correctIndex;
-    else if (q.kind === "find_word") ok = wordIdx === q.correctTokenIndex;
+    else if (q.kind === "find_word") ok = wordIdx !== null && isTokenCorrect(wordIdx);
     else ok = q.statements.every((s, i) => tfMap[i] === s.answer);
     setChecked(ok);
     setScores((prev) => [...prev, { qPrompt: q.prompt, ok }]);
@@ -71,8 +112,13 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
     setWordIdx(null);
     setTfMap({});
     setChecked(null);
-    if (isLast) setPhase("results");
-    else setQIdx((i) => i + 1);
+    if (isLast) {
+      const okCount = scores.filter((s) => s.ok).length;
+      setProgress(recordReadingScore(passage.id, okCount, totalQs));
+      setPhase("results");
+    } else {
+      setQIdx((i) => i + 1);
+    }
   };
 
   return (
@@ -95,20 +141,52 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
           </div>
 
           <h1 className="title">Quick-Fire Reading</h1>
-          <p className="subtitle">Pick a short story or fact file — 3 SATs-style questions each.</p>
+          <p className="subtitle">20 extracts from classic books, short stories &amp; fact files — 4 SATs Qs each.</p>
 
-          <div className="reading-grid">
-            {READING_PASSAGES.map((p) => (
+          <div className="reading-filter-row" role="tablist" aria-label="Reading categories">
+            {FILTER_TABS.map((tab) => (
               <button
-                key={p.id}
+                key={tab.id}
                 type="button"
-                className="y6-paper-btn reading-pick-btn"
-                onClick={() => startPassage(p)}
+                role="tab"
+                aria-selected={filter === tab.id}
+                className={`sub-chip${filter === tab.id ? " chip--purple" : ""}`}
+                onClick={() => setFilter(tab.id)}
               >
-                <span className="y6-paper-title">{p.title}</span>
-                <span className="y6-paper-meta">{p.genre} • 3 questions</span>
+                {tab.label}
               </button>
             ))}
+            <button type="button" className="sub-chip reading-surprise-btn" onClick={pickSurprise}>
+              🎲 Surprise Me
+            </button>
+          </div>
+
+          <div className="reading-grid">
+            {visiblePassages.map((p) => {
+              const rec = progress[p.id];
+              const meta =
+                p.category === "classic" && p.author
+                  ? `${p.author} • ${p.questions.length} Qs`
+                  : `${p.genre} • ${p.questions.length} Qs`;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="y6-paper-btn reading-pick-btn"
+                  onClick={() => startPassage(p)}
+                >
+                  <span className="reading-pick-head">
+                    <span className="y6-paper-title">{p.title}</span>
+                    {rec && (
+                      <span className="reading-done-pill" aria-label={`Best score ${rec.best} out of ${rec.total}`}>
+                        ✓ {rec.best}/{rec.total}
+                      </span>
+                    )}
+                  </span>
+                  <span className="y6-paper-meta">{meta}</span>
+                </button>
+              );
+            })}
           </div>
 
           {!embedded && (
@@ -133,7 +211,7 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
         >
           <div className="top-bar">
             <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>← Passages</button>
-            <span className="q-label">Q{qIdx + 1}/3</span>
+            <span className="q-label">Q{qIdx + 1}/{totalQs}</span>
             <A11yBar allowReadAloud={false} />
           </div>
 
@@ -142,19 +220,26 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
               <div className="y6-q-badges">
                 <h2 className="reading-title">{passage.title}</h2>
               </div>
+              {passage.bookTitle && passage.author && (
+                <p className="reading-source">
+                  From <em>{passage.bookTitle}</em> by {passage.author}
+                  {passage.yearPublished ? ` (${passage.yearPublished})` : ""}
+                </p>
+              )}
 
               {q.kind === "find_word" ? (
                 <div className="gps-sentence-tokens reading-tokens" role="group" aria-label="Tap a word in the passage">
                   {tokens.map((tok, i) => {
                     const picked = wordIdx === i;
-                    const showOk = checked !== null && i === q.correctTokenIndex;
-                    const showBad = checked !== null && picked && i !== q.correctTokenIndex;
+                    const match = isTokenCorrect(i);
+                    const showOk = checked !== null && match;
+                    const showBad = checked !== null && picked && !match;
                     return (
                       <button
                         key={i}
                         type="button"
                         disabled={checked !== null}
-                        className={`gps-word-btn${picked ? " reading-word--selected" : ""}${
+                        className={`gps-word-btn${picked && checked === null ? " reading-word--selected" : ""}${
                           showOk ? " gps-word-btn--ok" : ""
                         }${showBad ? " gps-word-btn--bad" : ""}`}
                         onClick={() => setWordIdx(i)}
@@ -194,7 +279,7 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
                         key={opt}
                         type="button"
                         disabled={checked !== null}
-                        className={`y6-choice-btn${active ? " reading-choice--active" : ""}${
+                        className={`y6-choice-btn${active && checked === null ? " reading-choice--active" : ""}${
                           showOk ? " gps-choice-btn--ok" : ""
                         }${showBad ? " gps-choice-btn--bad" : ""}`}
                         onClick={() => setChoiceIdx(i)}
@@ -209,47 +294,70 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
 
               {q.kind === "true_false" && (
                 <div className="gps-classify-list">
-                  {q.statements.map((st, i) => (
-                    <div key={st.text} className="gps-classify-row">
-                      <span className="gps-classify-text">{st.text}</span>
-                      <div className="gps-classify-btns">
-                        <button
-                          type="button"
-                          disabled={checked !== null}
-                          className={`sub-chip${tfMap[i] === true ? " chip--purple" : ""}`}
-                          onClick={() => setTfMap((p) => ({ ...p, [i]: true }))}
-                        >
-                          True
-                        </button>
-                        <button
-                          type="button"
-                          disabled={checked !== null}
-                          className={`sub-chip${tfMap[i] === false ? " chip--purple" : ""}`}
-                          onClick={() => setTfMap((p) => ({ ...p, [i]: false }))}
-                        >
-                          False
-                        </button>
+                  {q.statements.map((st, i) => {
+                    const rowOk = checked !== null && tfMap[i] === st.answer;
+                    const rowBad = checked !== null && tfMap[i] !== st.answer;
+                    return (
+                      <div
+                        key={st.text}
+                        className={`gps-classify-row${rowOk ? " reading-tf-row--ok" : ""}${rowBad ? " reading-tf-row--bad" : ""}`}
+                      >
+                        <span className="gps-classify-text">
+                          {checked !== null && (
+                            <span className="reading-tf-mark" aria-hidden="true">
+                              {rowOk ? "✓ " : "✗ "}
+                            </span>
+                          )}
+                          {st.text}
+                        </span>
+                        <div className="gps-classify-btns">
+                          <button
+                            type="button"
+                            disabled={checked !== null}
+                            className={`sub-chip${
+                              tfMap[i] === true
+                                ? checked === null
+                                  ? " chip--purple"
+                                  : st.answer
+                                    ? " reading-tf-btn--ok"
+                                    : " reading-tf-btn--bad"
+                                : checked !== null && st.answer
+                                  ? " reading-tf-btn--ok"
+                                  : ""
+                            }`}
+                            onClick={() => setTfMap((p) => ({ ...p, [i]: true }))}
+                          >
+                            True
+                          </button>
+                          <button
+                            type="button"
+                            disabled={checked !== null}
+                            className={`sub-chip${
+                              tfMap[i] === false
+                                ? checked === null
+                                  ? " chip--purple"
+                                  : !st.answer
+                                    ? " reading-tf-btn--ok"
+                                    : " reading-tf-btn--bad"
+                                : checked !== null && !st.answer
+                                  ? " reading-tf-btn--ok"
+                                  : ""
+                            }`}
+                            onClick={() => setTfMap((p) => ({ ...p, [i]: false }))}
+                          >
+                            False
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
 
               {q.kind === "find_word" && wordIdx !== null && (
                 <p className="gps-gap-preview">
-                  <span className="gps-gap-preview-label">Picked:</span> {tokens[wordIdx].replace(/[.,!?]+$/g, "")}
+                  <span className="gps-gap-preview-label">Picked:</span> {cleanReadingToken(tokens[wordIdx])}
                 </p>
-              )}
-
-              {checked !== null && (
-                <div className={`feedback ${checked ? "feedback--correct" : "feedback--wrong"}`} role="status">
-                  <div className="feedback-head">
-                    <span className={`feedback-badge${checked ? "" : " feedback-badge--wrong"}`}>
-                      {checked ? "Correct!" : "Not quite"}
-                    </span>
-                  </div>
-                  <p className="y6-explanation">{q.explanation}</p>
-                </div>
               )}
 
               <div className="y6-q-actions">
@@ -268,6 +376,17 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
                   </button>
                 )}
               </div>
+
+              {checked !== null && (
+                <div className={`feedback ${checked ? "feedback--correct" : "feedback--wrong"}`} role="status">
+                  <div className="feedback-head">
+                    <span className={`feedback-badge${checked ? "" : " feedback-badge--wrong"}`}>
+                      {checked ? "Correct!" : "Not quite"}
+                    </span>
+                  </div>
+                  <p className="y6-explanation">{q.explanation}</p>
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -288,34 +407,34 @@ export function ReadingApp({ embedded = false, onExit }: ReadingAppProps = {}) {
                 <h2 className="results-message">{getWellDoneMessage(okCount, scores.length)}</h2>
               </div>
 
-            <div className="results-list" role="list">
-              {scores.map((s, i) => (
-                <div key={i} className={`result-row ${s.ok ? "result-row--correct" : "result-row--wrong"}`}>
-                  <span className="result-num">Q{i + 1}</span>
-                  <span className="y6-res-prompt">{s.qPrompt}</span>
-                  <span className={`result-status ${s.ok ? "result-status--ok" : "result-status--bad"}`}>
-                    {s.ok ? "✓" : "✗"}
-                  </span>
-                </div>
-              ))}
-            </div>
+              <div className="results-list" role="list">
+                {scores.map((s, i) => (
+                  <div key={i} className={`result-row ${s.ok ? "result-row--correct" : "result-row--wrong"}`}>
+                    <span className="result-num">Q{i + 1}</span>
+                    <span className="y6-res-prompt">{s.qPrompt}</span>
+                    <span className={`result-status ${s.ok ? "result-status--ok" : "result-status--bad"}`}>
+                      {s.ok ? "✓" : "✗"}
+                    </span>
+                  </div>
+                ))}
+              </div>
 
-            <div className="results-actions">
-              <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
-                🖨 Print Certificate
-              </button>
-              <button type="button" className="btn-primary btn-primary--purple" onClick={() => setPhase("start")}>
-                Another Passage
-              </button>
-            </div>
+              <div className="results-actions">
+                <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
+                  🖨 Print Certificate
+                </button>
+                <button type="button" className="btn-primary btn-primary--purple" onClick={() => setPhase("start")}>
+                  Another Passage
+                </button>
+              </div>
 
-            {showCert && (
-              <CertificateModal
-                title={`Quick-Fire Reading — ${passage.title}`}
-                scoreText={`${okCount} / ${scores.length}`}
-                onClose={() => setShowCert(false)}
-              />
-            )}
+              {showCert && (
+                <CertificateModal
+                  title={`Quick-Fire Reading — ${passage.title}`}
+                  scoreText={`${okCount} / ${scores.length}`}
+                  onClose={() => setShowCert(false)}
+                />
+              )}
             </section>
           </>
         );

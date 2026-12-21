@@ -68,7 +68,7 @@ function getTilesForYear(year: PrimaryYear): HubTile[] {
       {
         view: "reading",
         title: "Quick-Fire Reading",
-        sub: "6 short passages & SATs Qs",
+        sub: "20 passages & classic extracts",
         accent: "#0D9488",
         bg: "#F0FDFA",
         border: "#99F6E4",

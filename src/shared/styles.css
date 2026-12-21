@@ -2809,6 +2809,7 @@ body.exam-body {
 .tv-stage {
   width: 100%;
   height: 100%;
+  padding-top: 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2818,7 +2819,7 @@ body.exam-body {
 
 .tv-corner-bar,
 .remote-status-bar {
-  width: min(96vw, 1180px);
+  width: min(92vw, 1480px);
   flex: 0 0 auto;
   display: flex;
   align-items: center;
@@ -2827,6 +2828,7 @@ body.exam-body {
 }
 
 .remote-status-bar {
+  width: min(96vw, 540px);
   max-width: 540px;
 }
 
@@ -2872,7 +2874,7 @@ body.exam-body {
 }
 
 .tv-content-card {
-  width: min(96vw, 1180px);
+  width: min(92vw, 1480px);
   max-width: none;
   flex: 1 1 0;
   min-height: 0;
@@ -2920,8 +2922,10 @@ body.exam-body {
 }
 
 .tv-words-left .art-frame--full {
-  max-height: 100%;
-  height: 100%;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  max-height: min(62dvh, 520px);
 }
 
 .tv-words-right {
@@ -2935,7 +2939,7 @@ body.exam-body {
 .tv-sentence {
   margin: 0;
   text-align: center;
-  font-size: clamp(1.2rem, 3.2dvh, 2.1rem);
+  font-size: clamp(1.5rem, 4dvh, 2.65rem);
   font-weight: 800;
   color: var(--ink);
   line-height: 1.45;
@@ -2955,7 +2959,7 @@ body.exam-body {
 .tv-clue {
   margin: -6px 0 0;
   text-align: center;
-  font-size: clamp(0.95rem, 2dvh, 1.3rem);
+  font-size: clamp(1.05rem, 2.4dvh, 1.55rem);
   font-weight: 700;
   color: var(--ink-muted);
 }
@@ -2968,8 +2972,8 @@ body.exam-body {
 }
 
 .tv-letter-tile {
-  width: clamp(32px, 4.6vw, 56px);
-  height: clamp(40px, 6.8dvh, 66px);
+  width: clamp(42px, 5.2vw, 72px);
+  height: clamp(50px, 8dvh, 84px);
   border-radius: 12px;
   border: 2.5px solid var(--border-strong);
   background: var(--surface-soft);
@@ -2978,7 +2982,7 @@ body.exam-body {
   align-items: center;
   justify-content: center;
   font-family: var(--font-display);
-  font-size: clamp(1.3rem, 3.4dvh, 2.2rem);
+  font-size: clamp(1.6rem, 4.2dvh, 2.8rem);
   font-weight: 700;
   text-transform: lowercase;
 }
@@ -3061,7 +3065,7 @@ body.exam-body {
   }
 
   .tv-words-stage {
-    grid-template-columns: 44% 56%;
+    grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
   }
 }
 
@@ -4935,6 +4939,21 @@ body.a11y-wide {
   gap: 10px;
 }
 
+.reading-filter-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.reading-surprise-btn {
+  border-color: #d8b4fe;
+  background: #ffffff;
+  color: #7e22ce;
+}
+
 .reading-grid {
   width: 100%;
   flex: 1 1 auto;
@@ -4949,6 +4968,33 @@ body.a11y-wide {
 .reading-pick-btn {
   border-color: #e9d5ff;
   background: #faf5ff;
+}
+
+.reading-pick-head {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.reading-done-pill {
+  flex: 0 0 auto;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+  white-space: nowrap;
+}
+
+.reading-source {
+  margin: -4px 0 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #6b21a8;
 }
 
 .reading-pick-btn:hover {
@@ -5017,6 +5063,46 @@ body.a11y-wide {
   color: #581c87;
 }
 
+.reading-q-pane .y6-choices {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.reading-tf-row--ok {
+  border-color: #86efac;
+  background: #ecfdf5;
+}
+
+.reading-tf-row--bad {
+  border-color: #fca5a5;
+  background: #fef2f2;
+}
+
+.reading-tf-mark {
+  font-weight: 900;
+}
+
+.reading-tf-btn--ok {
+  background: #16a34a;
+  color: #ffffff;
+  border-color: #15803d;
+}
+
+.reading-tf-btn--bad {
+  background: #ef4444;
+  color: #ffffff;
+  border-color: #b91c1c;
+}
+
+body:has(.reading-card) .app-shell {
+  position: relative;
+  z-index: 2;
+}
+
+body:has(.reading-card) #seasonal-canvas {
+  z-index: 1;
+}
+
 @media (min-width: 820px) {
   .hub-grid--two {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -5062,7 +5148,7 @@ body.a11y-wide {
   }
 
   .reading-split {
-    grid-template-columns: minmax(0, 50%) minmax(0, 50%);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(18px, 2.6vw, 32px);
     overflow: hidden;
   }

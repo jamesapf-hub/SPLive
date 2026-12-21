@@ -297,34 +297,11 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
   return (
     <main className="app-shell">
       <div className="tv-stage">
-        <div className="tv-corner-bar">
-          <span className="tv-mini-pill">TV {code}</span>
-          {!soundUnlocked && (
-            <button
-              type="button"
-              className="tv-mini-btn"
-              onClick={() => {
-                unlockTvAudio();
-                setSoundUnlocked(true);
-              }}
-            >
-              🔇 Tap for sound
-            </button>
-          )}
-          {audioBadge && <span className="tv-mini-pill tv-mini-pill--audio">{audioBadge}</span>}
-          <span className={`tv-mini-pill${phoneConnected ? " tv-mini-pill--ok" : " tv-mini-pill--warn"}`}>
-            {phoneConnected ? "Phone connected" : "Phone reconnecting…"}
-          </span>
-          <button type="button" className="tv-mini-btn" onClick={onBack}>
-            Exit
-          </button>
-        </div>
-
         {screen.kind === "lobby" && (
           <section className="card card--rainbow tv-content-card start-screen">
             <h1 className="tv-hero-title">Phone linked!</h1>
             <p className="tv-hero-sub">
-              Pick <strong>Maths</strong> or <strong>Words (Years 3–6)</strong> on your phone to start.
+              Pick <strong>Maths</strong> or <strong>Words (Years 2–6)</strong> on your phone to start.
             </p>
           </section>
         )}
@@ -345,8 +322,8 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
               <div className="tv-words-right">
                 <div className="top-bar">
                   <span className="pill pill--soft">Year {screen.year} • Practice</span>
-                  <span className="q-counter">
-                    {screen.wordNumber} / {screen.totalWords}
+                  <span className="q-label">
+                    Q{screen.wordNumber}/{screen.totalWords}
                   </span>
                 </div>
 
@@ -788,6 +765,29 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
             </div>
           </section>
         )}
+
+        <div className="tv-corner-bar">
+          <span className="tv-mini-pill">TV {code}</span>
+          {!soundUnlocked && (
+            <button
+              type="button"
+              className="tv-mini-btn"
+              onClick={() => {
+                unlockTvAudio();
+                setSoundUnlocked(true);
+              }}
+            >
+              🔇 Tap for sound
+            </button>
+          )}
+          {audioBadge && <span className="tv-mini-pill tv-mini-pill--audio">{audioBadge}</span>}
+          <span className={`tv-mini-pill${phoneConnected ? " tv-mini-pill--ok" : " tv-mini-pill--warn"}`}>
+            {phoneConnected ? "Phone connected" : "Phone reconnecting…"}
+          </span>
+          <button type="button" className="tv-mini-btn" onClick={onBack}>
+            Exit
+          </button>
+        </div>
       </div>
     </main>
   );
