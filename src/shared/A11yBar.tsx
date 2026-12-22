@@ -173,13 +173,13 @@ export function A11yBar({ allowReadAloud = false, onPrefsChange, extraTools }: A
               <button
                 type="button"
                 role="radio"
-                aria-checked={seasonPref !== "none"}
+                aria-checked={seasonPref === "auto"}
                 title={
                   autoMeta
                     ? `Automatic monthly theme (${autoMeta.name})`
                     : "Follow the month automatically"
                 }
-                className={`a11y-theme-btn${seasonPref !== "none" ? " a11y-theme-btn--on" : ""}`}
+                className={`a11y-theme-btn${seasonPref === "auto" ? " a11y-theme-btn--on" : ""}`}
                 onClick={() => selectSeason("auto")}
               >
                 {autoMeta ? `${autoMeta.emoji} Auto (${autoMeta.monthShort})` : "Auto"}

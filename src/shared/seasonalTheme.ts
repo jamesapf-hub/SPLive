@@ -34,7 +34,14 @@ export function loadSeasonalPref(): SeasonalThemePref {
   if (typeof window === "undefined") return "auto";
   try {
     const raw = window.localStorage.getItem(SEASONAL_STORAGE_KEY);
-    return normalizeSeasonalPref(raw) ?? "auto";
+    const normalized = normalizeSeasonalPref(raw);
+    if (normalized === "none") return "none";
+    // Auto-migrate legacy manual theme pins (e.g. "spring", "halloween", "christmas")
+    // from the old 5-button picker so returning users receive the 12-month auto calendar.
+    if (raw && raw !== "auto") {
+      window.localStorage.setItem(SEASONAL_STORAGE_KEY, "auto");
+    }
+    return "auto";
   } catch {
     return "auto";
   }

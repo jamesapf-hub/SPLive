@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   MONTH_TO_SEASON,
+  SEASONAL_STORAGE_KEY,
   SEASONAL_THEMES,
   buildLightsMarkup,
   detectSeasonForDate,
   getPreviewThemeFromSearch,
   getSeasonalThemeMeta,
+  loadSeasonalPref,
   normalizeSeasonalPref,
   resolveSeasonalTheme,
   type SeasonalThemePref,
@@ -70,6 +72,38 @@ describe("seasonalTheme (12-month calendar)", () => {
     expect(resolveSeasonalTheme("auto", dec, "?theme=christmas")).toBe("winter");
     expect(resolveSeasonalTheme("auto", dec, "?theme=none")).toBe("none");
     expect(resolveSeasonalTheme("auto", dec, "?theme=bogus")).toBe("winter");
+  });
+
+  it("migrates legacy manual pins in localStorage to 'auto' while preserving 'none'", () => {
+    const store = new Map<string, string>();
+    const prevWindow = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          store.set(k, v);
+        },
+      },
+    };
+    try {
+      expect(loadSeasonalPref()).toBe("auto");
+
+      for (const legacy of ["spring", "halloween", "christmas", "bogus"]) {
+        store.set(SEASONAL_STORAGE_KEY, legacy);
+        expect(loadSeasonalPref()).toBe("auto");
+        expect(store.get(SEASONAL_STORAGE_KEY)).toBe("auto");
+      }
+
+      store.set(SEASONAL_STORAGE_KEY, "none");
+      expect(loadSeasonalPref()).toBe("none");
+      expect(store.get(SEASONAL_STORAGE_KEY)).toBe("none");
+    } finally {
+      if (prevWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        (globalThis as { window?: unknown }).window = prevWindow;
+      }
+    }
   });
 
   it("generates valid SVG garland markup for all 12 themes and empty string for 'none'", () => {
