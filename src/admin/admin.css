@@ -84,6 +84,12 @@ body {
   color: #842029;
 }
 
+.banner--warning {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
 .banner--success {
   background: #eaf7ee;
   border-color: #b7dfc1;

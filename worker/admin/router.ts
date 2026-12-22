@@ -16,12 +16,20 @@ import type {
   TenantSummary,
 } from "../schools/types";
 
+import {
+  handleBreakGlassLogin,
+  handleBreakGlassLogout,
+  resolveBreakGlassSession,
+} from "./breakglass";
+
 export interface AdminRouterEnv {
   ASSETS: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   SCHOOLS_REGISTRY: SchoolRegistryDB;
   getTenantStub(code: string): SchoolTenantStub;
   ADMIN_ALLOWED_EMAILS?: string;
   LOCAL_DEV_ADMIN_EMAIL?: string;
+  BREAKGLASS_PASSWORD_HASH?: string;
+  BREAKGLASS_TOTP_SECRET?: string;
 }
 
 interface SerializedSchool {
@@ -80,13 +88,35 @@ function randomFiveDigitCode(): string {
   return String(10000 + (buf[0] % 90000));
 }
 
-function parseAllowlist(raw?: string): Set<string> | null {
+interface AdminAllowlist {
+  exact: Set<string>;
+  domains: Set<string>;
+}
+
+function parseAllowlist(raw?: string): AdminAllowlist | null {
   if (!raw || !raw.trim()) return null;
-  const items = raw
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  return items.length > 0 ? new Set(items) : null;
+  const exact = new Set<string>();
+  const domains = new Set<string>();
+  for (const part of raw.split(",")) {
+    const item = part.trim().toLowerCase();
+    if (!item) continue;
+    if (item.startsWith("@") && item.length > 1) {
+      domains.add(item.slice(1));
+    } else {
+      exact.add(item);
+    }
+  }
+  return exact.size > 0 || domains.size > 0 ? { exact, domains } : null;
+}
+
+function isActorAllowed(email: string, allowlist: AdminAllowlist): boolean {
+  if (allowlist.exact.has(email)) return true;
+  const atIdx = email.lastIndexOf("@");
+  if (atIdx > 0) {
+    const domain = email.slice(atIdx + 1);
+    if (allowlist.domains.has(domain)) return true;
+  }
+  return false;
 }
 
 function resolveAdminActor(
@@ -106,7 +136,7 @@ function resolveAdminActor(
   }
 
   const allowlist = parseAllowlist(env.ADMIN_ALLOWED_EMAILS);
-  if (allowlist && !allowlist.has(actorEmail)) {
+  if (allowlist && !isActorAllowed(actorEmail, allowlist)) {
     return {
       error: noStoreJson({ error: "You are not authorised for SPLive operator access." }, 403),
     };
@@ -143,7 +173,41 @@ export async function handleAdminRequest(
 ): Promise<Response> {
   const url = new URL(request.url);
 
-  if (!url.pathname.startsWith("/api/admin/")) {
+  if (url.pathname === "/breakglass" || url.pathname === "/breakglass/") {
+    const htmlReq = new Request(new URL("/index.html", url.origin).toString(), { method: "GET" });
+    const assetRes = await env.ASSETS.fetch(htmlReq);
+    if (!assetRes.ok) {
+      return noStoreJson({ error: "Admin console asset missing." }, 502);
+    }
+    const html = (await assetRes.text()).replaceAll('"/assets/', '"/breakglass/assets/');
+    return new Response(html, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+      },
+    });
+  }
+
+  if (url.pathname.startsWith("/breakglass/assets/")) {
+    const assetPath = url.pathname.slice("/breakglass".length);
+    const assetReq = new Request(new URL(assetPath, url.origin).toString(), { method: "GET" });
+    const res = await env.ASSETS.fetch(assetReq);
+    const headers = new Headers(res.headers);
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "no-referrer");
+    return new Response(res.body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers,
+    });
+  }
+
+  const isBreakGlassApi = url.pathname.startsWith("/breakglass/api/admin/");
+  if (!isBreakGlassApi && !url.pathname.startsWith("/api/admin/")) {
     const res = await env.ASSETS.fetch(request);
     const headers = new Headers(res.headers);
     headers.set("X-Frame-Options", "DENY");
@@ -156,17 +220,50 @@ export async function handleAdminRequest(
     });
   }
 
-  const auth = resolveAdminActor(request, env, url);
-  if ("error" in auth) {
-    return auth.error;
-  }
-  const actorEmail = auth.email;
+  const writeAudit = (
+    actor: string,
+    action: string,
+    schoolCode: string,
+    details?: Record<string, unknown>
+  ) => writeAuditLog(env.SCHOOLS_REGISTRY, actor, action, schoolCode, details);
 
-  if (url.pathname === "/api/admin/me" && request.method === "GET") {
-    return noStoreJson({ email: actorEmail });
+  let apiPath = url.pathname;
+  let actorEmail = "";
+  let authMode: "access" | "breakglass" = "access";
+  let breakGlassExpiresAt: number | undefined;
+
+  if (isBreakGlassApi) {
+    apiPath = url.pathname.slice("/breakglass".length);
+    if (apiPath === "/api/admin/login" && request.method === "POST") {
+      return handleBreakGlassLogin(request, env, writeAudit);
+    }
+    if (apiPath === "/api/admin/logout" && request.method === "POST") {
+      return handleBreakGlassLogout(request, env.SCHOOLS_REGISTRY, writeAudit);
+    }
+    const session = await resolveBreakGlassSession(request, env.SCHOOLS_REGISTRY);
+    if (!session) {
+      return noStoreJson({ error: "Break-glass authentication required." }, 401);
+    }
+    actorEmail = session.email;
+    authMode = "breakglass";
+    breakGlassExpiresAt = session.expiresAt;
+  } else {
+    const auth = resolveAdminActor(request, env, url);
+    if ("error" in auth) {
+      return auth.error;
+    }
+    actorEmail = auth.email;
   }
 
-  if (url.pathname === "/api/admin/schools" && request.method === "GET") {
+  if (apiPath === "/api/admin/me" && request.method === "GET") {
+    return noStoreJson({
+      email: actorEmail,
+      authMode,
+      ...(breakGlassExpiresAt !== undefined ? { expiresAt: breakGlassExpiresAt } : {}),
+    });
+  }
+
+  if (apiPath === "/api/admin/schools" && request.method === "GET") {
     const [schoolsResult, auditResult] = await Promise.all([
       env.SCHOOLS_REGISTRY.prepare(
         "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after FROM schools ORDER BY created_at DESC"
@@ -181,7 +278,7 @@ export async function handleAdminRequest(
     });
   }
 
-  if (url.pathname === "/api/admin/schools" && request.method === "POST") {
+  if (apiPath === "/api/admin/schools" && request.method === "POST") {
     let body: {
       code?: unknown;
       status?: unknown;
@@ -297,7 +394,7 @@ export async function handleAdminRequest(
     );
   }
 
-  const summaryMatch = /^\/api\/admin\/schools\/(\d{4,7})\/summary$/.exec(url.pathname);
+  const summaryMatch = /^\/api\/admin\/schools\/(\d{4,7})\/summary$/.exec(apiPath);
   if (summaryMatch && request.method === "GET") {
     const code = summaryMatch[1];
     const existing = await env.SCHOOLS_REGISTRY.prepare("SELECT code FROM schools WHERE code = ?")
@@ -315,7 +412,7 @@ export async function handleAdminRequest(
     return noStoreJson(summary);
   }
 
-  const inviteMatch = /^\/api\/admin\/schools\/(\d{4,7})\/invite$/.exec(url.pathname);
+  const inviteMatch = /^\/api\/admin\/schools\/(\d{4,7})\/invite$/.exec(apiPath);
   if (inviteMatch && request.method === "POST") {
     const code = inviteMatch[1];
     const existing = await env.SCHOOLS_REGISTRY.prepare("SELECT code FROM schools WHERE code = ?")
@@ -353,7 +450,7 @@ export async function handleAdminRequest(
     });
   }
 
-  const supportMatch = /^\/api\/admin\/schools\/(\d{4,7})\/support-session$/.exec(url.pathname);
+  const supportMatch = /^\/api\/admin\/schools\/(\d{4,7})\/support-session$/.exec(apiPath);
   if (supportMatch && request.method === "POST") {
     const code = supportMatch[1];
     const existing = await env.SCHOOLS_REGISTRY.prepare("SELECT code FROM schools WHERE code = ?")
@@ -404,7 +501,7 @@ export async function handleAdminRequest(
     });
   }
 
-  const schoolMatch = /^\/api\/admin\/schools\/(\d{4,7})$/.exec(url.pathname);
+  const schoolMatch = /^\/api\/admin\/schools\/(\d{4,7})$/.exec(apiPath);
   if (schoolMatch && request.method === "PATCH") {
     const code = schoolMatch[1];
     const existing = await env.SCHOOLS_REGISTRY.prepare(

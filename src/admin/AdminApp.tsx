@@ -76,7 +76,17 @@ async function readErrorMessage(res: Response): Promise<string> {
 }
 
 export function AdminApp() {
+  const isBreakGlassMode = window.location.pathname.startsWith("/breakglass");
+  const apiBase = isBreakGlassMode ? "/breakglass/api/admin" : "/api/admin";
+
   const [operatorEmail, setOperatorEmail] = useState<string>("");
+  const [authMode, setAuthMode] = useState<"access" | "breakglass" | null>(null);
+  const [breakGlassExpiresAt, setBreakGlassExpiresAt] = useState<number | null>(null);
+  const [needsBreakGlassLogin, setNeedsBreakGlassLogin] = useState<boolean>(false);
+  const [bgPassword, setBgPassword] = useState<string>("");
+  const [bgTotp, setBgTotp] = useState<string>("");
+  const [bgSubmitting, setBgSubmitting] = useState<boolean>(false);
+
   const [schools, setSchools] = useState<SchoolRecord[]>([]);
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
   const [summaries, setSummaries] = useState<Record<string, SchoolSummary>>({});
@@ -103,19 +113,65 @@ export function AdminApp() {
     setLoading(true);
     setError("");
     try {
+      if (isBreakGlassMode) {
+        const meRes = await fetch(`${apiBase}/me`, { cache: "no-store" });
+        if (meRes.status === 401) {
+          setNeedsBreakGlassLogin(true);
+          setOperatorEmail("");
+          setAuthMode(null);
+          setBreakGlassExpiresAt(null);
+          return;
+        }
+        if (meRes.status === 501) {
+          setNeedsBreakGlassLogin(true);
+          setError(await readErrorMessage(meRes));
+          return;
+        }
+        if (!meRes.ok) throw new Error(await readErrorMessage(meRes));
+        const listRes = await fetch(`${apiBase}/schools`, { cache: "no-store" });
+        if (listRes.status === 401) {
+          setNeedsBreakGlassLogin(true);
+          return;
+        }
+        if (!listRes.ok) throw new Error(await readErrorMessage(listRes));
+
+        const meData = (await meRes.json()) as {
+          email: string;
+          authMode?: "access" | "breakglass";
+          expiresAt?: number;
+        };
+        const listData = (await listRes.json()) as {
+          schools: SchoolRecord[];
+          auditLog: AuditEntry[];
+        };
+        setNeedsBreakGlassLogin(false);
+        setOperatorEmail(meData.email);
+        setAuthMode(meData.authMode ?? "breakglass");
+        setBreakGlassExpiresAt(meData.expiresAt ?? null);
+        setSchools(listData.schools);
+        setAuditLog(listData.auditLog);
+        return;
+      }
+
       const [meRes, listRes] = await Promise.all([
-        fetch("/api/admin/me", { cache: "no-store" }),
-        fetch("/api/admin/schools", { cache: "no-store" }),
+        fetch(`${apiBase}/me`, { cache: "no-store" }),
+        fetch(`${apiBase}/schools`, { cache: "no-store" }),
       ]);
       if (!meRes.ok) throw new Error(await readErrorMessage(meRes));
       if (!listRes.ok) throw new Error(await readErrorMessage(listRes));
 
-      const meData = (await meRes.json()) as { email: string };
+      const meData = (await meRes.json()) as {
+        email: string;
+        authMode?: "access" | "breakglass";
+        expiresAt?: number;
+      };
       const listData = (await listRes.json()) as {
         schools: SchoolRecord[];
         auditLog: AuditEntry[];
       };
       setOperatorEmail(meData.email);
+      setAuthMode(meData.authMode ?? "access");
+      setBreakGlassExpiresAt(meData.expiresAt ?? null);
       setSchools(listData.schools);
       setAuditLog(listData.auditLog);
     } catch (err) {
@@ -123,7 +179,47 @@ export function AdminApp() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [apiBase, isBreakGlassMode]);
+
+  async function handleBreakGlassLoginSubmit(event: FormEvent) {
+    event.preventDefault();
+    setBgSubmitting(true);
+    setError("");
+    try {
+      const res = await fetch(`${apiBase}/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          password: bgPassword,
+          totpCode: bgTotp.trim(),
+        }),
+      });
+      if (!res.ok) throw new Error(await readErrorMessage(res));
+      setBgPassword("");
+      setBgTotp("");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Break-glass sign-in failed.");
+    } finally {
+      setBgSubmitting(false);
+    }
+  }
+
+  async function handleBreakGlassLogout() {
+    setError("");
+    try {
+      await fetch(`${apiBase}/logout`, { method: "POST" });
+    } finally {
+      setOperatorEmail("");
+      setAuthMode(null);
+      setBreakGlassExpiresAt(null);
+      setSchools([]);
+      setAuditLog([]);
+      setSummaries({});
+      setSetupBanner(null);
+      setNeedsBreakGlassLogin(true);
+    }
+  }
 
   useEffect(() => {
     void loadData();
@@ -145,7 +241,7 @@ export function AdminApp() {
     setError("");
     setCopied(false);
     try {
-      const res = await fetch("/api/admin/schools", {
+      const res = await fetch(`${apiBase}/schools`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -179,7 +275,7 @@ export function AdminApp() {
     setBusyCode(code);
     setError("");
     try {
-      const res = await fetch(`/api/admin/schools/${code}/summary`, { cache: "no-store" });
+      const res = await fetch(`${apiBase}/schools/${code}/summary`, { cache: "no-store" });
       if (!res.ok) throw new Error(await readErrorMessage(res));
       const summary = (await res.json()) as SchoolSummary;
       setSummaries((prev) => ({ ...prev, [code]: summary }));
@@ -195,7 +291,7 @@ export function AdminApp() {
     setError("");
     setCopied(false);
     try {
-      const res = await fetch(`/api/admin/schools/${code}/invite`, { method: "POST" });
+      const res = await fetch(`${apiBase}/schools/${code}/invite`, { method: "POST" });
       if (!res.ok) throw new Error(await readErrorMessage(res));
       const data = (await res.json()) as { setupUrl: string; inviteExpiresAt: number };
       setSetupBanner({
@@ -216,7 +312,7 @@ export function AdminApp() {
     setBusyCode(school.code);
     setError("");
     try {
-      const res = await fetch(`/api/admin/schools/${school.code}`, {
+      const res = await fetch(`${apiBase}/schools/${school.code}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: nextStatus }),
@@ -242,7 +338,7 @@ export function AdminApp() {
     setBusyCode(code);
     setError("");
     try {
-      const res = await fetch(`/api/admin/schools/${code}`, {
+      const res = await fetch(`${apiBase}/schools/${code}`, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ confirmCode: code }),
@@ -269,7 +365,7 @@ export function AdminApp() {
     setError("");
     setCopied(false);
     try {
-      const res = await fetch(`/api/admin/schools/${supportTarget}/support-session`, {
+      const res = await fetch(`${apiBase}/schools/${supportTarget}/support-session`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -318,6 +414,57 @@ export function AdminApp() {
     }
   }
 
+  if (isBreakGlassMode && needsBreakGlassLogin) {
+    return (
+      <div className="admin-shell" style={{ maxWidth: 460, paddingTop: 48 }}>
+        <header className="admin-header">
+          <div>
+            <h1 className="admin-title">SPLive Break-Glass Login</h1>
+            <p className="admin-subtitle">Emergency operator access · Audited</p>
+          </div>
+        </header>
+
+        {error && (
+          <div className="banner banner--error" role="alert">
+            {error}
+          </div>
+        )}
+
+        <section className="panel">
+          <form className="create-form" onSubmit={(e) => void handleBreakGlassLoginSubmit(e)}>
+            <label className="field">
+              <span>Break-glass passphrase</span>
+              <input
+                type="password"
+                autoComplete="current-password"
+                value={bgPassword}
+                onChange={(e) => setBgPassword(e.target.value)}
+                required
+              />
+            </label>
+            <label className="field">
+              <span>6-digit authenticator code</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="\d{6}"
+                maxLength={6}
+                autoComplete="one-time-code"
+                placeholder="123456"
+                value={bgTotp}
+                onChange={(e) => setBgTotp(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                required
+              />
+            </label>
+            <button type="submit" className="btn btn--primary" disabled={bgSubmitting}>
+              {bgSubmitting ? "Verifying…" : "Sign In"}
+            </button>
+          </form>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="admin-shell">
       <header className="admin-header">
@@ -337,6 +484,29 @@ export function AdminApp() {
           </button>
         </div>
       </header>
+
+      {authMode === "breakglass" && (
+        <div className="banner banner--warning" role="status">
+          <div>
+            <strong>Break-Glass Emergency Session</strong>
+            <div className="banner-meta">
+              Signed in as {operatorEmail || "breakglass@splive.internal"}
+              {breakGlassExpiresAt
+                ? ` · expires ${new Date(breakGlassExpiresAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
+                : ""}
+            </div>
+          </div>
+          <div className="banner-actions">
+            <button
+              type="button"
+              className="btn btn--secondary"
+              onClick={() => void handleBreakGlassLogout()}
+            >
+              Sign Out
+            </button>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="banner banner--error" role="alert">

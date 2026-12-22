@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { handleAdminRequest } from "../../worker/admin/router";
+import { generateTotpCode, generateTotpSecret, hashSecret } from "../../worker/schools/crypto";
 import { handleSchoolsRequest } from "../../worker/schools/router";
 import type {
   AuditLogRow,
@@ -12,6 +13,8 @@ import type {
 function createInMemoryRegistry(): SchoolRegistryDB {
   const schools = new Map<string, RegistrySchoolRow>();
   const audit: AuditLogRow[] = [];
+  const bgSessions = new Map<string, { actor_email: string; created_at: number; expires_at: number }>();
+  let bgAttempts: { failed_count: number; locked_until: number; last_attempt_at: number } | null = null;
 
   return {
     prepare(query: string): SchoolRegistryStatement {
@@ -25,6 +28,16 @@ function createInMemoryRegistry(): SchoolRegistryDB {
           if (query.includes("FROM schools WHERE code = ?")) {
             const row = schools.get(String(args[0])) ?? null;
             return row as T | null;
+          }
+          if (query.includes("FROM admin_breakglass_sessions WHERE token_hash = ?")) {
+            const hash = String(args[0]);
+            const now = Number(args[1]);
+            const row = bgSessions.get(hash);
+            if (!row || row.expires_at <= now) return null;
+            return { actor_email: row.actor_email, expires_at: row.expires_at } as T;
+          }
+          if (query.includes("FROM admin_breakglass_attempts WHERE id = 1")) {
+            return (bgAttempts ? { ...bgAttempts } : null) as T | null;
           }
           return null;
         },
@@ -97,6 +110,38 @@ function createInMemoryRegistry(): SchoolRegistryDB {
               school_code: String(schoolCode),
               details_json: detailsJson === null ? null : String(detailsJson),
               created_at: Number(createdAt),
+            });
+            return { success: true };
+          }
+          if (query.startsWith("INSERT INTO admin_breakglass_attempts")) {
+            if (query.includes("VALUES (1, 0, 0, ?)")) {
+              bgAttempts = { failed_count: 0, locked_until: 0, last_attempt_at: Number(args[0]) };
+            } else {
+              bgAttempts = {
+                failed_count: Number(args[0]),
+                locked_until: Number(args[1]),
+                last_attempt_at: Number(args[2]),
+              };
+            }
+            return { success: true };
+          }
+          if (query.startsWith("DELETE FROM admin_breakglass_sessions WHERE expires_at <=")) {
+            const now = Number(args[0]);
+            for (const [key, val] of bgSessions.entries()) {
+              if (val.expires_at <= now) bgSessions.delete(key);
+            }
+            return { success: true };
+          }
+          if (query.startsWith("DELETE FROM admin_breakglass_sessions WHERE token_hash = ?")) {
+            bgSessions.delete(String(args[0]));
+            return { success: true };
+          }
+          if (query.startsWith("INSERT INTO admin_breakglass_sessions")) {
+            const [tokenHash, actorEmail, createdAt, expiresAt] = args;
+            bgSessions.set(String(tokenHash), {
+              actor_email: String(actorEmail),
+              created_at: Number(createdAt),
+              expires_at: Number(expiresAt),
             });
             return { success: true };
           }
@@ -526,5 +571,223 @@ describe("splive-admin & splive-schools routers", () => {
       school_code: "134567",
       actor_email: "admin@school.sch.uk",
     });
+  });
+
+  it("supports @domain allowlist entries without matching lookalike domains", async () => {
+    const db = createInMemoryRegistry();
+    const stubs = createFakeTenantStubs();
+    const env = {
+      ASSETS: { fetch: async () => new Response("admin-ui") },
+      SCHOOLS_REGISTRY: db,
+      getTenantStub: stubs.getTenantStub,
+      ADMIN_ALLOWED_EMAILS: "@example.uk",
+    };
+
+    const allowed = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/api/admin/me", {
+        headers: { "Cf-Access-Authenticated-User-Email": "alice@example.uk" },
+      }),
+      env
+    );
+    expect(allowed.status).toBe(200);
+    expect(await allowed.json()).toMatchObject({ email: "alice@example.uk", authMode: "access" });
+
+    const lookalike = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/api/admin/me", {
+        headers: { "Cf-Access-Authenticated-User-Email": "alice@evil-example.uk" },
+      }),
+      env
+    );
+    expect(lookalike.status).toBe(403);
+
+    const other = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/api/admin/me", {
+        headers: { "Cf-Access-Authenticated-User-Email": "other@gmail.com" },
+      }),
+      env
+    );
+    expect(other.status).toBe(403);
+  });
+
+  it("returns 501 when break-glass secrets are missing and blocks Access header spoofing", async () => {
+    const db = createInMemoryRegistry();
+    const stubs = createFakeTenantStubs();
+    const env = {
+      ASSETS: { fetch: async () => new Response("admin-ui") },
+      SCHOOLS_REGISTRY: db,
+      getTenantStub: stubs.getTenantStub,
+    };
+
+    const unconfigured = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/breakglass/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: "secret", totpCode: "123456" }),
+      }),
+      env
+    );
+    expect(unconfigured.status).toBe(501);
+
+    const spoofed = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/breakglass/api/admin/schools", {
+        headers: { "Cf-Access-Authenticated-User-Email": "alice@example.uk" },
+      }),
+      env
+    );
+    expect(spoofed.status).toBe(401);
+  });
+
+  it("enforces break-glass lockout, session cookie isolation, auditing, and logout", async () => {
+    const db = createInMemoryRegistry();
+    const stubs = createFakeTenantStubs();
+    const password = "correct-horse-battery-staple-long-breakglass-pass";
+    const passwordHash = await hashSecret(password);
+    const totpSecret = generateTotpSecret();
+    const env = {
+      ASSETS: {
+        fetch: async (input: RequestInfo | URL) => {
+          const u = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url);
+          if (u.pathname === "/index.html") {
+            return new Response('<html><script src="/assets/app.js"></script></html>', {
+              headers: { "Content-Type": "text/html" },
+            });
+          }
+          if (u.pathname === "/assets/app.js") {
+            return new Response("console.log('ok');", {
+              headers: { "Content-Type": "application/javascript" },
+            });
+          }
+          return new Response("missing", { status: 404 });
+        },
+      },
+      SCHOOLS_REGISTRY: db,
+      getTenantStub: stubs.getTenantStub,
+      BREAKGLASS_PASSWORD_HASH: passwordHash,
+      BREAKGLASS_TOTP_SECRET: totpSecret,
+    };
+
+    const pageRes = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/breakglass"),
+      env
+    );
+    expect(pageRes.status).toBe(200);
+    expect(await pageRes.text()).toContain('src="/breakglass/assets/app.js"');
+
+    const assetRes = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/breakglass/assets/app.js"),
+      env
+    );
+    expect(assetRes.status).toBe(200);
+    expect(await assetRes.text()).toBe("console.log('ok');");
+
+    // 4 wrong attempts => 401, 5th => 429 lockout
+    for (let i = 1; i <= 4; i += 1) {
+      const fail = await handleAdminRequest(
+        new Request("https://learn-admin.splive.uk/breakglass/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: "wrong", totpCode: "000000" }),
+        }),
+        env
+      );
+      expect(fail.status).toBe(401);
+    }
+    const fifth = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/breakglass/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: "wrong", totpCode: "000000" }),
+      }),
+      env
+    );
+    expect(fifth.status).toBe(429);
+
+    // Clear lockout directly in test DB to test successful sign-in
+    await db
+      .prepare(
+        "INSERT INTO admin_breakglass_attempts (id, failed_count, locked_until, last_attempt_at) VALUES (1, 0, 0, ?)"
+      )
+      .bind(Date.now())
+      .run();
+
+    const validCode = await generateTotpCode(totpSecret);
+    const loginRes = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/breakglass/api/admin/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password, totpCode: validCode }),
+      }),
+      env
+    );
+    expect(loginRes.status).toBe(200);
+    const setCookie = loginRes.headers.get("Set-Cookie") ?? "";
+    expect(setCookie).toContain("splive_admin_bg=");
+    expect(setCookie).toContain("Path=/breakglass");
+    expect(setCookie).toContain("HttpOnly");
+    expect(setCookie).toContain("SameSite=Strict");
+    expect(setCookie).toContain("Secure");
+    const cookieHeader = setCookie.split(";")[0];
+
+    // Normal /api/admin/me must NOT accept break-glass cookie
+    const accessCheck = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/api/admin/me", {
+        headers: { Cookie: cookieHeader },
+      }),
+      env
+    );
+    expect(accessCheck.status).toBe(401);
+
+    const meRes = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/breakglass/api/admin/me", {
+        headers: { Cookie: cookieHeader },
+      }),
+      env
+    );
+    expect(meRes.status).toBe(200);
+    expect(await meRes.json()).toMatchObject({
+      email: "breakglass@splive.internal",
+      authMode: "breakglass",
+    });
+
+    const createRes = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/breakglass/api/admin/schools", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Cookie: cookieHeader },
+        body: JSON.stringify({ code: "123456", status: "pilot" }),
+      }),
+      env
+    );
+    expect(createRes.status).toBe(201);
+
+    const audit = await db
+      .prepare("SELECT action, school_code, actor_email FROM admin_audit_log ORDER BY created_at DESC LIMIT 50")
+      .all<{ action: string; school_code: string; actor_email: string }>();
+    expect(audit.results.some((a) => a.action === "breakglass_login_failed")).toBe(true);
+    expect(audit.results.some((a) => a.action === "breakglass_login")).toBe(true);
+    expect(
+      audit.results.some(
+        (a) =>
+          a.action === "create_school" &&
+          a.school_code === "123456" &&
+          a.actor_email === "breakglass@splive.internal"
+      )
+    ).toBe(true);
+
+    const logoutRes = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/breakglass/api/admin/logout", {
+        method: "POST",
+        headers: { Cookie: cookieHeader },
+      }),
+      env
+    );
+    expect(logoutRes.status).toBe(200);
+
+    const afterLogout = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/breakglass/api/admin/me", {
+        headers: { Cookie: cookieHeader },
+      }),
+      env
+    );
+    expect(afterLogout.status).toBe(401);
   });
 });

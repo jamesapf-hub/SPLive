@@ -6,6 +6,8 @@ export interface AdminEnv {
   SCHOOL_TENANTS: DurableObjectNamespace;
   ADMIN_ALLOWED_EMAILS?: string;
   LOCAL_DEV_ADMIN_EMAIL?: string;
+  BREAKGLASS_PASSWORD_HASH?: string;
+  BREAKGLASS_TOTP_SECRET?: string;
 }
 
 export default {
@@ -15,6 +17,8 @@ export default {
       SCHOOLS_REGISTRY: env.SCHOOLS_REGISTRY,
       ADMIN_ALLOWED_EMAILS: env.ADMIN_ALLOWED_EMAILS,
       LOCAL_DEV_ADMIN_EMAIL: env.LOCAL_DEV_ADMIN_EMAIL,
+      BREAKGLASS_PASSWORD_HASH: env.BREAKGLASS_PASSWORD_HASH,
+      BREAKGLASS_TOTP_SECRET: env.BREAKGLASS_TOTP_SECRET,
       getTenantStub: (code: string) => {
         const eu = env.SCHOOL_TENANTS.jurisdiction("eu");
         return eu.get(eu.idFromName(code));
