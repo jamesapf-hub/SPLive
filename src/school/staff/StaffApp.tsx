@@ -8,8 +8,61 @@ import { PupilRosterTab } from "./PupilRosterTab";
 import { RolloverTab } from "./RolloverTab";
 import { SetupOnboardingView } from "./SetupOnboardingView";
 import { StaffLoginView } from "./StaffLoginView";
+import { StaffSidebar, type StaffTab, type StaffThemePreference } from "./StaffSidebar";
 import { StaffUsersTab } from "./StaffUsersTab";
 import type { UnlockedVaultState } from "./VaultGateCard";
+
+const THEME_STORAGE_KEY = "splive_staff_theme";
+const SIDEBAR_STORAGE_KEY = "splive_staff_sidebar_collapsed";
+
+const TAB_TITLES: Record<StaffTab, string> = {
+  heatmap: "Heatmaps",
+  pupils: "Classes & Pupils",
+  staff: "Staff & Access",
+  rollover: "Rollover & Data",
+};
+
+function readInitialTab(): StaffTab {
+  const raw = new URLSearchParams(window.location.search).get("tab");
+  if (raw === "pupils" || raw === "staff" || raw === "rollover") return raw;
+  return "heatmap";
+}
+
+function buildTabUrl(tab: StaffTab): string {
+  const params = new URLSearchParams(window.location.search);
+  params.delete("tab");
+  if (tab !== "heatmap") params.set("tab", tab);
+  const qs = params.toString();
+  return qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+}
+
+function readStoredTheme(): StaffThemePreference {
+  try {
+    const val = localStorage.getItem(THEME_STORAGE_KEY);
+    if (val === "light" || val === "dark" || val === "system") return val;
+  } catch {
+    // Ignore storage access errors.
+  }
+  return "system";
+}
+
+function readStoredCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function MenuIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 6h16" />
+      <path d="M4 12h16" />
+      <path d="M4 18h16" />
+    </svg>
+  );
+}
 
 export function StaffApp() {
   const [setupToken, setSetupToken] = useState<string | null>(() => {
@@ -28,15 +81,68 @@ export function StaffApp() {
     authModes: ["local"],
   });
 
-  const [activeTab, setActiveTab] = useState<"heatmap" | "pupils" | "staff" | "rollover">(
-    "heatmap"
-  );
+  const [activeTab, setActiveTab] = useState<StaffTab>(readInitialTab);
+  const [theme, setTheme] = useState<StaffThemePreference>(readStoredTheme);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readStoredCollapsed);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+
   const [classes, setClasses] = useState<ClassRecord[]>([]);
   const [vaultVersion, setVaultVersion] = useState(0);
   const [vaultPayload, setVaultPayload] = useState<EncryptedRosterVault | null>(null);
   // Decrypted names & CryptoKey live strictly in React memory (wiped on sign-out / tab close).
   const [unlockedVault, setUnlockedVault] = useState<UnlockedVaultState | null>(null);
   const [showMfaModal, setShowMfaModal] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const dark =
+        theme === "dark" || (theme === "system" && Boolean(media?.matches));
+      document.documentElement.classList.toggle("dark", dark);
+    };
+    apply();
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage access errors.
+    }
+    if (theme === "system" && media) {
+      media.addEventListener("change", apply);
+      return () => media.removeEventListener("change", apply);
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, sidebarCollapsed ? "1" : "0");
+    } catch {
+      // Ignore storage access errors.
+    }
+  }, [sidebarCollapsed]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveTab(readInitialTab());
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  useEffect(() => {
+    if (school) {
+      document.title = `${TAB_TITLES[activeTab]} — School ${school.code}`;
+    } else {
+      document.title = "Staff Portal — SPLive";
+    }
+  }, [activeTab, school]);
+
+  const navigateTab = useCallback((nextTab: StaffTab) => {
+    setActiveTab(nextTab);
+    const nextUrl = buildTabUrl(nextTab);
+    if (nextUrl !== window.location.pathname + window.location.search) {
+      window.history.pushState(null, "", nextUrl);
+    }
+  }, []);
 
   const loadClasses = useCallback(async () => {
     const res = await staffApi.listClasses();
@@ -79,6 +185,14 @@ export function StaffApp() {
     }
   }, [setupToken, bootstrap]);
 
+  // Guard admin-only tabs if navigated directly via URL
+  useEffect(() => {
+    if (staff && staff.role !== "admin" && (activeTab === "staff" || activeTab === "rollover")) {
+      setActiveTab("heatmap");
+      window.history.replaceState(null, "", buildTabUrl("heatmap"));
+    }
+  }, [activeTab, staff]);
+
   async function handleLogout() {
     setUnlockedVault(null);
     setVaultPayload(null);
@@ -104,6 +218,8 @@ export function StaffApp() {
   if (loading) {
     return (
       <div className="staff-center">
+        <div className="staff-ambient-top no-print" aria-hidden="true" />
+        <div className="staff-ambient-bottom no-print" aria-hidden="true" />
         <p className="muted">Loading school staff portal…</p>
       </div>
     );
@@ -111,163 +227,178 @@ export function StaffApp() {
 
   if (!staff || !school) {
     return (
-      <StaffLoginView
-        schoolCode={loginStatus.code}
-        authModes={loginStatus.authModes}
-        onSignedIn={() => void bootstrap()}
-      />
+      <>
+        <div className="staff-ambient-top no-print" aria-hidden="true" />
+        <div className="staff-ambient-bottom no-print" aria-hidden="true" />
+        <StaffLoginView
+          schoolCode={loginStatus.code}
+          authModes={loginStatus.authModes}
+          onSignedIn={() => void bootstrap()}
+        />
+      </>
     );
   }
 
+  const vaultStatus = unlockedVault ? "unlocked" : vaultPayload ? "locked" : "unset";
+  const resolvedTab: StaffTab =
+    staff.role !== "admin" && (activeTab === "staff" || activeTab === "rollover")
+      ? "heatmap"
+      : activeTab;
+
   return (
     <div className="staff-shell">
-      <header className="staff-header no-print">
-        <div>
-          <h1 className="staff-title">School {school.code} · Staff Portal</h1>
-          <p className="staff-subtitle">
-            {staff.email} · <span className="badge badge--role">{staff.role}</span> · Vault:{" "}
-            {unlockedVault ? "Unlocked (memory only)" : vaultPayload ? "Locked" : "Not set up"}
-          </p>
-        </div>
-        <div className="staff-header-actions">
-          {unlockedVault && (
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              onClick={() => setUnlockedVault(null)}
-            >
-              Lock Names
-            </button>
-          )}
-          {!staff.isSupport && staff.authMethod === "local" && (
-            <button
-              type="button"
-              className="btn btn--secondary btn--sm"
-              onClick={() => setShowMfaModal(true)}
-            >
-              2FA: {staff.mfaEnabled ? "On" : "Off"}
-            </button>
-          )}
-          <button type="button" className="btn btn--secondary btn--sm" onClick={() => void handleLogout()}>
-            {staff.isSupport ? "End Support Session" : "Sign Out"}
-          </button>
-        </div>
-      </header>
+      <StaffSidebar
+        activeTab={resolvedTab}
+        buildTabHref={buildTabUrl}
+        onNavigate={navigateTab}
+        isAdmin={staff.role === "admin"}
+        isSupport={Boolean(staff.isSupport)}
+        classesCount={classes.length}
+        email={staff.email}
+        vaultStatus={vaultStatus}
+        onLogout={() => void handleLogout()}
+        theme={theme}
+        onThemeChange={setTheme}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
 
-      {staff.isSupport && (
-        <div className="banner banner--warning no-print" role="status">
-          <div>
-            <strong>Support Session Active ({staff.email})</strong> · Reason:{" "}
-            {staff.supportReason}
-            {staff.supportExpiresAt && (
-              <>
-                {" "}
-                · Expires{" "}
-                {new Date(staff.supportExpiresAt).toLocaleTimeString("en-GB", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </>
-            )}{" "}
-            · Real pupil names remain encrypted.
+      <div
+        className={`staff-content${sidebarCollapsed ? " staff-content--collapsed" : ""}`}
+      >
+        <div className="staff-ambient-top no-print" aria-hidden="true" />
+        <div className="staff-ambient-bottom no-print" aria-hidden="true" />
+
+        <header className="staff-topbar no-print">
+          <div className="staff-topbar-left">
+            <button
+              type="button"
+              className="staff-icon-btn staff-mobile-menu-btn"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+            >
+              <MenuIcon />
+            </button>
+            <h1 className="staff-topbar-title">{TAB_TITLES[resolvedTab]}</h1>
+            <span className="staff-topbar-pill">School {school.code}</span>
+            <span className="badge badge--role">{staff.role}</span>
           </div>
-        </div>
-      )}
 
-      <nav className="tab-bar no-print" aria-label="Staff sections">
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === "heatmap" ? "tab-btn--active" : ""}`}
-          onClick={() => setActiveTab("heatmap")}
-        >
-          Heatmaps
-        </button>
-        <button
-          type="button"
-          className={`tab-btn ${activeTab === "pupils" ? "tab-btn--active" : ""}`}
-          onClick={() => setActiveTab("pupils")}
-        >
-          Classes &amp; Pupils
-        </button>
-        {staff.role === "admin" && (
-          <>
+          <div className="staff-topbar-right">
+            {unlockedVault && (
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => setUnlockedVault(null)}
+              >
+                Lock Names
+              </button>
+            )}
+            {!staff.isSupport && staff.authMethod === "local" && (
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => setShowMfaModal(true)}
+              >
+                2FA: {staff.mfaEnabled ? "On" : "Off"}
+              </button>
+            )}
             <button
               type="button"
-              className={`tab-btn ${activeTab === "staff" ? "tab-btn--active" : ""}`}
-              onClick={() => setActiveTab("staff")}
+              className="btn btn--secondary btn--sm"
+              onClick={() => void handleLogout()}
             >
-              Staff &amp; Permissions
+              {staff.isSupport ? "End Support" : "Sign Out"}
             </button>
-            <button
-              type="button"
-              className={`tab-btn ${activeTab === "rollover" ? "tab-btn--active" : ""}`}
-              onClick={() => setActiveTab("rollover")}
-            >
-              Rollover &amp; Data
-            </button>
-          </>
+          </div>
+        </header>
+
+        {staff.isSupport && (
+          <div className="staff-strip staff-strip--warning no-print" role="status">
+            <div>
+              <strong>Support Session Active ({staff.email})</strong> · Reason:{" "}
+              {staff.supportReason}
+              {staff.supportExpiresAt && (
+                <>
+                  {" "}
+                  · Expires{" "}
+                  {new Date(staff.supportExpiresAt).toLocaleTimeString("en-GB", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </>
+              )}{" "}
+              · Real pupil names remain encrypted.
+            </div>
+          </div>
         )}
-      </nav>
 
-      {activeTab === "heatmap" ? (
-        <HeatmapTab
-          role={staff.role}
-          classes={classes}
-          vaultVersion={vaultVersion}
-          vaultPayload={vaultPayload}
-          unlockedVault={unlockedVault}
-          onVaultUnlocked={setUnlockedVault}
-          onVaultMetaUpdated={(version, payload) => {
-            setVaultVersion(version);
-            setVaultPayload(payload);
-          }}
-        />
-      ) : activeTab === "pupils" ? (
-        <PupilRosterTab
-          schoolCode={school.code}
-          role={staff.role}
-          classes={classes}
-          onClassesChanged={loadClasses}
-          vaultVersion={vaultVersion}
-          vaultPayload={vaultPayload}
-          unlockedVault={unlockedVault}
-          onVaultUnlocked={setUnlockedVault}
-          onVaultMetaUpdated={(version, payload) => {
-            setVaultVersion(version);
-            setVaultPayload(payload);
-          }}
-        />
-      ) : activeTab === "staff" ? (
-        <StaffUsersTab authModes={school.authModes} classes={classes} />
-      ) : (
-        <RolloverTab
-          schoolCode={school.code}
-          classes={classes}
-          isSupport={Boolean(staff.isSupport)}
-          unlockedVault={unlockedVault}
-          onClassesChanged={loadClasses}
-          onVaultUnlocked={setUnlockedVault}
-          onVaultMetaUpdated={(version, payload) => {
-            setVaultVersion(version);
-            setVaultPayload(payload);
-          }}
-          onSchoolWiped={() => {
-            setUnlockedVault(null);
-            setVaultPayload(null);
-            setClasses([]);
-            setStaff(null);
-            setSchool(null);
-          }}
-        />
-      )}
+        <main className="staff-main">
+          {resolvedTab === "heatmap" ? (
+            <HeatmapTab
+              role={staff.role}
+              classes={classes}
+              vaultVersion={vaultVersion}
+              vaultPayload={vaultPayload}
+              unlockedVault={unlockedVault}
+              onVaultUnlocked={setUnlockedVault}
+              onVaultMetaUpdated={(version, payload) => {
+                setVaultVersion(version);
+                setVaultPayload(payload);
+              }}
+            />
+          ) : resolvedTab === "pupils" ? (
+            <PupilRosterTab
+              schoolCode={school.code}
+              role={staff.role}
+              classes={classes}
+              onClassesChanged={loadClasses}
+              vaultVersion={vaultVersion}
+              vaultPayload={vaultPayload}
+              unlockedVault={unlockedVault}
+              onVaultUnlocked={setUnlockedVault}
+              onVaultMetaUpdated={(version, payload) => {
+                setVaultVersion(version);
+                setVaultPayload(payload);
+              }}
+            />
+          ) : resolvedTab === "staff" ? (
+            <StaffUsersTab authModes={school.authModes} classes={classes} />
+          ) : (
+            <RolloverTab
+              schoolCode={school.code}
+              classes={classes}
+              isSupport={Boolean(staff.isSupport)}
+              unlockedVault={unlockedVault}
+              onClassesChanged={loadClasses}
+              onVaultUnlocked={setUnlockedVault}
+              onVaultMetaUpdated={(version, payload) => {
+                setVaultVersion(version);
+                setVaultPayload(payload);
+              }}
+              onSchoolWiped={() => {
+                setUnlockedVault(null);
+                setVaultPayload(null);
+                setClasses([]);
+                setStaff(null);
+                setSchool(null);
+              }}
+            />
+          )}
+        </main>
 
-      {showMfaModal && (
-        <MfaSettingsModal
-          mfaEnabled={staff.mfaEnabled}
-          onChanged={(enabled) => setStaff((prev) => (prev ? { ...prev, mfaEnabled: enabled } : prev))}
-          onClose={() => setShowMfaModal(false)}
-        />
-      )}
+        {showMfaModal && (
+          <MfaSettingsModal
+            mfaEnabled={staff.mfaEnabled}
+            onChanged={(enabled) =>
+              setStaff((prev) => (prev ? { ...prev, mfaEnabled: enabled } : prev))
+            }
+            onClose={() => setShowMfaModal(false)}
+          />
+        )}
+      </div>
     </div>
   );
 }
