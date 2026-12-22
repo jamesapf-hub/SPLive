@@ -1,0 +1,238 @@
+.pupil-gate-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: linear-gradient(160deg, #eff6ff 0%, #f0fdf4 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1e293b;
+}
+
+.pupil-gate-card {
+  width: 100%;
+  max-width: 460px;
+  background: #ffffff;
+  border-radius: 24px;
+  padding: 28px 24px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.12);
+  border: 2px solid #dbeafe;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  text-align: center;
+}
+
+.pupil-gate-title {
+  margin: 0;
+  font-family: "Fredoka", "Nunito", sans-serif;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e3a8a;
+}
+
+.pupil-gate-sub {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.pupil-gate-error {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 2px solid #fecaca;
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.pupil-gate-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 3px solid #bfdbfe;
+  border-radius: 16px;
+  padding: 14px 16px;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-align: center;
+  color: #0f172a;
+  font-family: inherit;
+}
+
+.pupil-gate-input:focus {
+  outline: none;
+  border-color: #2563eb;
+}
+
+.pupil-gate-btn {
+  border: none;
+  border-radius: 16px;
+  padding: 14px 18px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.08s ease;
+}
+
+.pupil-gate-btn:active {
+  transform: translateY(2px);
+}
+
+.pupil-gate-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pupil-gate-btn--primary {
+  background: #2563eb;
+  color: #ffffff;
+  box-shadow: 0 4px 0 #1d4ed8;
+}
+
+.pupil-gate-btn--ghost {
+  background: #f1f5f9;
+  color: #334155;
+  box-shadow: 0 3px 0 #cbd5e1;
+  font-size: 0.98rem;
+  padding: 10px 14px;
+}
+
+.pupil-pin-slots {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pupil-pin-slot {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  border: 3px dashed #93c5fd;
+  background: #eff6ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+}
+
+.pupil-pin-slot--filled {
+  border-style: solid;
+  border-color: #2563eb;
+  background: #dbeafe;
+}
+
+.pupil-pin-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pupil-icon-btn {
+  min-height: 68px;
+  border-radius: 16px;
+  border: 2px solid #e2e8f0;
+  background: #f8fafc;
+  box-shadow: 0 3px 0 #cbd5e1;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px;
+  font-family: inherit;
+}
+
+.pupil-icon-btn:active {
+  transform: translateY(2px);
+}
+
+.pupil-icon-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pupil-icon-emoji {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.pupil-icon-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.pupil-gate-row {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.pupil-gate-staff-link {
+  margin-top: 4px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #64748b;
+  text-decoration: none;
+}
+
+.pupil-gate-staff-link:hover {
+  color: #1e3a8a;
+  text-decoration: underline;
+}
+
+#splive-pupil-pill {
+  position: fixed;
+  top: 10px;
+  right: 12px;
+  z-index: 9500;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2px solid #bfdbfe;
+  border-radius: 999px;
+  padding: 5px 6px 5px 12px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+  font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #1e3a8a;
+}
+
+.pupil-pill-pending {
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 0.72rem;
+}
+
+.pupil-pill-switch {
+  border: none;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.pupil-pill-switch:hover {
+  background: #dbeafe;
+}
+
+@media print {
+  #splive-pupil-pill,
+  .pupil-gate-backdrop {
+    display: none !important;
+  }
+}

@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { recordSkillBatch } from "../../shared/schoolSession";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
 import { InstallShareRow } from "../../shared/InstallShareRow";
@@ -109,6 +110,30 @@ export function PhonicsApp({
   const [showCert, setShowCert] = useState(false);
   const [copied, setCopied] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const reportedRef = useRef(false);
+
+  useEffect(() => {
+    if (phase !== "results") {
+      reportedRef.current = false;
+      return;
+    }
+    if (reportedRef.current || scores.length === 0) return;
+    reportedRef.current = true;
+    const phaseKey =
+      activeYear === 0
+        ? `rec_${recPhase}`
+        : activeYear === 1
+          ? `y1_${y1Mode}`
+          : `y2_${y2Mode}`;
+    recordSkillBatch({
+      subject: "phonics",
+      yearGroup: activeYear,
+      skillId: `phonics.${phaseKey}`,
+      mode: sessionIsOfficial40 ? "test" : "practice",
+      correct: scores.filter(Boolean).length,
+      total: scores.length,
+    });
+  }, [phase, scores, activeYear, recPhase, y1Mode, y2Mode, sessionIsOfficial40]);
 
   const theme = YEAR_THEME[activeYear];
   const isY1Screening = activeYear === 1 && (y1Mode === "check" || y1Mode === "practice");

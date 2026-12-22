@@ -1,0 +1,477 @@
+import {
+  ALL_STAFF_AUTH_MODES,
+  buildSchoolOrigin,
+  isLocalHost,
+  isValidSchoolCode,
+  normalizeAuthModes,
+  type SchoolStatus,
+  type StaffAuthMode,
+} from "../../src/school/tenantHost";
+import type {
+  AuditLogRow,
+  RegistrySchoolRow,
+  SchoolRegistryDB,
+  SchoolTenantStub,
+  TenantInitResult,
+  TenantSummary,
+} from "../schools/types";
+
+export interface AdminRouterEnv {
+  ASSETS: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
+  SCHOOLS_REGISTRY: SchoolRegistryDB;
+  getTenantStub(code: string): SchoolTenantStub;
+  ADMIN_ALLOWED_EMAILS?: string;
+  LOCAL_DEV_ADMIN_EMAIL?: string;
+}
+
+interface SerializedSchool {
+  code: string;
+  status: SchoolStatus;
+  authModes: StaffAuthMode[];
+  maxPupils: number;
+  dpaVersion: string | null;
+  dpaAcceptedAt: number | null;
+  dpaAcceptedBy: string | null;
+  createdAt: number;
+  updatedAt: number;
+  deleteAfter: number | null;
+  portalUrl: string;
+}
+
+const VALID_MUTABLE_STATUSES = new Set<SchoolStatus>(["pilot", "active", "suspended"]);
+
+function noStoreJson(data: unknown, status = 200): Response {
+  return Response.json(data, {
+    status,
+    headers: {
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "no-referrer",
+    },
+  });
+}
+
+function serializeSchool(row: RegistrySchoolRow): SerializedSchool {
+  let authModes: StaffAuthMode[] = [...ALL_STAFF_AUTH_MODES];
+  try {
+    const parsed = normalizeAuthModes(JSON.parse(row.auth_modes_json));
+    if (parsed.length > 0) authModes = parsed;
+  } catch {
+    // Fallback to default all-modes only for malformed legacy rows.
+  }
+  return {
+    code: row.code,
+    status: row.status,
+    authModes,
+    maxPupils: row.max_pupils,
+    dpaVersion: row.dpa_version,
+    dpaAcceptedAt: row.dpa_accepted_at,
+    dpaAcceptedBy: row.dpa_accepted_by,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+    deleteAfter: row.delete_after,
+    portalUrl: buildSchoolOrigin(row.code),
+  };
+}
+
+function randomFiveDigitCode(): string {
+  const buf = new Uint32Array(1);
+  crypto.getRandomValues(buf);
+  return String(10000 + (buf[0] % 90000));
+}
+
+function parseAllowlist(raw?: string): Set<string> | null {
+  if (!raw || !raw.trim()) return null;
+  const items = raw
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return items.length > 0 ? new Set(items) : null;
+}
+
+function resolveAdminActor(
+  request: Request,
+  env: AdminRouterEnv,
+  url: URL
+): { email: string } | { error: Response } {
+  const cfEmail = request.headers.get("Cf-Access-Authenticated-User-Email")?.trim().toLowerCase();
+  const devEmail =
+    !cfEmail && isLocalHost(url.hostname) ? env.LOCAL_DEV_ADMIN_EMAIL?.trim().toLowerCase() : "";
+  const actorEmail = cfEmail || devEmail;
+
+  if (!actorEmail) {
+    return {
+      error: noStoreJson({ error: "Cloudflare Access authentication required." }, 401),
+    };
+  }
+
+  const allowlist = parseAllowlist(env.ADMIN_ALLOWED_EMAILS);
+  if (allowlist && !allowlist.has(actorEmail)) {
+    return {
+      error: noStoreJson({ error: "You are not authorised for SPLive operator access." }, 403),
+    };
+  }
+
+  return { email: actorEmail };
+}
+
+async function writeAuditLog(
+  db: SchoolRegistryDB,
+  actorEmail: string,
+  action: string,
+  schoolCode: string,
+  details?: Record<string, unknown>
+): Promise<void> {
+  await db
+    .prepare(
+      "INSERT INTO admin_audit_log (id, actor_email, action, school_code, details_json, created_at) VALUES (?, ?, ?, ?, ?, ?)"
+    )
+    .bind(
+      crypto.randomUUID(),
+      actorEmail,
+      action,
+      schoolCode,
+      details ? JSON.stringify(details) : null,
+      Date.now()
+    )
+    .run();
+}
+
+export async function handleAdminRequest(
+  request: Request,
+  env: AdminRouterEnv
+): Promise<Response> {
+  const url = new URL(request.url);
+
+  if (!url.pathname.startsWith("/api/admin/")) {
+    const res = await env.ASSETS.fetch(request);
+    const headers = new Headers(res.headers);
+    headers.set("X-Frame-Options", "DENY");
+    headers.set("X-Content-Type-Options", "nosniff");
+    headers.set("Referrer-Policy", "no-referrer");
+    return new Response(res.body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers,
+    });
+  }
+
+  const auth = resolveAdminActor(request, env, url);
+  if ("error" in auth) {
+    return auth.error;
+  }
+  const actorEmail = auth.email;
+
+  if (url.pathname === "/api/admin/me" && request.method === "GET") {
+    return noStoreJson({ email: actorEmail });
+  }
+
+  if (url.pathname === "/api/admin/schools" && request.method === "GET") {
+    const [schoolsResult, auditResult] = await Promise.all([
+      env.SCHOOLS_REGISTRY.prepare(
+        "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after FROM schools ORDER BY created_at DESC"
+      ).all<RegistrySchoolRow>(),
+      env.SCHOOLS_REGISTRY.prepare(
+        "SELECT id, actor_email, action, school_code, details_json, created_at FROM admin_audit_log ORDER BY created_at DESC LIMIT 50"
+      ).all<AuditLogRow>(),
+    ]);
+    return noStoreJson({
+      schools: schoolsResult.results.map(serializeSchool),
+      auditLog: auditResult.results,
+    });
+  }
+
+  if (url.pathname === "/api/admin/schools" && request.method === "POST") {
+    let body: {
+      code?: unknown;
+      status?: unknown;
+      authModes?: unknown;
+      maxPupils?: unknown;
+    } = {};
+    try {
+      body = (await request.json()) as typeof body;
+    } catch {
+      return noStoreJson({ error: "Invalid JSON body." }, 400);
+    }
+
+    const requestedStatus =
+      body.status === "active" || body.status === "pilot" ? body.status : "pilot";
+
+    const maxPupilsRaw =
+      body.maxPupils === undefined ? 600 : Number(body.maxPupils);
+    if (!Number.isInteger(maxPupilsRaw) || maxPupilsRaw < 10 || maxPupilsRaw > 5000) {
+      return noStoreJson({ error: "maxPupils must be an integer between 10 and 5000." }, 400);
+    }
+
+    let authModes: StaffAuthMode[];
+    if (body.authModes === undefined) {
+      authModes = [...ALL_STAFF_AUTH_MODES];
+    } else {
+      authModes = normalizeAuthModes(body.authModes);
+      if (authModes.length === 0) {
+        return noStoreJson({ error: "Select at least one staff login mode." }, 400);
+      }
+    }
+
+    let code = "";
+    if (typeof body.code === "string" && body.code.trim() !== "") {
+      const candidate = body.code.trim();
+      if (!isValidSchoolCode(candidate)) {
+        return noStoreJson({ error: "School code or DfE URN must be 4 to 7 digits." }, 400);
+      }
+      const existing = await env.SCHOOLS_REGISTRY.prepare(
+        "SELECT code FROM schools WHERE code = ?"
+      )
+        .bind(candidate)
+        .first<{ code: string }>();
+      if (existing) {
+        return noStoreJson({ error: `School code ${candidate} already exists.` }, 409);
+      }
+      code = candidate;
+    } else {
+      for (let attempt = 0; attempt < 16; attempt += 1) {
+        const candidate = randomFiveDigitCode();
+        const existing = await env.SCHOOLS_REGISTRY.prepare(
+          "SELECT code FROM schools WHERE code = ?"
+        )
+          .bind(candidate)
+          .first<{ code: string }>();
+        if (!existing) {
+          code = candidate;
+          break;
+        }
+      }
+      if (!code) {
+        return noStoreJson({ error: "Unable to allocate a unique school code." }, 503);
+      }
+    }
+
+    const now = Date.now();
+    await env.SCHOOLS_REGISTRY.prepare(
+      "INSERT INTO schools (code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after) VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?, NULL)"
+    )
+      .bind(code, requestedStatus, JSON.stringify(authModes), maxPupilsRaw, now, now)
+      .run();
+
+    const stub = env.getTenantStub(code);
+    const initRes = await stub.fetch("https://tenant/internal/init", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code, authModes }),
+    });
+    if (!initRes.ok) {
+      await env.SCHOOLS_REGISTRY.prepare("DELETE FROM schools WHERE code = ?").bind(code).run();
+      return noStoreJson({ error: "Failed to initialise school tenant database." }, 502);
+    }
+
+    const initData = (await initRes.json()) as TenantInitResult;
+    await writeAuditLog(env.SCHOOLS_REGISTRY, actorEmail, "create_school", code, {
+      status: requestedStatus,
+      authModes,
+      maxPupils: maxPupilsRaw,
+    });
+
+    const portalUrl = buildSchoolOrigin(code);
+    const school: SerializedSchool = {
+      code,
+      status: requestedStatus,
+      authModes,
+      maxPupils: maxPupilsRaw,
+      dpaVersion: null,
+      dpaAcceptedAt: null,
+      dpaAcceptedBy: null,
+      createdAt: now,
+      updatedAt: now,
+      deleteAfter: null,
+      portalUrl,
+    };
+
+    return noStoreJson(
+      {
+        school,
+        portalUrl,
+        setupUrl: `${portalUrl}/staff/setup?token=${encodeURIComponent(initData.inviteToken)}`,
+        inviteExpiresAt: initData.expiresAt,
+      },
+      201
+    );
+  }
+
+  const summaryMatch = /^\/api\/admin\/schools\/(\d{4,7})\/summary$/.exec(url.pathname);
+  if (summaryMatch && request.method === "GET") {
+    const code = summaryMatch[1];
+    const existing = await env.SCHOOLS_REGISTRY.prepare("SELECT code FROM schools WHERE code = ?")
+      .bind(code)
+      .first<{ code: string }>();
+    if (!existing) {
+      return noStoreJson({ error: "School not found." }, 404);
+    }
+    const stub = env.getTenantStub(code);
+    const res = await stub.fetch("https://tenant/internal/summary");
+    if (!res.ok) {
+      return noStoreJson({ error: "Unable to read school summary." }, 502);
+    }
+    const summary = (await res.json()) as TenantSummary;
+    return noStoreJson(summary);
+  }
+
+  const inviteMatch = /^\/api\/admin\/schools\/(\d{4,7})\/invite$/.exec(url.pathname);
+  if (inviteMatch && request.method === "POST") {
+    const code = inviteMatch[1];
+    const existing = await env.SCHOOLS_REGISTRY.prepare("SELECT code FROM schools WHERE code = ?")
+      .bind(code)
+      .first<{ code: string }>();
+    if (!existing) {
+      return noStoreJson({ error: "School not found." }, 404);
+    }
+    let email: string | undefined;
+    try {
+      const body = (await request.json()) as { email?: unknown };
+      if (typeof body.email === "string" && body.email.trim()) {
+        email = body.email.trim().toLowerCase();
+      }
+    } catch {
+      // Optional body.
+    }
+    const stub = env.getTenantStub(code);
+    const res = await stub.fetch("https://tenant/internal/invite-admin", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(email ? { email } : {}),
+    });
+    if (!res.ok) {
+      return noStoreJson({ error: "Failed to create invite link." }, 502);
+    }
+    const invite = (await res.json()) as { inviteToken: string; expiresAt: number };
+    await writeAuditLog(env.SCHOOLS_REGISTRY, actorEmail, "issue_invite", code, {
+      ...(email ? { email } : {}),
+    });
+    const portalUrl = buildSchoolOrigin(code);
+    return noStoreJson({
+      setupUrl: `${portalUrl}/staff/setup?token=${encodeURIComponent(invite.inviteToken)}`,
+      inviteExpiresAt: invite.expiresAt,
+    });
+  }
+
+  const schoolMatch = /^\/api\/admin\/schools\/(\d{4,7})$/.exec(url.pathname);
+  if (schoolMatch && request.method === "PATCH") {
+    const code = schoolMatch[1];
+    const existing = await env.SCHOOLS_REGISTRY.prepare(
+      "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after FROM schools WHERE code = ?"
+    )
+      .bind(code)
+      .first<RegistrySchoolRow>();
+    if (!existing) {
+      return noStoreJson({ error: "School not found." }, 404);
+    }
+
+    let body: {
+      status?: unknown;
+      authModes?: unknown;
+      maxPupils?: unknown;
+    } = {};
+    try {
+      body = (await request.json()) as typeof body;
+    } catch {
+      return noStoreJson({ error: "Invalid JSON body." }, 400);
+    }
+
+    let nextStatus = existing.status;
+    if (body.status !== undefined) {
+      if (typeof body.status !== "string" || !VALID_MUTABLE_STATUSES.has(body.status as SchoolStatus)) {
+        return noStoreJson({ error: "Invalid status. Use pilot, active, or suspended." }, 400);
+      }
+      nextStatus = body.status as SchoolStatus;
+    }
+
+    let nextAuthModesJson = existing.auth_modes_json;
+    let nextAuthModesParsed: StaffAuthMode[] | undefined;
+    if (body.authModes !== undefined) {
+      const modes = normalizeAuthModes(body.authModes);
+      if (modes.length === 0) {
+        return noStoreJson({ error: "Select at least one staff login mode." }, 400);
+      }
+      nextAuthModesParsed = modes;
+      nextAuthModesJson = JSON.stringify(modes);
+    }
+
+    let nextMaxPupils = existing.max_pupils;
+    if (body.maxPupils !== undefined) {
+      const n = Number(body.maxPupils);
+      if (!Number.isInteger(n) || n < 10 || n > 5000) {
+        return noStoreJson({ error: "maxPupils must be an integer between 10 and 5000." }, 400);
+      }
+      nextMaxPupils = n;
+    }
+
+    const updatedAt = Date.now();
+    await env.SCHOOLS_REGISTRY.prepare(
+      "UPDATE schools SET status = ?, auth_modes_json = ?, max_pupils = ?, updated_at = ? WHERE code = ?"
+    )
+      .bind(nextStatus, nextAuthModesJson, nextMaxPupils, updatedAt, code)
+      .run();
+
+    const stub = env.getTenantStub(code);
+    await stub.fetch("https://tenant/internal/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        status: nextStatus,
+        ...(nextAuthModesParsed ? { authModes: nextAuthModesParsed } : {}),
+      }),
+    });
+
+    await writeAuditLog(env.SCHOOLS_REGISTRY, actorEmail, "update_school", code, {
+      status: nextStatus,
+      ...(nextAuthModesParsed ? { authModes: nextAuthModesParsed } : {}),
+      maxPupils: nextMaxPupils,
+    });
+
+    const updatedRow: RegistrySchoolRow = {
+      ...existing,
+      status: nextStatus,
+      auth_modes_json: nextAuthModesJson,
+      max_pupils: nextMaxPupils,
+      updated_at: updatedAt,
+    };
+    return noStoreJson({ school: serializeSchool(updatedRow) });
+  }
+
+  if (schoolMatch && request.method === "DELETE") {
+    const code = schoolMatch[1];
+    let body: { confirmCode?: unknown } = {};
+    try {
+      body = (await request.json()) as { confirmCode?: unknown };
+    } catch {
+      return noStoreJson({ error: "Confirmation JSON body { confirmCode } is required." }, 400);
+    }
+    if (body.confirmCode !== code) {
+      return noStoreJson(
+        { error: "Confirmation code does not match the school code being wiped." },
+        400
+      );
+    }
+
+    const existing = await env.SCHOOLS_REGISTRY.prepare("SELECT code FROM schools WHERE code = ?")
+      .bind(code)
+      .first<{ code: string }>();
+    if (!existing) {
+      return noStoreJson({ error: "School not found." }, 404);
+    }
+
+    const stub = env.getTenantStub(code);
+    const wipeRes = await stub.fetch("https://tenant/internal/wipe", { method: "POST" });
+    if (!wipeRes.ok) {
+      return noStoreJson({ error: "Failed to wipe school tenant storage." }, 502);
+    }
+
+    await env.SCHOOLS_REGISTRY.prepare("DELETE FROM schools WHERE code = ?").bind(code).run();
+    await writeAuditLog(env.SCHOOLS_REGISTRY, actorEmail, "wipe_school", code, {
+      wiped: true,
+    });
+
+    return noStoreJson({ deleted: true, code });
+  }
+
+  return noStoreJson({ error: "Not found" }, 404);
+}

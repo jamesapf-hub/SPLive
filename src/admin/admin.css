@@ -1,0 +1,278 @@
+:root {
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: #f4f6f8;
+  color: #17202a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.admin-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.admin-title {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.admin-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  color: #566573;
+}
+
+.admin-actor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-pill {
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #e5e8ec;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.panel {
+  background: #ffffff;
+  border: 1px solid #d7dde3;
+  border-radius: 8px;
+  padding: 18px 20px;
+}
+
+.panel-title {
+  margin: 0 0 14px;
+  font-size: 1.05rem;
+}
+
+.banner {
+  border-radius: 8px;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  border: 1px solid transparent;
+}
+
+.banner--error {
+  background: #fdecea;
+  border-color: #f5c2c0;
+  color: #842029;
+}
+
+.banner--success {
+  background: #eaf7ee;
+  border-color: #b7dfc1;
+  color: #155724;
+}
+
+.banner-meta {
+  font-size: 0.85rem;
+  margin: 4px 0 8px;
+}
+
+.setup-url {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: #ffffff;
+  border: 1px solid #cfe3d5;
+  word-break: break-all;
+  font-size: 0.82rem;
+}
+
+.banner-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.field input,
+.field select {
+  padding: 8px 10px;
+  border: 1px solid #c5cdd6;
+  border-radius: 6px;
+  font-size: 0.92rem;
+}
+
+.mode-fieldset {
+  margin: 0;
+  border: 1px solid #dce2e8;
+  border-radius: 6px;
+  padding: 10px 12px;
+}
+
+.mode-fieldset legend {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+.mode-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.9rem;
+}
+
+.btn {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn--sm {
+  padding: 5px 9px;
+  font-size: 0.8rem;
+}
+
+.btn--primary {
+  background: #1a56db;
+  color: #ffffff;
+}
+
+.btn--secondary {
+  background: #ffffff;
+  border-color: #c5cdd6;
+  color: #17202a;
+}
+
+.btn--danger {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid #e5e8ec;
+  vertical-align: top;
+}
+
+.data-table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #566573;
+}
+
+.cell-sub {
+  font-size: 0.8rem;
+  color: #566573;
+  margin-top: 2px;
+}
+
+.badge-group,
+.action-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.badge--pilot {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge--active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge--suspended {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.badge--pending_delete {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.badge--mode {
+  background: #eef2ff;
+  color: #3730a3;
+  text-transform: none;
+}
+
+.muted {
+  color: #6b7280;
+  margin: 0;
+}

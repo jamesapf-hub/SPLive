@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { recordSkillBatch } from "../../shared/schoolSession";
 import { usePwa } from "../../shared/usePwa";
 import { Y6QuestionCard } from "./components/Y6QuestionCard";
 import { Y6ResultsScreen } from "./components/Y6ResultsScreen";
@@ -92,6 +93,36 @@ export function Year6App({ embedded = false, onExit, lockedMode }: Year6AppProps
   const [practiceAttempts, setPracticeAttempts] = useState<Y6Attempt[]>([]);
   const [finalAttempts, setFinalAttempts] = useState<Y6Attempt[]>([]);
   const [remainingSec, setRemainingSec] = useState<number>(30 * 60);
+  const reportedRef = useRef(false);
+
+  useEffect(() => {
+    if (phase !== "results") {
+      reportedRef.current = false;
+      return;
+    }
+    const source = mode === "test" ? finalAttempts : practiceAttempts;
+    if (reportedRef.current || source.length === 0) return;
+    reportedRef.current = true;
+    const byDomain = new Map<string, { correct: number; total: number }>();
+    for (const a of source) {
+      if (a.question.inputType === "self_mark") continue;
+      const d = a.question.domain;
+      const cur = byDomain.get(d) ?? { correct: 0, total: 0 };
+      cur.total += 1;
+      if (a.correct) cur.correct += 1;
+      byDomain.set(d, cur);
+    }
+    for (const [domain, stats] of byDomain.entries()) {
+      recordSkillBatch({
+        subject: "maths",
+        yearGroup: 6,
+        skillId: `maths.y6.${domain}`,
+        mode: mode === "test" ? "test" : "practice",
+        correct: stats.correct,
+        total: stats.total,
+      });
+    }
+  }, [phase, mode, finalAttempts, practiceAttempts]);
 
   useEffect(() => {
     saveY6Tracker(tracker);

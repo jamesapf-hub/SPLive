@@ -29,6 +29,7 @@ import {
   type MtcQuestion,
   type QuestionResult,
 } from "./lib/mtc";
+import { recordSkillBatch } from "../shared/schoolSession";
 import { usePwa } from "../shared/usePwa";
 
 type Phase =
@@ -201,6 +202,28 @@ export function TimesTablesApp({ embedded = false, onExit }: TimesTablesAppProps
 
         if (idx + 1 >= questionsRef.current.length) {
           setHeatmap((prev) => recordResultsToHeatmap(prev, nextResults));
+          if (!isWarmup && nextResults.length > 0) {
+            const byTable = new Map<number, { correct: number; total: number; msSum: number }>();
+            for (const r of nextResults) {
+              const t = r.question.left;
+              const cur = byTable.get(t) ?? { correct: 0, total: 0, msSum: 0 };
+              cur.total += 1;
+              if (r.correct) cur.correct += 1;
+              cur.msSum += r.elapsedMs;
+              byTable.set(t, cur);
+            }
+            for (const [table, stats] of byTable.entries()) {
+              recordSkillBatch({
+                subject: "mtc",
+                yearGroup: 4,
+                skillId: `mtc.table.${table}`,
+                mode: modeRef.current === "test" ? "test" : "practice",
+                correct: stats.correct,
+                total: stats.total,
+                avgMs: Math.round(stats.msSum / stats.total),
+              });
+            }
+          }
         }
       }
 

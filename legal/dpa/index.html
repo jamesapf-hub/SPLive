@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Data Processing Agreement (UK GDPR Art. 28) — SPLive</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.6; color: #1e293b; background: #f8fafc; margin: 0; padding: 32px 16px; }
+      main { max-width: 820px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 32px 28px; }
+      h1 { margin: 0 0 6px; font-size: 1.65rem; color: #0f172a; }
+      h2 { margin: 22px 0 8px; font-size: 1.1rem; color: #1e3a8a; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+      .meta { font-size: 0.88rem; color: #475569; margin: 0 0 16px; }
+      .notice { background: #fffbeb; border: 1px solid #f59e0b; border-radius: 6px; padding: 10px 14px; font-size: 0.88rem; margin-bottom: 18px; }
+      nav { margin-top: 28px; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 0.86rem; display: flex; flex-wrap: wrap; gap: 14px; }
+      a { color: #1d4ed8; }
+      @media print { body { background: #fff; padding: 0; } main { border: none; padding: 0; } nav { display: none; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Data Processing Agreement (UK GDPR Article 28)</h1>
+      <p class="meta">Version: <code>2026-12-v1</code> · Parties: Onboarding School / MAT (<strong>Controller</strong>) and SPLive Platform Operator (<strong>Processor</strong>)</p>
+      <div class="notice"><strong>Pilot Draft Notice:</strong> This standard Article 28 template is prepared for UK pilot schools and should be reviewed by a qualified UK commercial/data-protection solicitor prior to paid Multi-Academy Trust contracts.</div>
+
+      <h2>1. Subject Matter &amp; Documented Instructions</h2>
+      <p>The Processor provides an isolated primary-school learning portal (<code>learn-&lt;URN&gt;.splive.uk</code>) enabling pseudonymised pupil practice, staff authentication, and class learning heatmaps. Personal data is processed strictly on the Controller&apos;s documented instructions and never repurposed for marketing, profiling, behavioural advertising, or AI model training.</p>
+
+      <h2>2. Categories of Data &amp; Data Subjects</h2>
+      <ul>
+        <li><strong>Staff:</strong> email address, assigned role, class assignments, and authentication metadata.</li>
+        <li><strong>Pupils (Pseudonymised):</strong> system-generated handle (e.g. <code>blue-otter</code>), class/year group, hashed PIN, and curriculum attempt batches. Real names exist only in client-side AES-GCM-256 ciphertext whose key is held exclusively by the School.</li>
+      </ul>
+
+      <h2>3. Confidentiality &amp; Security Measures (Article 32)</h2>
+      <ul>
+        <li>Physical per-school database isolation via Cloudflare EU-jurisdiction SQLite Durable Objects (<code>--jurisdiction=eu</code>).</li>
+        <li>HTTPS/TLS in transit; PBKDF2-SHA256 salted hashing for passwords and PINs; optional TOTP 2FA and Microsoft 365 / Google Workspace OIDC SSO (PKCE + CSRF protection).</li>
+        <li>Least-privilege RBAC restricting teachers to assigned classes only; Whiteboard Safe Mode hiding all individual pupil rows; per-handle login rate limiting; 20-minute shared-device inactivity logout.</li>
+      </ul>
+
+      <h2>4. Sub-processors &amp; International Transfers</h2>
+      <p>The Controller grants general authorisation for the sub-processors listed at <a href="/legal/subprocessors/">/legal/subprocessors/</a>. Data at rest is constrained to the European Union (UK adequacy regulations apply). No pupil data is knowingly stored in the United States or outside the UK/EEA.</p>
+
+      <h2>5. Personal Data Breach Notification</h2>
+      <p>Upon becoming aware of a confirmed personal data breach affecting the Controller&apos;s tenant, the Processor will notify the Controller without undue delay and within <strong>24 hours</strong>, supplying available facts to support the Controller&apos;s 72-hour ICO reporting duty.</p>
+
+      <h2>6. Assistance, Audits &amp; Deletion on Exit</h2>
+      <p>The Processor supports Controller data-subject requests, DPIAs (see <a href="/legal/dpia/">/legal/dpia/</a>), and annual reviews. Upon termination or via the School Admin&apos;s <strong>Delete All School Data</strong> control, the Processor permanently erases the school&apos;s isolated SQLite database and registry entry immediately.</p>
+
+      <nav>
+        <a href="/legal/privacy/">Privacy Notice</a>
+        <a href="/legal/dpia/">School DPIA Pack (PDF)</a>
+        <a href="/legal/subprocessors/">Sub-processors</a>
+        <a href="/accessibility/">Accessibility</a>
+      </nav>
+    </main>
+  </body>
+</html>

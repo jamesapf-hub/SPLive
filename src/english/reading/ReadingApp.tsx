@@ -21,6 +21,7 @@ import {
   type ReadingPassage,
 } from "./passages";
 import { loadReadingProgress, recordReadingScore, type ReadingProgressStore } from "./storage";
+import { recordSkillBatch } from "../../shared/schoolSession";
 
 type Phase = "start" | "active" | "results";
 type FilterTab = "all" | ReadingCategory;
@@ -183,6 +184,16 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
     if (isLast) {
       const okCount = scores.filter((s) => s.ok).length;
       setProgress(recordReadingScore(passage.id, okCount, totalQs));
+      if (scores.length > 0) {
+        recordSkillBatch({
+          subject: "reading",
+          yearGroup: activeYear,
+          skillId: `reading.y${activeYear}_${passage.category}`,
+          mode: "practice",
+          correct: okCount,
+          total: scores.length,
+        });
+      }
       setPhase("results");
     } else {
       setQIdx((i) => i + 1);

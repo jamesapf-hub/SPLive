@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>School DPIA &amp; Cyber Security Pack — SPLive</title>
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; line-height: 1.5; color: #1e293b; background: #f8fafc; margin: 0; padding: 28px 16px; }
+      main { max-width: 860px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 28px; }
+      header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 18px; }
+      h1 { margin: 0; font-size: 1.55rem; color: #0f172a; }
+      h2 { margin: 18px 0 8px; font-size: 1.05rem; color: #1e3a8a; }
+      .meta { font-size: 0.85rem; color: #475569; margin: 4px 0 0; }
+      .print-btn { background: #1a56db; color: #fff; border: none; border-radius: 6px; padding: 9px 14px; font-size: 0.88rem; font-weight: 600; cursor: pointer; }
+      table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 0.86rem; }
+      th, td { text-align: left; padding: 8px 10px; border: 1px solid #cbd5e1; vertical-align: top; }
+      th { width: 29%; background: #f1f5f9; color: #0f172a; }
+      .page-break { break-before: page; page-break-before: always; }
+      .sign-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; font-size: 0.86rem; }
+      .sign-box { border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; min-height: 70px; }
+      nav { margin-top: 24px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 0.84rem; display: flex; flex-wrap: wrap; gap: 14px; }
+      a { color: #1d4ed8; }
+      @media print {
+        body { background: #fff; padding: 0; font-size: 11px; }
+        main { border: none; padding: 0; max-width: none; }
+        .no-print { display: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>School DPIA &amp; DfE Cyber Security Pack</h1>
+          <p class="meta">SPLive Primary Practice · Reference Pack <code>2026-12-v1</code> · Prepared for DPO &amp; SLT Review</p>
+        </div>
+        <button type="button" class="print-btn no-print" onclick="window.print()">Print / Save as PDF</button>
+      </header>
+
+      <h2>Page 1 — Processing Summary &amp; Data Minimisation</h2>
+      <table>
+        <tbody>
+          <tr>
+            <th>Controller / Processor</th>
+            <td><strong>School / MAT</strong> is Data Controller. <strong>SPLive</strong> is Data Processor under UK GDPR Article 28 (<a href="/legal/dpa/">DPA v2026-12-v1</a>).</td>
+          </tr>
+          <tr>
+            <th>Purpose &amp; Lawful Basis</th>
+            <td>Primary curriculum practice (Reception–Year 6 Maths, MTC, Spelling, Phonics, Reading, Y6 GPS) and teacher progress heatmaps. Typical school lawful basis: <strong>Public Task</strong> (UK GDPR Art. 6(1)(e)).</td>
+          </tr>
+          <tr>
+            <th>Pupil Data Stored on Server</th>
+            <td>Generated handle only (e.g. <code>blue-otter</code>), class/year group, salted PBKDF2 PIN hash, and curriculum scores/timestamps. <strong>Zero</strong> surnames, DOBs, UPNs, pupil emails, SEND/PP flags, photos, or free-text fields.</td>
+          </tr>
+          <tr>
+            <th>Zero-Knowledge Real Names (Option B E2EE)</th>
+            <td>Real names are encrypted <em>inside the teacher&apos;s browser</em> using <code>PBKDF2 (310k iters) + AES-GCM-256</code> with a school-held passphrase &amp; printable Recovery Key (<code>SPLV-…</code>). SPLive servers receive only unreadable ciphertext and cannot view any child&apos;s name.</td>
+          </tr>
+          <tr>
+            <th>Data Residency &amp; Isolation</th>
+            <td>Every school receives a <strong>physically isolated SQLite Durable Object</strong> provisioned strictly in the <strong>European Union</strong> (<code>--jurisdiction=eu</code>). A software bug cannot leak rows across schools.</td>
+          </tr>
+          <tr>
+            <th>Sub-processors &amp; Tracking</th>
+            <td>Cloudflare, Inc. only (<a href="/legal/subprocessors/">register</a>). Zero ads, zero analytics SDKs, zero AI model training, zero cross-site cookies.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>Risk &amp; Mitigation Overview</h2>
+      <table>
+        <thead>
+          <tr><th>Potential Risk</th><th>Likelihood / Impact</th><th>Built-In Technical Mitigation</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Server/DB exposure reveals child identity</td>
+            <td>Very Low / Very Low</td>
+            <td>No plaintext pupil names exist on the server; only opaque ciphertext + random <code>blue-otter</code> handles.</td>
+          </tr>
+          <tr>
+            <td>Shared classroom iPad session mix-up</td>
+            <td>Low / Low</td>
+            <td>Prominent <strong>Switch Pupil</strong> pill + automatic server &amp; client 20-minute inactivity sign-out.</td>
+          </tr>
+          <tr>
+            <td>Teacher sees another class&apos;s pupils</td>
+            <td>Very Low / Low</td>
+            <td>Server-enforced least-privilege RBAC restricts teachers strictly to assigned class IDs.</td>
+          </tr>
+          <tr>
+            <td>Classroom whiteboard exposes weak scores</td>
+            <td>Low / Low</td>
+            <td><strong>Whiteboard Safe Mode</strong> removes all pupil rows/names/handles from the DOM, showing class bars only.</td>
+          </tr>
+          <tr>
+            <td>School firewall IP locks out all pupils</td>
+            <td>Eliminated</td>
+            <td>Brute-force rate limiting keys on <code>(school, handle)</code> (5 tries → 2 min cooldown), never raw school IP.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="page-break"></div>
+
+      <h2>Page 2 — DfE Cyber Security Standards, Safeguarding &amp; Lifecycle</h2>
+      <table>
+        <tbody>
+          <tr>
+            <th>Staff Authentication &amp; MFA</th>
+            <td>Supports <strong>Microsoft 365 (Entra ID) SSO</strong>, <strong>Google Workspace SSO</strong> (OAuth2 + PKCE <code>S256</code> + CSRF <code>state</code>), and/or a <strong>Dedicated Per-School User List</strong> (salted PBKDF2-SHA256 + built-in RFC 6238 TOTP 2FA).</td>
+          </tr>
+          <tr>
+            <th>Safeguarding (KCSIE)</th>
+            <td>Zero pupil-to-pupil chat, zero messaging, zero file uploads, zero external links or advertisements on pupil screens, and zero public leaderboards.</td>
+          </tr>
+          <tr>
+            <th>Accessibility (PSBAR)</th>
+            <td>Built-in <code>Aa</code> toolbar with OpenDyslexic font, tinted reading overlays, text sizing, keyboard navigation, and UK neural read-aloud voices. See <a href="/accessibility/">Accessibility Statement</a>.</td>
+          </tr>
+          <tr>
+            <th>Offboarding &amp; Annual Rollover</th>
+            <td>Disabling a staff user immediately revokes their active session cookie. <strong>September Rollover</strong> promotes Reception–Year 5, signs out all devices, archives Year 6 classes, and purges Year 6 leaver scores/accounts.</td>
+          </tr>
+          <tr>
+            <th>Right to Erasure / Exit</th>
+            <td>School Admin can erase the entire isolated EU database immediately via <strong>Rollover &amp; Data → Delete All School Data</strong> (also clears the school registry row).</td>
+          </tr>
+          <tr>
+            <th>Breach Notification SLA</th>
+            <td>Confirmed incidents notified to the School&apos;s designated contact within <strong>24 hours</strong> to support the 72-hour ICO reporting window.</td>
+          </tr>
+          <tr>
+            <th>Platform Operator Access</th>
+            <td>Operator console (<code>learn-admin.splive.uk</code>) is gated by Cloudflare Zero Trust Access and exposes tenant metadata/counts only — zero access to pupil names or individual scores.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2>School DPO Sign-Off Record (Internal Copy)</h2>
+      <div class="sign-grid">
+        <div class="sign-box"><strong>School Name &amp; DfE URN:</strong><br /><br />Portal: <code>learn-____________.splive.uk</code></div>
+        <div class="sign-box"><strong>DPO / Headteacher Approval:</strong><br /><br />Name &amp; Date: ____________________________</div>
+      </div>
+
+      <nav class="no-print">
+        <a href="/legal/privacy/">Privacy Notice</a>
+        <a href="/legal/dpa/">Data Processing Agreement</a>
+        <a href="/legal/subprocessors/">Sub-processors</a>
+        <a href="/accessibility/">Accessibility</a>
+      </nav>
+    </main>
+  </body>
+</html>

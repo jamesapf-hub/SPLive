@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { recordSkillBatch } from "../shared/schoolSession";
 import { FridaySpellingsApp } from "./FridaySpellingsApp";
 import { PracticeCard, type CardFeedback } from "./components/PracticeCard";
 import { ResultsScreen } from "./components/ResultsScreen";
@@ -74,6 +75,24 @@ export function WordsApp({ year, embedded = false, initialFridayList = null, onE
   const [attempts, setAttempts] = useState<WordAttempt[]>([]);
   const [recordedCurrent, setRecordedCurrent] = useState(false);
   const [isDictating, setIsDictating] = useState(false);
+  const reportedRef = useRef(false);
+
+  useEffect(() => {
+    if (phase !== "results") {
+      reportedRef.current = false;
+      return;
+    }
+    if (reportedRef.current || attempts.length === 0) return;
+    reportedRef.current = true;
+    recordSkillBatch({
+      subject: "words",
+      yearGroup: year,
+      skillId: `words.y${year}.${sessionMode}`,
+      mode: sessionMode === "test" ? "test" : "practice",
+      correct: attempts.filter((a) => a.correct).length,
+      total: attempts.length,
+    });
+  }, [phase, attempts, year, sessionMode]);
 
   const currentWord = roundWords[currentIndex];
 

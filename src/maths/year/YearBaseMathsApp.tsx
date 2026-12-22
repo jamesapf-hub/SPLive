@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { recordSkillBatch } from "../../shared/schoolSession";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
 import { WorksheetModal } from "../../shared/WorksheetModal";
@@ -50,6 +51,24 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
   const [showCert, setShowCert] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
+  const reportedRef = useRef(false);
+
+  useEffect(() => {
+    if (phase !== "results") {
+      reportedRef.current = false;
+      return;
+    }
+    if (reportedRef.current || results.length === 0) return;
+    reportedRef.current = true;
+    recordSkillBatch({
+      subject: "maths",
+      yearGroup: year,
+      skillId: `maths.y${year}.${topic}`,
+      mode: "practice",
+      correct: results.filter((r) => r.ok).length,
+      total: results.length,
+    });
+  }, [phase, results, year, topic]);
 
   const total = year === 5 ? y5Qs.length : quickQs.length;
   const isLast = index + 1 >= total;

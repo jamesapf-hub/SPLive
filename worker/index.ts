@@ -60,6 +60,17 @@ export default {
       return Response.json({ error: "Not found" }, { status: 404 });
     }
 
+    if (
+      url.pathname === "/staff" ||
+      url.pathname.startsWith("/staff/") ||
+      url.pathname.startsWith("/api/school/")
+    ) {
+      return new Response("Not found", {
+        status: 404,
+        headers: { "Cache-Control": "no-store" },
+      });
+    }
+
     return env.ASSETS.fetch(request);
   },
 } satisfies ExportedHandler<TvEnv>;

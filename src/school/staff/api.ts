@@ -1,0 +1,270 @@
+import type { EncryptedRosterVault } from "../cryptoVault";
+import type { StaffAuthMode } from "../tenantHost";
+
+export type StaffRole = "admin" | "slt" | "teacher";
+
+export interface StaffProfile {
+  id: string;
+  email: string;
+  role: StaffRole;
+  authMethod: StaffAuthMode;
+  mfaEnabled: boolean;
+  classIds: string[];
+}
+
+export interface SchoolContext {
+  code: string;
+  dpaAccepted: boolean;
+  dpaVersion: string;
+  authModes: StaffAuthMode[];
+  hasRosterVault: boolean;
+}
+
+export interface StaffUserRecord {
+  id: string;
+  email: string;
+  role: StaffRole;
+  authMethod: StaffAuthMode;
+  mfaEnabled: boolean;
+  active: boolean;
+  hasPassword: boolean;
+  classIds: string[];
+  createdAt: number;
+  lastLoginAt: number | null;
+}
+
+export interface ClassRecord {
+  id: string;
+  label: string;
+  yearGroup: number;
+  academicYear: string;
+  archived: boolean;
+  pupilCount: number;
+  createdAt: number;
+}
+
+export interface PupilRecord {
+  id: string;
+  handle: string;
+  classId: string;
+  yearGroup: number;
+  pinType: "picture" | "word";
+  active: boolean;
+  createdAt: number;
+}
+
+export interface CreatedPupilRecord {
+  id: string;
+  handle: string;
+  classId: string;
+  yearGroup: number;
+  pinType: "picture" | "word";
+  initialPin: string;
+}
+
+export interface InviteInfo {
+  valid: boolean;
+  role: StaffRole;
+  email: string | null;
+  dpaAccepted: boolean;
+  dpaVersion: string;
+  code: string;
+  authModes: StaffAuthMode[];
+}
+
+export interface VaultStateResponse {
+  version: number;
+  payload: EncryptedRosterVault | null;
+  updatedAt?: number;
+  updatedBy?: string;
+}
+
+export type HeatmapStatus = "secure" | "developing" | "focus" | "insufficient";
+
+export interface HeatmapCell {
+  attempts: number;
+  correct: number;
+  pct: number | null;
+  status: HeatmapStatus;
+  lastAt: number;
+}
+
+export interface HeatmapSkillSummary {
+  skillId: string;
+  subject: string;
+  yearGroup: number;
+  totalAttempts: number;
+  assessedPupils: number;
+  classPct: number | null;
+  status: HeatmapStatus;
+  focusCount: number;
+  developingCount: number;
+  secureCount: number;
+  insufficientCount: number;
+}
+
+export interface HeatmapPupilRow {
+  id: string;
+  handle: string;
+  classId: string;
+  yearGroup: number;
+  cells: Record<string, HeatmapCell>;
+}
+
+export interface HeatmapResponse {
+  classId: string;
+  filters: { subject: string; context: string; days: string };
+  skills: HeatmapSkillSummary[];
+  pupils: HeatmapPupilRow[];
+}
+
+export interface RolloverResponse {
+  ok: boolean;
+  newAcademicYear: string;
+  promotedClasses: number;
+  promotedPupils: number;
+  archivedClasses: number;
+  removedLeavers: number;
+  removedLeaverHandles: string[];
+  deletedLeaverData: boolean;
+}
+
+async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    credentials: "same-origin",
+    cache: "no-store",
+    ...init,
+    headers: {
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+  let data: unknown = null;
+  try {
+    data = await res.json();
+  } catch {
+    data = null;
+  }
+  if (!res.ok) {
+    const errMsg =
+      data && typeof data === "object" && "error" in data && typeof (data as { error: unknown }).error === "string"
+        ? (data as { error: string }).error
+        : `Request failed (${res.status})`;
+    const err = new Error(errMsg) as Error & { status?: number };
+    err.status = res.status;
+    throw err;
+  }
+  return data as T;
+}
+
+export const staffApi = {
+  getSchoolStatus: () =>
+    apiJson<{ code: string; initialized: boolean; dpaAccepted: boolean; authModes: StaffAuthMode[] }>(
+      "/api/school/status"
+    ),
+  getMe: () => apiJson<{ staff: StaffProfile; school: SchoolContext }>("/api/school/staff/me"),
+  getInvite: (token: string) =>
+    apiJson<InviteInfo>(`/api/school/staff/invite?token=${encodeURIComponent(token)}`),
+  completeSetup: (body: {
+    token: string;
+    email: string;
+    password: string;
+    acceptDpa?: boolean;
+  }) =>
+    apiJson<{ staff: StaffProfile }>("/api/school/staff/setup", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  login: (body: { email: string; password: string; totpCode?: string }) =>
+    apiJson<{ staff?: StaffProfile; mfaRequired?: boolean }>("/api/school/staff/login", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  logout: () => apiJson<{ ok: boolean }>("/api/school/staff/logout", { method: "POST" }),
+  enrollMfa: () =>
+    apiJson<{ secret: string; otpauthUri: string }>("/api/school/staff/mfa/enroll", {
+      method: "POST",
+    }),
+  verifyMfa: (code: string) =>
+    apiJson<{ mfaEnabled: boolean }>("/api/school/staff/mfa/verify", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+  disableMfa: (code: string) =>
+    apiJson<{ mfaEnabled: boolean }>("/api/school/staff/mfa/disable", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+  listUsers: () => apiJson<{ users: StaffUserRecord[] }>("/api/school/staff/users"),
+  createUser: (body: {
+    email: string;
+    role: StaffRole;
+    authMethod: StaffAuthMode;
+    classIds: string[];
+  }) =>
+    apiJson<{ user: StaffUserRecord; setupUrlPath?: string; expiresAt?: number }>(
+      "/api/school/staff/users",
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+  updateUser: (
+    id: string,
+    body: { role?: StaffRole; active?: boolean; classIds?: string[] }
+  ) =>
+    apiJson<{ ok: boolean; id: string; role: StaffRole; active: boolean; classIds: string[] }>(
+      `/api/school/staff/users/${encodeURIComponent(id)}`,
+      { method: "PATCH", body: JSON.stringify(body) }
+    ),
+  listClasses: () => apiJson<{ classes: ClassRecord[] }>("/api/school/staff/classes"),
+  createClass: (body: { label: string; yearGroup: number; academicYear?: string }) =>
+    apiJson<{ class: ClassRecord }>("/api/school/staff/classes", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  listPupils: (classId: string) =>
+    apiJson<{ pupils: PupilRecord[] }>(
+      `/api/school/staff/classes/${encodeURIComponent(classId)}/pupils`
+    ),
+  bulkCreatePupils: (classId: string, body: { count: number; pinType: "picture" | "word" }) =>
+    apiJson<{ created: CreatedPupilRecord[] }>(
+      `/api/school/staff/classes/${encodeURIComponent(classId)}/pupils/bulk`,
+      { method: "POST", body: JSON.stringify(body) }
+    ),
+  resetPupilPin: (pupilId: string, pinType?: "picture" | "word") =>
+    apiJson<{ id: string; handle: string; pinType: "picture" | "word"; newPin: string }>(
+      `/api/school/staff/pupils/${encodeURIComponent(pupilId)}/reset-pin`,
+      { method: "POST", body: JSON.stringify(pinType ? { pinType } : {}) }
+    ),
+  updatePupil: (pupilId: string, body: { active?: boolean; classId?: string }) =>
+    apiJson<{ ok: boolean }>(`/api/school/staff/pupils/${encodeURIComponent(pupilId)}`, {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    }),
+  getVault: () => apiJson<VaultStateResponse>("/api/school/staff/vault"),
+  putVault: (expectedVersion: number, payload: EncryptedRosterVault) =>
+    apiJson<{ version: number }>("/api/school/staff/vault", {
+      method: "PUT",
+      body: JSON.stringify({ expectedVersion, payload }),
+    }),
+  getHeatmap: (params: { classId: string; subject: string; context: string; days: string }) => {
+    const qs = new URLSearchParams(params).toString();
+    return apiJson<HeatmapResponse>(`/api/school/staff/heatmap?${qs}`);
+  },
+  runRollover: (body: {
+    newAcademicYear: string;
+    deleteLeaverData: boolean;
+    classRenames: Record<string, string>;
+  }) =>
+    apiJson<RolloverResponse>("/api/school/staff/rollover", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  gdprWipe: (confirmCode: string) =>
+    apiJson<{ wiped: boolean; code: string }>("/api/school/staff/gdpr-wipe", {
+      method: "POST",
+      body: JSON.stringify({ confirmCode }),
+    }),
+};
+
+export function yearGroupLabel(year: number): string {
+  return year === 0 ? "Reception" : `Year ${year}`;
+}

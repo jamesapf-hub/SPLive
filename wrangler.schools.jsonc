@@ -1,0 +1,53 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "splive-schools",
+  "main": "worker/schools/index.ts",
+  "compatibility_date": "2026-12-19",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "*.splive.uk/*",
+      "zone_name": "splive.uk"
+    }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "SCHOOLS_REGISTRY",
+      "database_name": "splive-schools-registry",
+      "database_id": "05da911f-caa3-4c4b-94d3-4bc5d51a7db3",
+      "migrations_dir": "migrations/schools-registry"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "SCHOOL_TENANTS",
+        "class_name": "SchoolTenantDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": ["SchoolTenantDO"]
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.1
+    }
+  }
+}

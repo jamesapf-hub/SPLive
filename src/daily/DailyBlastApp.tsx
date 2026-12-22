@@ -21,6 +21,7 @@ import {
   type A11yPrefs,
 } from "../shared/a11y";
 import { copyShareUrl } from "../shared/shareLink";
+import { recordSkillBatch } from "../shared/schoolSession";
 import { usePwa } from "../shared/usePwa";
 import { resolveVoiceAudioUrl } from "../shared/voice";
 import { speakSentence, speakWord, stopSpeaking } from "../words/lib/speech";
@@ -243,6 +244,18 @@ export function DailyBlastApp({
     setFinishedAt(`${hh}:${mm}`);
     setScores(nextScores);
     setPhase("results");
+    const total = nextScores.length;
+    if (total > 0) {
+      const correct = nextScores.filter((s) => s.ok).length;
+      recordSkillBatch({
+        subject: "blast",
+        yearGroup: year,
+        skillId: `blast.y${year}.${mode}`,
+        mode: mode === "test" ? "test" : "blast",
+        correct,
+        total,
+      });
+    }
   };
 
   const recordAndMaybeAdvance = (row: ScoreRow) => {
