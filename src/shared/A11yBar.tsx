@@ -9,6 +9,8 @@ import {
 } from "./a11y";
 import {
   applySeasonalTheme,
+  detectSeasonForDate,
+  getSeasonalThemeMeta,
   loadSeasonalPref,
   saveSeasonalPref,
   type SeasonalThemePref,
@@ -29,20 +31,13 @@ interface A11yBarProps {
   extraTools?: A11yExtraTool[];
 }
 
-const THEME_OPTIONS: Array<{ id: SeasonalThemePref; label: string; title: string }> = [
-  { id: "auto", label: "Auto", title: "Follow the season automatically" },
-  { id: "christmas", label: "🎄", title: "Christmas theme" },
-  { id: "halloween", label: "🎃", title: "Halloween theme" },
-  { id: "spring", label: "🌸", title: "Spring theme" },
-  { id: "none", label: "Off", title: "Plain theme" },
-];
-
 export function A11yBar({ allowReadAloud = false, onPrefsChange, extraTools }: A11yBarProps) {
   const [open, setOpen] = useState(false);
   const [prefs, setPrefs] = useState<A11yPrefs>(() => loadA11yPrefs());
   const [seasonPref, setSeasonPref] = useState<SeasonalThemePref>(() => loadSeasonalPref());
   const [voice, setVoice] = useVoice();
   const wrapRef = useRef<HTMLDivElement | null>(null);
+  const autoMeta = getSeasonalThemeMeta(detectSeasonForDate());
 
   useEffect(() => {
     applyA11yClasses(prefs);
@@ -174,23 +169,31 @@ export function A11yBar({ allowReadAloud = false, onPrefsChange, extraTools }: A
           </div>
           <div className="a11y-theme-section">
             <span className="a11y-theme-label">Theme</span>
-            <div className="a11y-theme-row" role="group" aria-label="Seasonal theme">
-              {THEME_OPTIONS.map((opt) => {
-                const active = seasonPref === opt.id;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    title={opt.title}
-                    aria-label={opt.title}
-                    aria-pressed={active}
-                    className={`a11y-theme-btn${active ? " a11y-theme-btn--on" : ""}`}
-                    onClick={() => selectSeason(opt.id)}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+            <div className="a11y-theme-row" role="radiogroup" aria-label="Seasonal theme">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={seasonPref !== "none"}
+                title={
+                  autoMeta
+                    ? `Automatic monthly theme (${autoMeta.name})`
+                    : "Follow the month automatically"
+                }
+                className={`a11y-theme-btn${seasonPref !== "none" ? " a11y-theme-btn--on" : ""}`}
+                onClick={() => selectSeason("auto")}
+              >
+                {autoMeta ? `${autoMeta.emoji} Auto (${autoMeta.monthShort})` : "Auto"}
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={seasonPref === "none"}
+                title="Plain background (themes off)"
+                className={`a11y-theme-btn${seasonPref === "none" ? " a11y-theme-btn--on" : ""}`}
+                onClick={() => selectSeason("none")}
+              >
+                Off
+              </button>
             </div>
           </div>
         </div>

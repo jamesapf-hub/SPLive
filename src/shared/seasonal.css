@@ -1,0 +1,240 @@
+/* Site-wide 12-Month UK Primary Seasonal Themes */
+
+/* Jan: Stargazing */
+body[data-season="stargazing"]:not(.exam-body):not(.a11y-cream) {
+  background: #eff6ff;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(56, 189, 248, 0.18) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(129, 140, 248, 0.18) 0%, transparent 38%),
+    radial-gradient(circle at 82% 86%, rgba(250, 204, 21, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 18% 88%, rgba(52, 211, 153, 0.14) 0%, transparent 42%);
+}
+
+body[data-season="stargazing"] .card--rainbow::before {
+  background: linear-gradient(90deg, #38bdf8 0%, #818cf8 34%, #facc15 68%, #38bdf8 100%);
+}
+
+/* Feb: Cosy Lanterns */
+body[data-season="lanterns"]:not(.exam-body):not(.a11y-cream) {
+  background: #fff1f2;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(244, 63, 94, 0.16) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(245, 158, 11, 0.18) 0%, transparent 38%),
+    radial-gradient(circle at 82% 86%, rgba(251, 113, 133, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 18% 88%, rgba(250, 204, 21, 0.16) 0%, transparent 42%);
+}
+
+body[data-season="lanterns"] .card--rainbow::before {
+  background: linear-gradient(90deg, #ef4444 0%, #f59e0b 34%, #fb7185 68%, #facc15 100%);
+}
+
+/* Mar: Spring Blossoms */
+body[data-season="spring"]:not(.exam-body):not(.a11y-cream) {
+  background: #fefce8;
+  background-image:
+    radial-gradient(circle at 14% 14%, rgba(244, 114, 182, 0.2) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(250, 204, 21, 0.2) 0%, transparent 38%),
+    radial-gradient(circle at 82% 86%, rgba(52, 211, 153, 0.2) 0%, transparent 42%),
+    radial-gradient(circle at 16% 88%, rgba(56, 189, 248, 0.16) 0%, transparent 40%);
+}
+
+body[data-season="spring"] .card--rainbow::before {
+  background: linear-gradient(90deg, #f472b6 0%, #facc15 34%, #34d399 68%, #38bdf8 100%);
+}
+
+/* Apr: Spring Meadow */
+body[data-season="meadow"]:not(.exam-body):not(.a11y-cream) {
+  background: #f0fdf4;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(74, 222, 128, 0.18) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(96, 165, 250, 0.16) 0%, transparent 38%),
+    radial-gradient(circle at 82% 86%, rgba(250, 204, 21, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 18% 88%, rgba(167, 139, 250, 0.16) 0%, transparent 42%);
+}
+
+body[data-season="meadow"] .card--rainbow::before {
+  background: linear-gradient(90deg, #4ade80 0%, #60a5fa 34%, #facc15 68%, #a78bfa 100%);
+}
+
+/* May: Sunshine & Bees */
+body[data-season="sunshine"]:not(.exam-body):not(.a11y-cream) {
+  background: #fefce8;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(250, 204, 21, 0.22) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(245, 158, 11, 0.18) 0%, transparent 38%),
+    radial-gradient(circle at 82% 86%, rgba(45, 212, 191, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 18% 88%, rgba(74, 222, 128, 0.16) 0%, transparent 42%);
+}
+
+body[data-season="sunshine"] .card--rainbow::before {
+  background: linear-gradient(90deg, #f59e0b 0%, #facc15 34%, #4ade80 68%, #2dd4bf 100%);
+}
+
+/* Jun: Sports Day */
+body[data-season="sports"]:not(.exam-body):not(.a11y-cream) {
+  background: #f0f9ff;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(239, 68, 68, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(59, 130, 246, 0.18) 0%, transparent 38%),
+    radial-gradient(circle at 82% 86%, rgba(234, 179, 8, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 18% 88%, rgba(34, 197, 94, 0.16) 0%, transparent 42%);
+}
+
+body[data-season="sports"] .card--rainbow::before {
+  background: linear-gradient(90deg, #ef4444 0%, #3b82f6 33%, #eab308 66%, #22c55e 100%);
+}
+
+/* Jul: Seaside */
+body[data-season="seaside"]:not(.exam-body):not(.a11y-cream) {
+  background: #ecfeff;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(56, 189, 248, 0.2) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(45, 212, 191, 0.2) 0%, transparent 38%),
+    radial-gradient(circle at 82% 86%, rgba(253, 224, 71, 0.18) 0%, transparent 42%),
+    radial-gradient(circle at 18% 88%, rgba(251, 113, 133, 0.14) 0%, transparent 42%);
+}
+
+body[data-season="seaside"] .card--rainbow::before {
+  background: linear-gradient(90deg, #06b6d4 0%, #38bdf8 34%, #fde047 68%, #fb7185 100%);
+}
+
+/* Aug: Summer Camp */
+body[data-season="explorer"]:not(.exam-body):not(.a11y-cream) {
+  background: #f0fdfa;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(20, 184, 166, 0.18) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(245, 158, 11, 0.16) 0%, transparent 38%),
+    radial-gradient(circle at 82% 86%, rgba(56, 189, 248, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 18% 88%, rgba(99, 102, 241, 0.14) 0%, transparent 42%);
+}
+
+body[data-season="explorer"] .card--rainbow::before {
+  background: linear-gradient(90deg, #0f766e 0%, #f59e0b 34%, #38bdf8 68%, #6366f1 100%);
+}
+
+/* Sep: Back to School */
+body[data-season="backtoschool"]:not(.exam-body):not(.a11y-cream) {
+  background: #f8fafc;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(59, 130, 246, 0.16) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(245, 158, 11, 0.16) 0%, transparent 38%),
+    radial-gradient(circle at 82% 86%, rgba(16, 185, 129, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 18% 88%, rgba(139, 92, 246, 0.14) 0%, transparent 42%);
+}
+
+body[data-season="backtoschool"] .card--rainbow::before {
+  background: linear-gradient(90deg, #3b82f6 0%, #f59e0b 34%, #10b981 68%, #8b5cf6 100%);
+}
+
+/* Oct: Halloween */
+body[data-season="halloween"]:not(.exam-body):not(.a11y-cream) {
+  background: #f5f3ff;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(249, 115, 22, 0.2) 0%, transparent 40%),
+    radial-gradient(circle at 88% 12%, rgba(168, 85, 247, 0.22) 0%, transparent 40%),
+    radial-gradient(circle at 82% 86%, rgba(132, 204, 22, 0.14) 0%, transparent 40%),
+    radial-gradient(circle at 16% 88%, rgba(124, 58, 237, 0.16) 0%, transparent 42%);
+}
+
+body[data-season="halloween"] .card--rainbow::before {
+  background: linear-gradient(90deg, #f97316 0%, #7c3aed 35%, #84cc16 68%, #f97316 100%);
+}
+
+/* Nov: Sparkler Night */
+body[data-season="sparklers"]:not(.exam-body):not(.a11y-cream) {
+  background: #eef2ff;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(99, 102, 241, 0.18) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(245, 158, 11, 0.18) 0%, transparent 38%),
+    radial-gradient(circle at 82% 86%, rgba(244, 63, 94, 0.14) 0%, transparent 42%),
+    radial-gradient(circle at 18% 88%, rgba(250, 204, 21, 0.18) 0%, transparent 42%);
+}
+
+body[data-season="sparklers"] .card--rainbow::before {
+  background: linear-gradient(90deg, #4f46e5 0%, #f59e0b 34%, #f43f5e 68%, #facc15 100%);
+}
+
+/* Dec: Winter Wonderland */
+body[data-season="winter"]:not(.exam-body):not(.a11y-cream) {
+  background: #e0f2fe;
+  background-image:
+    radial-gradient(circle at 14% 16%, rgba(244, 63, 94, 0.13) 0%, transparent 40%),
+    radial-gradient(circle at 86% 12%, rgba(250, 204, 21, 0.18) 0%, transparent 38%),
+    radial-gradient(circle at 82% 86%, rgba(52, 211, 153, 0.16) 0%, transparent 42%),
+    radial-gradient(circle at 18% 88%, rgba(56, 189, 248, 0.22) 0%, transparent 42%);
+}
+
+body[data-season="winter"] .card--rainbow::before {
+  background: linear-gradient(90deg, #38bdf8 0%, #34d399 25%, #facc15 50%, #f43f5e 75%, #a78bfa 100%);
+}
+
+#seasonal-lights {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 30px;
+  pointer-events: none;
+  z-index: 26;
+  overflow: hidden;
+}
+
+.seasonal-lights-svg {
+  width: 100%;
+  height: 30px;
+  display: block;
+}
+
+#seasonal-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: 25;
+}
+
+body.exam-body #seasonal-lights,
+body.exam-body #seasonal-canvas {
+  display: none !important;
+}
+
+@keyframes seasonalTwinkle {
+  0%, 100% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px var(--bulb-color, #facc15));
+  }
+  50% {
+    opacity: 0.48;
+    filter: none;
+  }
+}
+
+@keyframes seasonalSway {
+  0%, 100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+.seasonal-bulb {
+  animation: seasonalTwinkle 2.2s ease-in-out infinite;
+}
+
+.seasonal-sway {
+  animation: seasonalSway 3.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #seasonal-canvas {
+    animation: none !important;
+    display: none;
+  }
+
+  .seasonal-bulb,
+  .seasonal-sway {
+    animation: none !important;
+  }
+}

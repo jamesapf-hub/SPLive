@@ -1,4 +1,5 @@
 import { parseSchoolCodeFromHost } from "../school/tenantHost";
+import "./seasonal.css";
 import { initSeasonalTheme } from "./seasonalTheme";
 
 export function registerRootServiceWorker(): void {

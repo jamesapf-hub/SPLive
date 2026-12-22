@@ -1,23 +1,84 @@
 import { describe, expect, it } from "vitest";
-import { detectSeasonForDate, resolveSeasonalTheme } from "./seasonalTheme";
+import {
+  MONTH_TO_SEASON,
+  SEASONAL_THEMES,
+  buildLightsMarkup,
+  detectSeasonForDate,
+  getPreviewThemeFromSearch,
+  getSeasonalThemeMeta,
+  normalizeSeasonalPref,
+  resolveSeasonalTheme,
+  type SeasonalThemePref,
+} from "./seasonalTheme";
 
-describe("seasonalTheme", () => {
-  it("detects Christmas in December, Halloween in October, Spring in March–May, and none otherwise", () => {
-    expect(detectSeasonForDate(new Date(2026, 11, 20))).toBe("christmas");
-    expect(detectSeasonForDate(new Date(2026, 9, 31))).toBe("halloween");
-    expect(detectSeasonForDate(new Date(2026, 2, 1))).toBe("spring");
-    expect(detectSeasonForDate(new Date(2026, 3, 15))).toBe("spring");
-    expect(detectSeasonForDate(new Date(2026, 4, 30))).toBe("spring");
-    expect(detectSeasonForDate(new Date(2026, 0, 10))).toBe("none");
-    expect(detectSeasonForDate(new Date(2026, 6, 18))).toBe("none");
+describe("seasonalTheme (12-month calendar)", () => {
+  it("maps every calendar month (Jan–Dec) to its inclusive UK primary theme", () => {
+    const expected = [
+      "stargazing",
+      "lanterns",
+      "spring",
+      "meadow",
+      "sunshine",
+      "sports",
+      "seaside",
+      "explorer",
+      "backtoschool",
+      "halloween",
+      "sparklers",
+      "winter",
+    ];
+    expect(MONTH_TO_SEASON).toEqual(expected);
+    for (let month = 0; month < 12; month += 1) {
+      expect(detectSeasonForDate(new Date(2026, month, 15))).toBe(expected[month]);
+    }
+    expect(SEASONAL_THEMES).toHaveLength(12);
+    expect(getSeasonalThemeMeta("winter")?.emoji).toBe("⛄");
+    expect(getSeasonalThemeMeta("halloween")?.emoji).toBe("🎃");
+    expect(getSeasonalThemeMeta("none")).toBeNull();
+  });
+
+  it("normalizes legacy 'christmas' preference to 'winter' and ignores invalid values", () => {
+    expect(normalizeSeasonalPref("christmas")).toBe("winter");
+    expect(normalizeSeasonalPref("  Christmas ")).toBe("winter");
+    expect(normalizeSeasonalPref("auto")).toBe("auto");
+    expect(normalizeSeasonalPref("none")).toBe("none");
+    expect(normalizeSeasonalPref("not-a-theme")).toBeNull();
+    expect(normalizeSeasonalPref("")).toBeNull();
   });
 
   it("respects explicit overrides over auto date detection", () => {
     const july = new Date(2026, 6, 18);
-    expect(resolveSeasonalTheme("auto", july)).toBe("none");
-    expect(resolveSeasonalTheme("christmas", july)).toBe("christmas");
-    expect(resolveSeasonalTheme("halloween", july)).toBe("halloween");
-    expect(resolveSeasonalTheme("spring", july)).toBe("spring");
-    expect(resolveSeasonalTheme("none", new Date(2026, 11, 25))).toBe("none");
+    const dec = new Date(2026, 11, 25);
+    expect(resolveSeasonalTheme("auto", july, "")).toBe("seaside");
+    expect(resolveSeasonalTheme("auto", dec, "")).toBe("winter");
+    expect(resolveSeasonalTheme("winter", july, "")).toBe("winter");
+    expect(resolveSeasonalTheme("halloween", july, "")).toBe("halloween");
+    expect(resolveSeasonalTheme("sparklers", july, "")).toBe("sparklers");
+    expect(resolveSeasonalTheme("christmas" as SeasonalThemePref, july, "")).toBe("winter");
+    expect(resolveSeasonalTheme("none", dec, "")).toBe("none");
+  });
+
+  it("supports non-persisted ?theme=<id> URL preview overrides", () => {
+    const july = new Date(2026, 6, 18);
+    const dec = new Date(2026, 11, 25);
+    expect(getPreviewThemeFromSearch("?theme=sparklers")).toBe("sparklers");
+    expect(getPreviewThemeFromSearch("?theme=christmas")).toBe("winter");
+    expect(getPreviewThemeFromSearch("?theme=bogus")).toBeNull();
+
+    expect(resolveSeasonalTheme("auto", july, "?theme=sparklers")).toBe("sparklers");
+    expect(resolveSeasonalTheme("none", dec, "?theme=meadow")).toBe("meadow");
+    expect(resolveSeasonalTheme("auto", dec, "?theme=christmas")).toBe("winter");
+    expect(resolveSeasonalTheme("auto", dec, "?theme=none")).toBe("none");
+    expect(resolveSeasonalTheme("auto", dec, "?theme=bogus")).toBe("winter");
+  });
+
+  it("generates valid SVG garland markup for all 12 themes and empty string for 'none'", () => {
+    expect(buildLightsMarkup("none")).toBe("");
+    for (const meta of SEASONAL_THEMES) {
+      const markup = buildLightsMarkup(meta.id);
+      expect(markup).toContain("<svg ");
+      expect(markup).toContain('class="seasonal-lights-svg"');
+      expect(markup).toContain("</svg>");
+    }
   });
 });
