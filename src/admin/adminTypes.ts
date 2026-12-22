@@ -1,6 +1,6 @@
 import type { SchoolStatus, StaffAuthMode } from "../school/tenantHost";
 
-export type AdminView = "overview" | "schools" | "new" | "audit";
+export type AdminView = "overview" | "schools" | "demo" | "new" | "audit";
 export type StatusFilter = "all" | "pilot" | "active" | "suspended";
 export type ThemePreference = "light" | "dark" | "system";
 
@@ -126,6 +126,24 @@ export interface DemoCredentialsBanner {
     pin: string;
   };
   counts: { classes: number; pupils: number; batches: number };
+}
+
+export interface DemoPackRecord extends DemoCredentialsBanner {
+  createdAt: number;
+  createdBy: string;
+}
+
+export function formatDemoPackText(demo: DemoCredentialsBanner): string {
+  return [
+    `SPLive Pilot School ${demo.code}`,
+    `Staff Portal: ${demo.staffUrl}`,
+    `Admin Login (Whole School): ${demo.adminLogin.email} / ${demo.adminLogin.password}`,
+    `Teacher Login (${demo.teacherLogin.classLabel}): ${demo.teacherLogin.email} / ${demo.teacherLogin.password}`,
+    `Name Vault Passphrase: ${demo.vaultPassphrase}`,
+    `Recovery Key: ${demo.recoveryKey}`,
+    `Pupil Portal: ${demo.portalUrl}`,
+    `Sample Pupil (${demo.samplePupil.displayName}, ${demo.samplePupil.classLabel}): ${demo.samplePupil.handle} / ${demo.samplePupil.pin}`,
+  ].join("\n");
 }
 
 export const AUTH_MODE_LABELS: Record<StaffAuthMode, string> = {

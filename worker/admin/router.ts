@@ -381,6 +381,32 @@ export async function handleAdminRequest(
     });
   }
 
+  if (apiPath === "/api/admin/demos" && request.method === "GET") {
+    const res = await env.SCHOOLS_REGISTRY.prepare(
+      "SELECT d.school_code, d.payload_json, d.created_at, d.created_by FROM admin_demo_packs d INNER JOIN schools s ON s.code = d.school_code WHERE s.status = 'pilot' ORDER BY d.created_at DESC"
+    ).all<{
+      school_code: string;
+      payload_json: string;
+      created_at: number;
+      created_by: string;
+    }>();
+
+    const demos: Array<Record<string, unknown>> = [];
+    for (const row of res.results) {
+      try {
+        const parsed = JSON.parse(row.payload_json) as Record<string, unknown>;
+        demos.push({
+          ...parsed,
+          createdAt: row.created_at,
+          createdBy: row.created_by,
+        });
+      } catch {
+        // Skip malformed legacy demo records safely.
+      }
+    }
+    return noStoreJson({ demos });
+  }
+
   if (apiPath === "/api/admin/schools" && request.method === "GET") {
     const [schoolsResult, auditResult] = await Promise.all([
       env.SCHOOLS_REGISTRY.prepare(
@@ -475,7 +501,10 @@ export async function handleAdminRequest(
       body: JSON.stringify({ code, authModes }),
     });
     if (!initRes.ok) {
-      await env.SCHOOLS_REGISTRY.prepare("DELETE FROM schools WHERE code = ?").bind(code).run();
+      await env.SCHOOLS_REGISTRY.prepare("DELETE FROM admin_demo_packs WHERE school_code = ?")
+      .bind(code)
+      .run();
+    await env.SCHOOLS_REGISTRY.prepare("DELETE FROM schools WHERE code = ?").bind(code).run();
       return noStoreJson({ error: "Failed to initialise school tenant database." }, 502);
     }
 
@@ -587,12 +616,24 @@ export async function handleAdminRequest(
     });
 
     const portalUrl = buildSchoolOrigin(code);
+    const payload = {
+      code,
+      portalUrl,
+      staffUrl: `${portalUrl}/staff/`,
+      ...data,
+    };
+
+    await env.SCHOOLS_REGISTRY.prepare(
+      "INSERT INTO admin_demo_packs (school_code, payload_json, created_at, created_by) VALUES (?, ?, ?, ?) ON CONFLICT(school_code) DO UPDATE SET payload_json = excluded.payload_json, created_at = excluded.created_at, created_by = excluded.created_by"
+    )
+      .bind(code, JSON.stringify(payload), now, actorEmail)
+      .run();
+
     return noStoreJson(
       {
-        code,
-        portalUrl,
-        staffUrl: `${portalUrl}/staff/`,
-        ...data,
+        ...payload,
+        createdAt: now,
+        createdBy: actorEmail,
       },
       201
     );
@@ -745,6 +786,14 @@ export async function handleAdminRequest(
       .bind(nextStatus, nextAuthModesJson, nextMaxPupils, updatedAt, code)
       .run();
 
+    if (nextStatus === "active") {
+      await env.SCHOOLS_REGISTRY.prepare(
+        "DELETE FROM admin_demo_packs WHERE school_code = ?"
+      )
+        .bind(code)
+        .run();
+    }
+
     const stub = env.getTenantStub(code);
     await stub.fetch("https://tenant/internal/config", {
       method: "POST",
@@ -799,6 +848,9 @@ export async function handleAdminRequest(
       return noStoreJson({ error: "Failed to wipe school tenant storage." }, 502);
     }
 
+    await env.SCHOOLS_REGISTRY.prepare("DELETE FROM admin_demo_packs WHERE school_code = ?")
+      .bind(code)
+      .run();
     await env.SCHOOLS_REGISTRY.prepare("DELETE FROM schools WHERE code = ?").bind(code).run();
     await writeAuditLog(env.SCHOOLS_REGISTRY, actorEmail, "wipe_school", code, {
       wiped: true,

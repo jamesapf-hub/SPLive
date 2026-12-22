@@ -14,6 +14,7 @@ interface AdminSidebarProps {
   buildViewHref: (view: AdminView) => string;
   onNavigate: (view: AdminView) => void;
   schoolsCount: number;
+  demosCount: number;
   auditCount: number;
   operatorEmail: string;
   authMode: "access" | "breakglass" | null;
@@ -46,6 +47,16 @@ function SchoolIcon() {
       <path d="M5 21V9l7-5 7 5v12" />
       <path d="M9 21v-6h6v6" />
       <path d="M10 11h4" />
+    </svg>
+  );
+}
+
+function DemoIcon() {
+  return (
+    <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 3h6" />
+      <path d="M10 3v6.5L5.2 18a2 2 0 0 0 1.7 3h10.2a2 2 0 0 0 1.7-3L14 9.5V3" />
+      <path d="M8.5 14h7" />
     </svg>
   );
 }
@@ -122,6 +133,7 @@ export function AdminSidebar({
   buildViewHref,
   onNavigate,
   schoolsCount,
+  demosCount,
   auditCount,
   operatorEmail,
   authMode,
@@ -229,6 +241,22 @@ export function AdminSidebar({
               <>
                 <span className="admin-nav-label">Schools</span>
                 <span className="admin-nav-count">{schoolsCount}</span>
+              </>
+            )}
+          </a>
+
+          <a
+            href={buildViewHref("demo")}
+            className={`admin-nav-item${activeView === "demo" ? " admin-nav-item--active" : ""}`}
+            aria-current={activeView === "demo" ? "page" : undefined}
+            onClick={(e) => handleNavClick(e, "demo")}
+            title={collapsed ? "Demo" : undefined}
+          >
+            <DemoIcon />
+            {!collapsed && (
+              <>
+                <span className="admin-nav-label">Demo</span>
+                <span className="admin-nav-count">{demosCount}</span>
               </>
             )}
           </a>

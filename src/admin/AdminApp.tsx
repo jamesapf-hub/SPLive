@@ -3,6 +3,7 @@ import {
   ALL_STAFF_AUTH_MODES,
   type StaffAuthMode,
 } from "../school/tenantHost";
+import { AdminDemoView } from "./AdminDemoView";
 import { AdminOverviewView } from "./AdminOverviewView";
 import { AdminSidebar } from "./AdminSidebar";
 import {
@@ -14,11 +15,13 @@ import {
 } from "./AdminViews";
 import {
   formatDateTime,
+  formatDemoPackText,
   isPlainPrimaryClick,
   type AdminOverviewData,
   type AdminView,
   type AuditEntry,
   type DemoCredentialsBanner,
+  type DemoPackRecord,
   type SchoolRecord,
   type SchoolSummary,
   type SetupLinkBanner,
@@ -32,6 +35,7 @@ const SIDEBAR_STORAGE_KEY = "splive_admin_sidebar_collapsed";
 const VIEW_TITLES: Record<AdminView, string> = {
   overview: "Overview",
   schools: "Schools",
+  demo: "Demo",
   new: "Provision School",
   audit: "Audit Log",
 };
@@ -44,7 +48,7 @@ function readInitialRoute(): {
   const params = new URLSearchParams(window.location.search);
   const rawView = params.get("view");
   const view: AdminView =
-    rawView === "schools" || rawView === "new" || rawView === "audit"
+    rawView === "schools" || rawView === "demo" || rawView === "new" || rawView === "audit"
       ? rawView
       : "overview";
   const rawStatus = params.get("status");
@@ -65,7 +69,9 @@ function buildUrl(
   const params = new URLSearchParams();
   if (view !== "overview") params.set("view", view);
   if (view === "schools" && status !== "all") params.set("status", status);
-  if (view !== "new" && view !== "overview" && query.trim()) params.set("q", query.trim());
+  if (view !== "new" && view !== "overview" && view !== "demo" && query.trim()) {
+    params.set("q", query.trim());
+  }
   const qs = params.toString();
   return qs ? `${pathname}?${qs}` : pathname;
 }
@@ -159,8 +165,10 @@ export function AdminApp() {
   const [bgSubmitting, setBgSubmitting] = useState<boolean>(false);
 
   const [schools, setSchools] = useState<SchoolRecord[]>([]);
+  const [demos, setDemos] = useState<DemoPackRecord[]>([]);
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
+  const [creatingDemo, setCreatingDemo] = useState<boolean>(false);
   const [summaries, setSummaries] = useState<Record<string, SchoolSummary>>({});
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>("");
@@ -290,9 +298,10 @@ export function AdminApp() {
           return;
         }
         if (!meRes.ok) throw new Error(await readErrorMessage(meRes));
-        const [listRes, ovRes] = await Promise.all([
+        const [listRes, ovRes, demosRes] = await Promise.all([
           fetch(`${apiBase}/schools`, { cache: "no-store" }),
           fetch(`${apiBase}/overview`, { cache: "no-store" }),
+          fetch(`${apiBase}/demos`, { cache: "no-store" }),
         ]);
         if (listRes.status === 401) {
           setNeedsBreakGlassLogin(true);
@@ -310,6 +319,9 @@ export function AdminApp() {
           auditLog: AuditEntry[];
         };
         const ovData = ovRes.ok ? ((await ovRes.json()) as AdminOverviewData) : null;
+        const demosData = demosRes.ok
+          ? ((await demosRes.json()) as { demos: DemoPackRecord[] })
+          : { demos: [] };
         setNeedsBreakGlassLogin(false);
         setOperatorEmail(meData.email);
         setAuthMode(meData.authMode ?? "breakglass");
@@ -317,13 +329,15 @@ export function AdminApp() {
         setSchools(listData.schools);
         setAuditLog(listData.auditLog);
         setOverview(ovData);
+        setDemos(demosData.demos);
         return;
       }
 
-      const [meRes, listRes, ovRes] = await Promise.all([
+      const [meRes, listRes, ovRes, demosRes] = await Promise.all([
         fetch(`${apiBase}/me`, { cache: "no-store" }),
         fetch(`${apiBase}/schools`, { cache: "no-store" }),
         fetch(`${apiBase}/overview`, { cache: "no-store" }),
+        fetch(`${apiBase}/demos`, { cache: "no-store" }),
       ]);
       if (!meRes.ok) throw new Error(await readErrorMessage(meRes));
       if (!listRes.ok) throw new Error(await readErrorMessage(listRes));
@@ -338,12 +352,16 @@ export function AdminApp() {
         auditLog: AuditEntry[];
       };
       const ovData = ovRes.ok ? ((await ovRes.json()) as AdminOverviewData) : null;
+      const demosData = demosRes.ok
+        ? ((await demosRes.json()) as { demos: DemoPackRecord[] })
+        : { demos: [] };
       setOperatorEmail(meData.email);
       setAuthMode(meData.authMode ?? "access");
       setBreakGlassExpiresAt(meData.expiresAt ?? null);
       setSchools(listData.schools);
       setAuditLog(listData.auditLog);
       setOverview(ovData);
+      setDemos(demosData.demos);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load operator console.");
     } finally {
@@ -599,6 +617,7 @@ export function AdminApp() {
       const data = (await res.json()) as DemoCredentialsBanner;
       setSetupBanner(null);
       setDemoBanner(data);
+      navigateView("demo");
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load demo data.");
@@ -609,21 +628,44 @@ export function AdminApp() {
 
   async function handleCopyDemoPack() {
     if (!demoBanner) return;
-    const text = [
-      `SPLive Pilot School ${demoBanner.code}`,
-      `Staff Portal: ${demoBanner.staffUrl}`,
-      `Admin Login (Whole School): ${demoBanner.adminLogin.email} / ${demoBanner.adminLogin.password}`,
-      `Teacher Login (${demoBanner.teacherLogin.classLabel}): ${demoBanner.teacherLogin.email} / ${demoBanner.teacherLogin.password}`,
-      `Name Vault Passphrase: ${demoBanner.vaultPassphrase}`,
-      `Recovery Key: ${demoBanner.recoveryKey}`,
-      `Pupil Portal: ${demoBanner.portalUrl}`,
-      `Sample Pupil (${demoBanner.samplePupil.displayName}, ${demoBanner.samplePupil.classLabel}): ${demoBanner.samplePupil.handle} / ${demoBanner.samplePupil.pin}`,
-    ].join("\n");
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(formatDemoPackText(demoBanner));
       setDemoCopied(true);
     } catch {
       setError("Clipboard copy failed. Please copy the demo pack manually.");
+    }
+  }
+
+  async function handleCreateDemoSchool() {
+    setCreatingDemo(true);
+    setError("");
+    setDemoCopied(false);
+    try {
+      const createRes = await fetch(`${apiBase}/schools`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: "pilot",
+          maxPupils: 600,
+          authModes: ["local"],
+        }),
+      });
+      if (!createRes.ok) throw new Error(await readErrorMessage(createRes));
+      const { school } = (await createRes.json()) as { school: SchoolRecord };
+
+      const seedRes = await fetch(`${apiBase}/schools/${school.code}/seed-demo`, {
+        method: "POST",
+      });
+      if (!seedRes.ok) throw new Error(await readErrorMessage(seedRes));
+      const seeded = (await seedRes.json()) as DemoCredentialsBanner;
+      setSetupBanner(null);
+      setDemoBanner(seeded);
+      navigateView("demo");
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create demo school.");
+    } finally {
+      setCreatingDemo(false);
     }
   }
 
@@ -684,9 +726,16 @@ export function AdminApp() {
   const activeCount =
     activeView === "schools"
       ? filteredSchools.length
-      : activeView === "audit"
-        ? filteredAudit.length
-        : null;
+      : activeView === "demo"
+        ? demos.length
+        : activeView === "audit"
+          ? filteredAudit.length
+          : null;
+
+  const emptyPilotSchools = useMemo(() => {
+    const seededCodes = new Set(demos.map((d) => d.code));
+    return schools.filter((s) => s.status === "pilot" && !seededCodes.has(s.code));
+  }, [demos, schools]);
 
   return (
     <div className="admin-shell">
@@ -695,6 +744,7 @@ export function AdminApp() {
         buildViewHref={buildViewHref}
         onNavigate={(view) => navigateView(view)}
         schoolsCount={schools.length}
+        demosCount={demos.length}
         auditCount={auditLog.length}
         operatorEmail={operatorEmail}
         authMode={authMode}
@@ -732,7 +782,7 @@ export function AdminApp() {
           </div>
 
           <div className="admin-topbar-center">
-            {activeView !== "new" && activeView !== "overview" && (
+            {activeView !== "new" && activeView !== "overview" && activeView !== "demo" && (
               <div className="admin-search-wrap">
                 <div className="admin-search-halo" aria-hidden="true" />
                 <div className="admin-search-box">
@@ -926,6 +976,20 @@ export function AdminApp() {
               loading={loading}
               overview={overview}
               onOpenSchools={() => navigateView("schools", "all")}
+            />
+          )}
+
+          {activeView === "demo" && (
+            <AdminDemoView
+              loading={loading}
+              demos={demos}
+              emptyPilotSchools={emptyPilotSchools}
+              busyCode={busyCode}
+              creatingDemo={creatingDemo}
+              onCreateDemoSchool={() => void handleCreateDemoSchool()}
+              onSeedDemo={(code) => void handleSeedDemo(code)}
+              onWipeSchool={(code) => void handleWipeSchool(code)}
+              onError={setError}
             />
           )}
 

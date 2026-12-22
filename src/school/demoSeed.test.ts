@@ -52,6 +52,10 @@ async function openMemoryDb(): Promise<{ db: NodeSqliteDb; sql: SqlAdapter }> {
 
 function createRegistry() {
   const schools = new Map<string, RegistrySchoolRow>();
+  const demoPacks = new Map<
+    string,
+    { school_code: string; payload_json: string; created_at: number; created_by: string }
+  >();
   const audit: AuditLogRow[] = [];
   const db: SchoolRegistryDB = {
     prepare(query: string): SchoolRegistryStatement {
@@ -68,6 +72,12 @@ function createRegistry() {
           return null;
         },
         async all<T>() {
+          if (query.includes("FROM admin_demo_packs")) {
+            const joined = [...demoPacks.values()].filter(
+              (d) => schools.get(d.school_code)?.status === "pilot"
+            );
+            return { results: joined as T[] };
+          }
           if (query.includes("FROM schools")) {
             return { results: [...schools.values()] as T[] };
           }
@@ -77,7 +87,17 @@ function createRegistry() {
           return { results: [] as T[] };
         },
         async run() {
-          if (query.startsWith("UPDATE schools SET dpa_version = ?")) {
+          if (query.startsWith("INSERT INTO admin_demo_packs")) {
+            const [code, payloadJson, createdAt, createdBy] = args;
+            demoPacks.set(String(code), {
+              school_code: String(code),
+              payload_json: String(payloadJson),
+              created_at: Number(createdAt),
+              created_by: String(createdBy),
+            });
+          } else if (query.startsWith("DELETE FROM admin_demo_packs")) {
+            demoPacks.delete(String(args[0]));
+          } else if (query.startsWith("UPDATE schools SET dpa_version = ?")) {
             const [dpaVersion, dpaAcceptedAt, dpaAcceptedBy, updatedAt, code] = args;
             const prev = schools.get(String(code));
             if (prev) {
@@ -86,6 +106,18 @@ function createRegistry() {
                 dpa_version: String(dpaVersion),
                 dpa_accepted_at: Number(dpaAcceptedAt),
                 dpa_accepted_by: String(dpaAcceptedBy),
+                updated_at: Number(updatedAt),
+              });
+            }
+          } else if (query.startsWith("UPDATE schools SET status = ?")) {
+            const [status, authModesJson, maxPupils, updatedAt, code] = args;
+            const prev = schools.get(String(code));
+            if (prev) {
+              schools.set(String(code), {
+                ...prev,
+                status: status as RegistrySchoolRow["status"],
+                auth_modes_json: String(authModesJson),
+                max_pupils: Number(maxPupils),
                 updated_at: Number(updatedAt),
               });
             }
@@ -307,6 +339,39 @@ describe("Pilot Demo Seeder", () => {
         opts
       );
       expect(pupilLoginRes.status).toBe(200);
+
+      // 8. Demo tab persistence (GET /api/admin/demos) & cleanup on promotion to Active.
+      const demosRes = await handleAdminRequest(
+        new Request("https://learn-admin.splive.uk/api/admin/demos", {
+          headers: authHeaders,
+        }),
+        adminEnv
+      );
+      expect(demosRes.status).toBe(200);
+      const demosData = (await demosRes.json()) as {
+        demos: Array<{ code: string; adminLogin: { email: string } }>;
+      };
+      expect(demosData.demos).toHaveLength(1);
+      expect(demosData.demos[0].code).toBe("90001");
+      expect(demosData.demos[0].adminLogin.email).toBe("headteacher@demo-school.example");
+
+      const promoteRes = await handleAdminRequest(
+        new Request("https://learn-admin.splive.uk/api/admin/schools/90001", {
+          method: "PATCH",
+          headers: { ...authHeaders, "Content-Type": "application/json" },
+          body: JSON.stringify({ status: "active" }),
+        }),
+        adminEnv
+      );
+      expect(promoteRes.status).toBe(200);
+
+      const demosAfter = await handleAdminRequest(
+        new Request("https://learn-admin.splive.uk/api/admin/demos", {
+          headers: authHeaders,
+        }),
+        adminEnv
+      );
+      expect(((await demosAfter.json()) as { demos: unknown[] }).demos).toHaveLength(0);
     } finally {
       sqliteDb.close();
     }
