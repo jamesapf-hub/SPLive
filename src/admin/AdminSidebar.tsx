@@ -22,8 +22,6 @@ interface AdminSidebarProps {
   isRefreshing: boolean;
   theme: ThemePreference;
   onThemeChange: (next: ThemePreference) => void;
-  isOnline: boolean;
-  hasError: boolean;
   collapsed: boolean;
   onToggleCollapse: () => void;
   mobileOpen: boolean;
@@ -113,24 +111,6 @@ function RefreshIcon() {
   );
 }
 
-function ShieldStatusIcon({ ok }: { ok: boolean }) {
-  if (!ok) {
-    return (
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
-        <path d="M12 9v4" />
-        <path d="M12 17h.01" />
-      </svg>
-    );
-  }
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
-      <path d="m9 12 2 2 4-4" />
-    </svg>
-  );
-}
-
 const THEME_OPTIONS: Array<{ value: ThemePreference; label: string }> = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
@@ -150,8 +130,6 @@ export function AdminSidebar({
   isRefreshing,
   theme,
   onThemeChange,
-  isOnline,
-  hasError,
   collapsed,
   onToggleCollapse,
   mobileOpen,
@@ -170,12 +148,6 @@ export function AdminSidebar({
     authMode === "breakglass"
       ? "Break-Glass Mode"
       : `${getGreetingForHour(now.getHours())}, ${displayName}`;
-  const isHealthy = isOnline && !hasError;
-  const statusLabel = !isOnline
-    ? "System Offline"
-    : hasError
-      ? "Attention Needed"
-      : "Console Ready";
 
   function handleNavClick(
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -344,14 +316,6 @@ export function AdminSidebar({
               ))}
             </div>
           )}
-
-          <div
-            className={`admin-health-row${isHealthy ? "" : " admin-health-row--warn"}`}
-            title={statusLabel}
-          >
-            <ShieldStatusIcon ok={isHealthy} />
-            {!collapsed && <span>{statusLabel}</span>}
-          </div>
         </div>
       </aside>
     </>

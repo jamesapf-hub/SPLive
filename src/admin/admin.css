@@ -467,24 +467,6 @@ html.dark .admin-avatar {
   color: var(--nav-active-ink);
 }
 
-.admin-health-row {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--mint-dark);
-  padding: 0.1rem 0.25rem;
-}
-
-html.dark .admin-health-row {
-  color: #34d399;
-}
-
-.admin-health-row--warn {
-  color: var(--amber-text);
-}
-
 /* ============================================================================
  * Main Column & Single-Row Unified Topbar
  * ============================================================================ */

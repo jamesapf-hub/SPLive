@@ -147,7 +147,6 @@ export function AdminApp() {
   const [theme, setTheme] = useState<ThemePreference>(readStoredTheme);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readStoredCollapsed);
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
-  const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
 
   const [operatorEmail, setOperatorEmail] = useState<string>("");
   const [authMode, setAuthMode] = useState<"access" | "breakglass" | null>(null);
@@ -208,18 +207,6 @@ export function AdminApp() {
       // Ignore storage errors.
     }
   }, [sidebarCollapsed]);
-
-  // Track real browser connectivity
-  useEffect(() => {
-    const onOnline = () => setIsOnline(true);
-    const onOffline = () => setIsOnline(false);
-    window.addEventListener("online", onOnline);
-    window.addEventListener("offline", onOffline);
-    return () => {
-      window.removeEventListener("online", onOnline);
-      window.removeEventListener("offline", onOffline);
-    };
-  }, []);
 
   // Sync browser Back/Forward
   useEffect(() => {
@@ -670,8 +657,6 @@ export function AdminApp() {
         isRefreshing={loading}
         theme={theme}
         onThemeChange={setTheme}
-        isOnline={isOnline}
-        hasError={Boolean(error)}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
         mobileOpen={mobileMenuOpen}
