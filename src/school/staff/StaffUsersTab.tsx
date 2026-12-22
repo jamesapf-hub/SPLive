@@ -3,6 +3,7 @@ import type { StaffAuthMode } from "../tenantHost";
 import {
   staffApi,
   type ClassRecord,
+  type SsoPolicy,
   type StaffRole,
   type StaffUserRecord,
 } from "./api";
@@ -32,6 +33,16 @@ export function StaffUsersTab({ authModes, classes }: StaffUsersTabProps) {
   const [selectedClassIds, setSelectedClassIds] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
 
+  // SSO tenant lock & Entra group mapping state
+  const [domainsInput, setDomainsInput] = useState("");
+  const [entraTenantId, setEntraTenantId] = useState("");
+  const [googleHd, setGoogleHd] = useState("");
+  const [adminGroupId, setAdminGroupId] = useState("");
+  const [sltGroupId, setSltGroupId] = useState("");
+  const [teacherGroupId, setTeacherGroupId] = useState("");
+  const [savingPolicy, setSavingPolicy] = useState(false);
+  const [policyNotice, setPolicyNotice] = useState("");
+
   const loadUsers = useCallback(async () => {
     setLoading(true);
     setError("");
@@ -48,6 +59,59 @@ export function StaffUsersTab({ authModes, classes }: StaffUsersTabProps) {
   useEffect(() => {
     void loadUsers();
   }, [loadUsers]);
+
+  useEffect(() => {
+    void staffApi
+      .getSsoPolicy()
+      .then(({ policy }) => {
+        setDomainsInput(policy.allowedDomains.join(", "));
+        setEntraTenantId(policy.entraTenantId ?? "");
+        setGoogleHd(policy.googleHostedDomain ?? "");
+        setAdminGroupId(policy.entraAdminGroupId ?? "");
+        setSltGroupId(policy.entraSltGroupId ?? "");
+        setTeacherGroupId(policy.entraTeacherGroupId ?? "");
+      })
+      .catch(() => undefined);
+  }, []);
+
+  async function handleSavePolicy(e: FormEvent) {
+    e.preventDefault();
+    setSavingPolicy(true);
+    setError("");
+    setPolicyNotice("");
+    try {
+      const payload: SsoPolicy = {
+        allowedDomains: domainsInput
+          .split(",")
+          .map((d) => d.trim().toLowerCase().replace(/^@/, ""))
+          .filter(Boolean),
+        entraTenantId: entraTenantId.trim() || null,
+        googleHostedDomain: googleHd.trim().toLowerCase() || null,
+        entraAdminGroupId: adminGroupId.trim() || null,
+        entraSltGroupId: sltGroupId.trim() || null,
+        entraTeacherGroupId: teacherGroupId.trim() || null,
+      };
+      const res = await staffApi.putSsoPolicy(payload);
+      setDomainsInput(res.policy.allowedDomains.join(", "));
+      setPolicyNotice("SSO domain, tenant lock, and Entra group mapping saved.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save SSO policy.");
+    } finally {
+      setSavingPolicy(false);
+    }
+  }
+
+  async function handleResetMfa(user: StaffUserRecord) {
+    const ok = window.confirm(`Reset 2FA authenticator for ${user.email}?`);
+    if (!ok) return;
+    setError("");
+    try {
+      await staffApi.resetStaffMfa(user.id);
+      await loadUsers();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to reset 2FA.");
+    }
+  }
 
   function toggleInviteClass(classId: string) {
     setSelectedClassIds((prev) =>
@@ -277,13 +341,24 @@ export function StaffUsersTab({ authModes, classes }: StaffUsersTabProps) {
                       </span>
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="btn btn--secondary btn--sm"
-                        onClick={() => void handleToggleActive(user)}
-                      >
-                        {user.active ? "Disable" : "Enable"}
-                      </button>
+                      <div className="action-group">
+                        {user.mfaEnabled && (
+                          <button
+                            type="button"
+                            className="btn btn--secondary btn--sm"
+                            onClick={() => void handleResetMfa(user)}
+                          >
+                            Reset 2FA
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn--secondary btn--sm"
+                          onClick={() => void handleToggleActive(user)}
+                        >
+                          {user.active ? "Disable" : "Enable"}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -291,6 +366,88 @@ export function StaffUsersTab({ authModes, classes }: StaffUsersTabProps) {
             </table>
           </div>
         )}
+      </section>
+
+      <section className="panel">
+        <div>
+          <h2 className="panel-title">SSO Domain Lock &amp; Microsoft Entra Groups</h2>
+          <p className="muted">
+            Restrict SSO sign-ins to your school&apos;s own domain, Microsoft Entra Tenant ID (
+            <code>tid</code>), or Google Workspace Hosted Domain (<code>hd</code>). Central OAuth
+            callback: <code>https://auth.splive.uk/sso/callback/microsoft</code> (or{" "}
+            <code>/google</code>).
+          </p>
+        </div>
+
+        {policyNotice && <div className="banner banner--success">{policyNotice}</div>}
+
+        <form className="form-stack" onSubmit={(e) => void handleSavePolicy(e)}>
+          <div className="field-row">
+            <label className="field">
+              <span>Allowed email domains (comma-separated)</span>
+              <input
+                type="text"
+                placeholder="oakwood.sch.uk"
+                value={domainsInput}
+                onChange={(e) => setDomainsInput(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Microsoft Entra Tenant ID (tid)</span>
+              <input
+                type="text"
+                placeholder="Optional GUID"
+                value={entraTenantId}
+                onChange={(e) => setEntraTenantId(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Google Hosted Domain (hd)</span>
+              <input
+                type="text"
+                placeholder="e.g. oakwood.sch.uk"
+                value={googleHd}
+                onChange={(e) => setGoogleHd(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div className="field-row">
+            <label className="field">
+              <span>Entra Admin Group Object ID (optional)</span>
+              <input
+                type="text"
+                placeholder="Maps group → School Admin"
+                value={adminGroupId}
+                onChange={(e) => setAdminGroupId(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Entra SLT Group Object ID (optional)</span>
+              <input
+                type="text"
+                placeholder="Maps group → SLT (read-only)"
+                value={sltGroupId}
+                onChange={(e) => setSltGroupId(e.target.value)}
+              />
+            </label>
+            <label className="field">
+              <span>Entra Teacher Group Object ID (optional)</span>
+              <input
+                type="text"
+                placeholder="Maps group → Teacher"
+                value={teacherGroupId}
+                onChange={(e) => setTeacherGroupId(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div>
+            <button type="submit" className="btn btn--primary" disabled={savingPolicy}>
+              {savingPolicy ? "Saving…" : "Save SSO & Group Policy"}
+            </button>
+          </div>
+        </form>
       </section>
     </div>
   );

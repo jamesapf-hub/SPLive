@@ -45,6 +45,7 @@ interface SetupLinkBanner {
   code: string;
   setupUrl: string;
   expiresAt: number;
+  label?: string;
 }
 
 const AUTH_MODE_LABELS: Record<StaffAuthMode, string> = {
@@ -91,6 +92,12 @@ export function AdminApp() {
   const [newMaxPupils, setNewMaxPupils] = useState<string>("600");
   const [newAuthModes, setNewAuthModes] = useState<StaffAuthMode[]>([...ALL_STAFF_AUTH_MODES]);
   const [creating, setCreating] = useState<boolean>(false);
+
+  // Support session state
+  const [supportTarget, setSupportTarget] = useState<string | null>(null);
+  const [supportReason, setSupportReason] = useState<string>("");
+  const [supportBreakGlass, setSupportBreakGlass] = useState<boolean>(false);
+  const [supportNeedsBreakGlass, setSupportNeedsBreakGlass] = useState<boolean>(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -255,6 +262,52 @@ export function AdminApp() {
     }
   }
 
+  async function handleStartSupport(event: FormEvent) {
+    event.preventDefault();
+    if (!supportTarget) return;
+    setBusyCode(supportTarget);
+    setError("");
+    setCopied(false);
+    try {
+      const res = await fetch(`/api/admin/schools/${supportTarget}/support-session`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          reason: supportReason.trim(),
+          breakGlass: supportBreakGlass,
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        supportUrl?: string;
+        expiresAt?: number;
+        error?: string;
+        requiresBreakGlass?: boolean;
+      } | null;
+      if (!res.ok || !data?.supportUrl) {
+        if (data?.requiresBreakGlass) {
+          setSupportNeedsBreakGlass(true);
+        }
+        setError(data?.error ?? `Support session failed (${res.status})`);
+        return;
+      }
+      setSetupBanner({
+        code: supportTarget,
+        setupUrl: data.supportUrl,
+        expiresAt: data.expiresAt ?? Date.now() + 30 * 60_000,
+        label: `Audited 30-min Support Session for School ${supportTarget}`,
+      });
+      setSupportTarget(null);
+      setSupportReason("");
+      setSupportBreakGlass(false);
+      setSupportNeedsBreakGlass(false);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to create support session.");
+    } finally {
+      setBusyCode("");
+    }
+  }
+
   async function handleCopySetupUrl() {
     if (!setupBanner) return;
     try {
@@ -294,15 +347,25 @@ export function AdminApp() {
       {setupBanner && (
         <div className="banner banner--success">
           <div>
-            <strong>One-time setup link for School {setupBanner.code}</strong>
+            <strong>{setupBanner.label ?? `One-time setup link for School ${setupBanner.code}`}</strong>
             <div className="banner-meta">
-              Expires {formatDateTime(setupBanner.expiresAt)} · Share directly with the School Admin.
+              Expires {formatDateTime(setupBanner.expiresAt)} · {setupBanner.label ? "Real pupil names stay encrypted." : "Share directly with the School Admin."}
             </div>
             <code className="setup-url">{setupBanner.setupUrl}</code>
           </div>
           <div className="banner-actions">
+            {setupBanner.label && (
+              <a
+                className="btn btn--primary"
+                href={setupBanner.setupUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open Support Session
+              </a>
+            )}
             <button type="button" className="btn btn--primary" onClick={() => void handleCopySetupUrl()}>
-              {copied ? "Copied" : "Copy Setup Link"}
+              {copied ? "Copied" : "Copy Link"}
             </button>
             <button type="button" className="btn btn--secondary" onClick={() => setSetupBanner(null)}>
               Dismiss
@@ -447,6 +510,20 @@ export function AdminApp() {
                           <button
                             type="button"
                             className="btn btn--secondary btn--sm"
+                            disabled={isBusy || school.status === "suspended"}
+                            onClick={() => {
+                              setSupportTarget(school.code);
+                              setSupportReason("");
+                              setSupportBreakGlass(false);
+                              setSupportNeedsBreakGlass(false);
+                              setError("");
+                            }}
+                          >
+                            Support Login
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn--secondary btn--sm"
                             disabled={isBusy}
                             onClick={() => void handleNewInvite(school.code)}
                           >
@@ -508,6 +585,55 @@ export function AdminApp() {
           </div>
         )}
       </section>
+      {supportTarget && (
+        <section className="panel" style={{ borderColor: "#d97706", background: "#fffbeb" }}>
+          <h2 className="panel-title">Open Audited Support Session — School {supportTarget}</h2>
+          <form className="create-form" onSubmit={(e) => void handleStartSupport(e)}>
+            <label className="field">
+              <span>Ticket / Reason (recorded in both Operator &amp; School audit logs)</span>
+              <input
+                type="text"
+                placeholder="e.g. Ticket #412 — reset Year 4 teacher 2FA"
+                value={supportReason}
+                onChange={(e) => setSupportReason(e.target.value)}
+                minLength={5}
+                required
+              />
+            </label>
+            {supportNeedsBreakGlass && (
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={supportBreakGlass}
+                  onChange={(e) => setSupportBreakGlass(e.target.checked)}
+                />
+                <span>
+                  Break-Glass override (school has not enabled 4h Support Access; logged prominently)
+                </span>
+              </label>
+            )}
+            <div className="banner-actions">
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={busyCode === supportTarget}
+              >
+                {busyCode === supportTarget ? "Generating…" : "Generate 30-Min Support Link"}
+              </button>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={() => {
+                  setSupportTarget(null);
+                  setSupportNeedsBreakGlass(false);
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </section>
+      )}
     </div>
   );
 }

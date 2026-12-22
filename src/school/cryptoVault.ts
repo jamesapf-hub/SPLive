@@ -194,16 +194,10 @@ export async function createRosterVault(
   };
 }
 
-export async function unlockRosterVault(
+export async function decryptRosterWithVaultKey(
   payload: EncryptedRosterVault,
-  secret: string,
-  mode: "passphrase" | "recovery"
-): Promise<{ names: RosterNameMap; vaultKey: CryptoKey }> {
-  const envelope = mode === "recovery" ? payload.recoveryWrap : payload.passphraseWrap;
-  const normalizedSecret = mode === "recovery" ? normalizeRecoveryKey(secret) : secret;
-  const rawVaultKey = await unwrapVaultKeyBytes(envelope, normalizedSecret);
-  const vaultKey = await importVaultKey(rawVaultKey, false);
-
+  vaultKey: CryptoKey
+): Promise<RosterNameMap> {
   const iv = base64ToBytes(payload.ivB64);
   const ciphertext = base64ToBytes(payload.ciphertextB64);
   const decrypted = await crypto.subtle.decrypt(
@@ -215,8 +209,20 @@ export async function unlockRosterVault(
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
     throw new Error("Decrypted roster vault payload is invalid.");
   }
+  return parsed as RosterNameMap;
+}
 
-  return { names: parsed as RosterNameMap, vaultKey };
+export async function unlockRosterVault(
+  payload: EncryptedRosterVault,
+  secret: string,
+  mode: "passphrase" | "recovery"
+): Promise<{ names: RosterNameMap; vaultKey: CryptoKey }> {
+  const envelope = mode === "recovery" ? payload.recoveryWrap : payload.passphraseWrap;
+  const normalizedSecret = mode === "recovery" ? normalizeRecoveryKey(secret) : secret;
+  const rawVaultKey = await unwrapVaultKeyBytes(envelope, normalizedSecret);
+  const vaultKey = await importVaultKey(rawVaultKey, false);
+  const names = await decryptRosterWithVaultKey(payload, vaultKey);
+  return { names, vaultKey };
 }
 
 export async function encryptRosterWithVaultKey(

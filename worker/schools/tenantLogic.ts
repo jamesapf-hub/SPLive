@@ -16,6 +16,11 @@ import { handleAnalyticsRequest } from "./tenantAnalytics";
 import { handlePupilRequest } from "./tenantPupil";
 import { handleRosterRequest } from "./tenantRoster";
 import {
+  handleTenantSupportInternal,
+  handleTenantSupportPublic,
+  handleTenantSupportStaff,
+} from "./tenantSupport";
+import {
   DPA_CURRENT_VERSION,
   STAFF_SESSION_COOKIE,
   authenticateStaff,
@@ -139,6 +144,14 @@ export async function handleTenantRequest(
     return noStoreJson({ wiped: true });
   }
 
+  const supportInternalRes = await handleTenantSupportInternal(
+    request,
+    url,
+    sql,
+    authModesHeader
+  );
+  if (supportInternalRes) return supportInternalRes;
+
   if (url.pathname === "/internal/sso-login" && request.method === "POST") {
     ensureSchema(sql);
     const body = await readJsonBody<{ email?: unknown; provider?: unknown }>(request);
@@ -188,6 +201,10 @@ export async function handleTenantRequest(
     const pupilRes = await handlePupilRequest(request, url, sql, isSecure);
     if (pupilRes) return pupilRes;
   }
+
+  // --- Ephemeral SSO & Support ticket redemption (unauthenticated entry) ---
+  const supportPublicRes = await handleTenantSupportPublic(request, url, sql, isSecure);
+  if (supportPublicRes) return supportPublicRes;
 
   // --- Invite verification & onboarding ---
   if (url.pathname === "/api/school/staff/invite" && request.method === "GET") {
@@ -399,6 +416,7 @@ export async function handleTenantRequest(
     if (token) {
       const tokenHash = await sha256Hex(token);
       sql.exec("DELETE FROM staff_sessions WHERE token_hash = ?", tokenHash);
+      sql.exec("DELETE FROM support_sessions WHERE token_hash = ?", tokenHash);
     }
     return noStoreJson({ ok: true }, 200, { "Set-Cookie": clearSessionCookie(isSecure) });
   }
@@ -680,6 +698,9 @@ export async function handleTenantRequest(
 
     const analyticsRes = await handleAnalyticsRequest(request, url, sql, staff, isSecure);
     if (analyticsRes) return analyticsRes;
+
+    const supportStaffRes = await handleTenantSupportStaff(request, url, sql, staff);
+    if (supportStaffRes) return supportStaffRes;
   }
 
   return noStoreJson({ error: "Not found" }, 404);

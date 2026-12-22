@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  decryptRosterWithVaultKey,
   encryptRosterWithVaultKey,
   type EncryptedRosterVault,
 } from "../cryptoVault";
@@ -138,13 +139,13 @@ export function PupilRosterTab({
         pinType,
       });
 
-      const nextNames = { ...unlockedVault.names };
+      const addedEntries: Record<string, string> = {};
       const pinMap: Record<string, string> = {};
       const cards: PrintablePupilCard[] = [];
 
       res.created.forEach((pupil, index) => {
         const displayName = lines[index] ?? pupil.handle;
-        nextNames[pupil.handle] = displayName;
+        addedEntries[pupil.handle] = displayName;
         pinMap[pupil.id] = pupil.initialPin;
         cards.push({
           handle: pupil.handle,
@@ -155,12 +156,33 @@ export function PupilRosterTab({
         });
       });
 
-      const encrypted = await encryptRosterWithVaultKey(
+      let nextNames = { ...unlockedVault.names, ...addedEntries };
+      let encrypted = await encryptRosterWithVaultKey(
         unlockedVault.payload,
         unlockedVault.vaultKey,
         nextNames
       );
-      const savedVault = await staffApi.putVault(unlockedVault.version, encrypted);
+      let savedVault: { version: number };
+      try {
+        savedVault = await staffApi.putVault(unlockedVault.version, encrypted);
+      } catch (err) {
+        const status = (err as { status?: number }).status;
+        if (status !== 409) throw err;
+        // Another teacher updated the vault concurrently — fetch, decrypt in RAM, merge, and retry once.
+        const latest = await staffApi.getVault();
+        if (!latest.payload) throw err;
+        const latestNames = await decryptRosterWithVaultKey(
+          latest.payload,
+          unlockedVault.vaultKey
+        );
+        nextNames = { ...latestNames, ...addedEntries };
+        encrypted = await encryptRosterWithVaultKey(
+          latest.payload,
+          unlockedVault.vaultKey,
+          nextNames
+        );
+        savedVault = await staffApi.putVault(latest.version, encrypted);
+      }
 
       onVaultMetaUpdated(savedVault.version, encrypted);
       onVaultUnlocked({

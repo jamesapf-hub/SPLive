@@ -1,12 +1,13 @@
 import {
   ALL_STAFF_AUTH_MODES,
+  isAuthBrokerHost,
   isLocalHost,
   isValidSchoolCode,
   normalizeAuthModes,
   parseSchoolCodeFromHost,
   type StaffAuthMode,
 } from "../../src/school/tenantHost";
-import { handleSsoRequest } from "./sso";
+import { handleAuthBrokerRequest, handleSsoRequest } from "./sso";
 import type { RegistrySchoolRow, SchoolsRouterEnv } from "./types";
 
 function parseRegistryAuthModes(raw: string): StaffAuthMode[] {
@@ -62,6 +63,10 @@ export async function handleSchoolsRequest(
 
   if (url.pathname.startsWith("/internal/")) {
     return noStoreJson({ error: "Forbidden" }, 403);
+  }
+
+  if (isAuthBrokerHost(url.hostname)) {
+    return handleAuthBrokerRequest(request, url, env);
   }
 
   let code = parseSchoolCodeFromHost(url.hostname);

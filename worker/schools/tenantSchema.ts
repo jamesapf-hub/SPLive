@@ -21,7 +21,28 @@ export interface AuthenticatedStaff {
   authMethod: StaffAuthMode;
   mfaEnabled: boolean;
   classIds: string[];
+  isSupport?: boolean;
+  supportReason?: string;
+  supportExpiresAt?: number;
 }
+
+export interface SsoPolicy {
+  allowedDomains: string[];
+  entraTenantId: string | null;
+  googleHostedDomain: string | null;
+  entraAdminGroupId: string | null;
+  entraSltGroupId: string | null;
+  entraTeacherGroupId: string | null;
+}
+
+export const EMPTY_SSO_POLICY: SsoPolicy = {
+  allowedDomains: [],
+  entraTenantId: null,
+  googleHostedDomain: null,
+  entraAdminGroupId: null,
+  entraSltGroupId: null,
+  entraTeacherGroupId: null,
+};
 
 export interface SqlAdapter {
   exec<T extends Record<string, unknown> = Record<string, unknown>>(
@@ -124,6 +145,27 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     recent_json TEXT NOT NULL DEFAULT '[]',
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (pupil_id, skill_id)
+  )`,
+  `CREATE TABLE IF NOT EXISTS sso_ephemeral (
+    token_hash TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    expires_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS support_sessions (
+    token_hash TEXT PRIMARY KEY,
+    actor_email TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS school_audit_log (
+    id TEXT PRIMARY KEY,
+    actor_email TEXT NOT NULL,
+    actor_type TEXT NOT NULL,
+    action TEXT NOT NULL,
+    details_json TEXT,
+    created_at INTEGER NOT NULL
   )`,
 ];
 
@@ -261,6 +303,7 @@ export async function authenticateStaff(
   const token = parseCookie(request, STAFF_SESSION_COOKIE);
   if (!token) return null;
   const tokenHash = await sha256Hex(token);
+  const now = Date.now();
   const rows = sql
     .exec<{
       id: string;
@@ -274,19 +317,91 @@ export async function authenticateStaff(
        JOIN staff_users u ON u.id = s.staff_id
        WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1`,
       tokenHash,
-      Date.now()
+      now
     )
     .toArray();
-  if (rows.length === 0) return null;
-  const row = rows[0];
-  return {
-    id: row.id,
-    email: row.email,
-    role: row.role,
-    authMethod: row.auth_method,
-    mfaEnabled: Number(row.mfa_enabled) === 1,
-    classIds: loadStaffClassIds(sql, row.id),
-  };
+  if (rows.length > 0) {
+    const row = rows[0];
+    return {
+      id: row.id,
+      email: row.email,
+      role: row.role,
+      authMethod: row.auth_method,
+      mfaEnabled: Number(row.mfa_enabled) === 1,
+      classIds: loadStaffClassIds(sql, row.id),
+    };
+  }
+
+  const supportRows = sql
+    .exec<{ actor_email: string; reason: string; expires_at: number }>(
+      "SELECT actor_email, reason, expires_at FROM support_sessions WHERE token_hash = ? AND expires_at > ?",
+      tokenHash,
+      now
+    )
+    .toArray();
+  if (supportRows.length > 0) {
+    const sr = supportRows[0];
+    return {
+      id: "support",
+      email: sr.actor_email,
+      role: "admin",
+      authMethod: "local",
+      mfaEnabled: true,
+      classIds: [],
+      isSupport: true,
+      supportReason: sr.reason,
+      supportExpiresAt: Number(sr.expires_at),
+    };
+  }
+  return null;
+}
+
+export function writeSchoolAudit(
+  sql: SqlAdapter,
+  actorEmail: string,
+  actorType: "staff" | "support",
+  action: string,
+  details?: Record<string, unknown>
+): void {
+  sql.exec(
+    "INSERT INTO school_audit_log (id, actor_email, actor_type, action, details_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    crypto.randomUUID(),
+    actorEmail,
+    actorType,
+    action,
+    details ? JSON.stringify(details) : null,
+    Date.now()
+  );
+}
+
+export function readSsoPolicy(sql: SqlAdapter): SsoPolicy {
+  const raw = getMeta(sql, "sso_policy_json");
+  if (!raw) return { ...EMPTY_SSO_POLICY, allowedDomains: [] };
+  try {
+    const p = JSON.parse(raw) as Partial<SsoPolicy>;
+    return {
+      allowedDomains: Array.isArray(p.allowedDomains)
+        ? p.allowedDomains.filter((d): d is string => typeof d === "string" && d.length > 0)
+        : [],
+      entraTenantId: typeof p.entraTenantId === "string" && p.entraTenantId ? p.entraTenantId : null,
+      googleHostedDomain:
+        typeof p.googleHostedDomain === "string" && p.googleHostedDomain
+          ? p.googleHostedDomain
+          : null,
+      entraAdminGroupId:
+        typeof p.entraAdminGroupId === "string" && p.entraAdminGroupId
+          ? p.entraAdminGroupId
+          : null,
+      entraSltGroupId:
+        typeof p.entraSltGroupId === "string" && p.entraSltGroupId ? p.entraSltGroupId : null,
+      entraTeacherGroupId:
+        typeof p.entraTeacherGroupId === "string" && p.entraTeacherGroupId
+          ? p.entraTeacherGroupId
+          : null,
+    };
+  } catch {
+    return { ...EMPTY_SSO_POLICY, allowedDomains: [] };
+  }
 }
 
 export function canAccessClass(staff: AuthenticatedStaff, classId: string): boolean {

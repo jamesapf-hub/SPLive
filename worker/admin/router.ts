@@ -353,6 +353,57 @@ export async function handleAdminRequest(
     });
   }
 
+  const supportMatch = /^\/api\/admin\/schools\/(\d{4,7})\/support-session$/.exec(url.pathname);
+  if (supportMatch && request.method === "POST") {
+    const code = supportMatch[1];
+    const existing = await env.SCHOOLS_REGISTRY.prepare("SELECT code FROM schools WHERE code = ?")
+      .bind(code)
+      .first<{ code: string }>();
+    if (!existing) {
+      return noStoreJson({ error: "School not found." }, 404);
+    }
+    let body: { reason?: unknown; breakGlass?: unknown } = {};
+    try {
+      body = (await request.json()) as { reason?: unknown; breakGlass?: unknown };
+    } catch {
+      return noStoreJson({ error: "Invalid JSON body." }, 400);
+    }
+    const reason = typeof body.reason === "string" ? body.reason.trim() : "";
+    const breakGlass = body.breakGlass === true;
+    if (reason.length < 5) {
+      return noStoreJson({ error: "Enter a ticket or support reason (at least 5 characters)." }, 400);
+    }
+
+    const stub = env.getTenantStub(code);
+    const res = await stub.fetch("https://tenant/internal/support-ticket", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ actorEmail, reason, breakGlass }),
+    });
+    const data = (await res.json().catch(() => null)) as
+      | { ticket?: string; expiresAt?: number; error?: string; requiresBreakGlass?: boolean }
+      | null;
+    if (!res.ok || !data?.ticket) {
+      return noStoreJson(
+        {
+          error: data?.error ?? "Unable to create support session.",
+          requiresBreakGlass: Boolean(data?.requiresBreakGlass),
+        },
+        res.status
+      );
+    }
+
+    await writeAuditLog(env.SCHOOLS_REGISTRY, actorEmail, "open_support_session", code, {
+      reason,
+      breakGlass,
+    });
+    const portalUrl = buildSchoolOrigin(code);
+    return noStoreJson({
+      supportUrl: `${portalUrl}/api/school/staff/support/enter?ticket=${encodeURIComponent(data.ticket)}`,
+      expiresAt: data.expiresAt,
+    });
+  }
+
   const schoolMatch = /^\/api\/admin\/schools\/(\d{4,7})$/.exec(url.pathname);
   if (schoolMatch && request.method === "PATCH") {
     const code = schoolMatch[1];

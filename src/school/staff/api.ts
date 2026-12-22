@@ -10,6 +10,27 @@ export interface StaffProfile {
   authMethod: StaffAuthMode;
   mfaEnabled: boolean;
   classIds: string[];
+  isSupport?: boolean;
+  supportReason?: string;
+  supportExpiresAt?: number;
+}
+
+export interface SsoPolicy {
+  allowedDomains: string[];
+  entraTenantId: string | null;
+  googleHostedDomain: string | null;
+  entraAdminGroupId: string | null;
+  entraSltGroupId: string | null;
+  entraTeacherGroupId: string | null;
+}
+
+export interface SchoolAuditEntry {
+  id: string;
+  actor_email: string;
+  actor_type: string;
+  action: string;
+  details_json: string | null;
+  created_at: number;
 }
 
 export interface SchoolContext {
@@ -263,6 +284,25 @@ export const staffApi = {
       method: "POST",
       body: JSON.stringify({ confirmCode }),
     }),
+  getSsoPolicy: () =>
+    apiJson<{ policy: SsoPolicy; supportAccessUntil: number }>("/api/school/staff/sso-policy"),
+  putSsoPolicy: (policy: SsoPolicy) =>
+    apiJson<{ policy: SsoPolicy }>("/api/school/staff/sso-policy", {
+      method: "PUT",
+      body: JSON.stringify(policy),
+    }),
+  setSupportAccess: (enabled: boolean) =>
+    apiJson<{ supportAccessUntil: number }>("/api/school/staff/support-access", {
+      method: "POST",
+      body: JSON.stringify({ enabled }),
+    }),
+  resetStaffMfa: (id: string) =>
+    apiJson<{ ok: boolean; id: string }>(
+      `/api/school/staff/users/${encodeURIComponent(id)}/reset-mfa`,
+      { method: "POST" }
+    ),
+  listAuditLog: () =>
+    apiJson<{ entries: SchoolAuditEntry[] }>("/api/school/staff/audit"),
 };
 
 export function yearGroupLabel(year: number): string {

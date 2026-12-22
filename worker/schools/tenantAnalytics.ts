@@ -387,6 +387,15 @@ export async function handleAnalyticsRequest(
   // --- Self-Service GDPR School Data Wipe (Admin only) ---
   if (url.pathname === "/api/school/staff/gdpr-wipe" && request.method === "POST") {
     if (staff.role !== "admin") return noStoreJson({ error: "Admin access required." }, 403);
+    if (staff.isSupport) {
+      return noStoreJson(
+        {
+          error:
+            "Full GDPR wipe is disabled during Support Sessions. Use learn-admin.splive.uk or have the School Admin run it directly.",
+        },
+        403
+      );
+    }
     const body = await readJsonBody<{ confirmCode?: unknown }>(request);
     const code = getMeta(sql, "code") ?? request.headers.get("X-School-Code") ?? "";
     if (!code || !body || body.confirmCode !== code) {

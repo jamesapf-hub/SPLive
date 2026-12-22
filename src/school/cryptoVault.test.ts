@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createRosterVault,
+  decryptRosterWithVaultKey,
   encryptRosterWithVaultKey,
   generateRecoveryKey,
   rotateVaultPassphrase,
@@ -58,6 +59,9 @@ describe("cryptoVault (Option B zero-knowledge roster overlay)", () => {
 
     const reopened = await unlockRosterVault(updatedPayload, recoveryKey, "recovery");
     expect(reopened.names).toEqual(updatedNames);
+
+    const directDecrypted = await decryptRosterWithVaultKey(updatedPayload, vaultKey);
+    expect(directDecrypted).toEqual(updatedNames);
   });
 
   it("rotates passphrase via recovery key and invalidates the old passphrase", async () => {

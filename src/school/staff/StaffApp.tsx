@@ -139,7 +139,7 @@ export function StaffApp() {
               Lock Names
             </button>
           )}
-          {staff.authMethod === "local" && (
+          {!staff.isSupport && staff.authMethod === "local" && (
             <button
               type="button"
               className="btn btn--secondary btn--sm"
@@ -149,10 +149,30 @@ export function StaffApp() {
             </button>
           )}
           <button type="button" className="btn btn--secondary btn--sm" onClick={() => void handleLogout()}>
-            Sign Out
+            {staff.isSupport ? "End Support Session" : "Sign Out"}
           </button>
         </div>
       </header>
+
+      {staff.isSupport && (
+        <div className="banner banner--warning no-print" role="status">
+          <div>
+            <strong>Support Session Active ({staff.email})</strong> · Reason:{" "}
+            {staff.supportReason}
+            {staff.supportExpiresAt && (
+              <>
+                {" "}
+                · Expires{" "}
+                {new Date(staff.supportExpiresAt).toLocaleTimeString("en-GB", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </>
+            )}{" "}
+            · Real pupil names remain encrypted.
+          </div>
+        </div>
+      )}
 
       <nav className="tab-bar no-print" aria-label="Staff sections">
         <button
@@ -223,6 +243,7 @@ export function StaffApp() {
         <RolloverTab
           schoolCode={school.code}
           classes={classes}
+          isSupport={Boolean(staff.isSupport)}
           unlockedVault={unlockedVault}
           onClassesChanged={loadClasses}
           onVaultUnlocked={setUnlockedVault}

@@ -24,6 +24,14 @@ export function StaffLoginView({ schoolCode, authModes, onSignedIn }: StaffLogin
       setError(
         "Your account is not listed as an active staff member for this school. Ask your School Admin to add your email."
       );
+    } else if (ssoError === "domain_not_allowed") {
+      setError(
+        "Your email domain is not allowed for this school portal. Sign in with your school account."
+      );
+    } else if (ssoError === "tenant_mismatch") {
+      setError(
+        "Your Microsoft 365 account belongs to a different organisation than this school portal."
+      );
     } else if (ssoError === "cancelled") {
       setError("SSO sign-in was cancelled.");
     } else {

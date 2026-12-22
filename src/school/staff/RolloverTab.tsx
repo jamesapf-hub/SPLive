@@ -1,11 +1,17 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { encryptRosterWithVaultKey } from "../cryptoVault";
-import { staffApi, yearGroupLabel, type ClassRecord } from "./api";
+import {
+  staffApi,
+  yearGroupLabel,
+  type ClassRecord,
+  type SchoolAuditEntry,
+} from "./api";
 import type { UnlockedVaultState } from "./VaultGateCard";
 
 interface RolloverTabProps {
   schoolCode: string;
   classes: ClassRecord[];
+  isSupport?: boolean;
   unlockedVault: UnlockedVaultState | null;
   onClassesChanged: () => Promise<void>;
   onVaultUnlocked: (state: UnlockedVaultState) => void;
@@ -32,6 +38,7 @@ function suggestNextLabel(label: string, currentYear: number): string {
 export function RolloverTab({
   schoolCode,
   classes,
+  isSupport = false,
   unlockedVault,
   onClassesChanged,
   onVaultUnlocked,
@@ -45,9 +52,45 @@ export function RolloverTab({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  // Support access & school audit log state
+  const [supportAccessUntil, setSupportAccessUntil] = useState(0);
+  const [auditEntries, setAuditEntries] = useState<SchoolAuditEntry[]>([]);
+  const [togglingSupport, setTogglingSupport] = useState(false);
+
   // GDPR Wipe state
   const [confirmCode, setConfirmCode] = useState("");
   const [wiping, setWiping] = useState(false);
+
+  const loadGovernance = useCallback(async () => {
+    try {
+      const [policyRes, auditRes] = await Promise.all([
+        staffApi.getSsoPolicy(),
+        staffApi.listAuditLog(),
+      ]);
+      setSupportAccessUntil(policyRes.supportAccessUntil);
+      setAuditEntries(auditRes.entries);
+    } catch {
+      // Keep quiet if unavailable.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadGovernance();
+  }, [loadGovernance]);
+
+  async function handleToggleSupportAccess(enabled: boolean) {
+    setTogglingSupport(true);
+    setError("");
+    try {
+      const res = await staffApi.setSupportAccess(enabled);
+      setSupportAccessUntil(res.supportAccessUntil);
+      await loadGovernance();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update support access.");
+    } finally {
+      setTogglingSupport(false);
+    }
+  }
 
   useEffect(() => {
     const initial: Record<string, string> = {};
@@ -245,6 +288,87 @@ export function RolloverTab({
         </form>
       </section>
 
+      <section className="panel">
+        <div className="panel-header">
+          <div>
+            <h2 className="panel-title">Support Access &amp; School Audit Log</h2>
+            <p className="muted">
+              Temporarily allow SPLive support engineers to help configure classes, SSO, or 2FA
+              resets. Real pupil names always stay encrypted.
+            </p>
+          </div>
+          {!isSupport && (
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              disabled={togglingSupport}
+              onClick={() => void handleToggleSupportAccess(supportAccessUntil <= Date.now())}
+            >
+              {supportAccessUntil > Date.now()
+                ? "Revoke Support Access"
+                : "Allow Support Access (4h)"}
+            </button>
+          )}
+        </div>
+
+        {supportAccessUntil > Date.now() && (
+          <div className="banner banner--warning">
+            Support Access is enabled until{" "}
+            {new Date(supportAccessUntil).toLocaleString("en-GB", {
+              day: "2-digit",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+            .
+          </div>
+        )}
+
+        {auditEntries.length === 0 ? (
+          <p className="muted">No security or support events recorded yet.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Actor</th>
+                  <th>Type</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {auditEntries.map((entry) => (
+                  <tr key={entry.id}>
+                    <td>
+                      {new Date(entry.created_at).toLocaleString("en-GB", {
+                        day: "2-digit",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </td>
+                    <td>{entry.actor_email}</td>
+                    <td>
+                      <span
+                        className={`badge ${
+                          entry.actor_type === "support" ? "badge--pending" : "badge--role"
+                        }`}
+                      >
+                        {entry.actor_type}
+                      </span>
+                    </td>
+                    <td>
+                      <code>{entry.action}</code>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
       <section className="panel danger-panel">
         <div>
           <h2 className="panel-title">Delete All School Data (UK GDPR Erasure)</h2>
@@ -255,28 +379,34 @@ export function RolloverTab({
           </p>
         </div>
 
-        <form className="form-stack" onSubmit={(e) => void handleGdprWipe(e)}>
-          <label className="field" style={{ maxWidth: 280 }}>
-            <span>Type {schoolCode} to confirm permanent deletion</span>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={confirmCode}
-              onChange={(e) => setConfirmCode(e.target.value)}
-              placeholder={schoolCode}
-              required
-            />
-          </label>
-          <div>
-            <button
-              type="submit"
-              className="btn btn--danger"
-              disabled={wiping || confirmCode.trim() !== schoolCode}
-            >
-              {wiping ? "Erasing all data…" : "Permanently Delete All School Data"}
-            </button>
+        {isSupport ? (
+          <div className="banner banner--warning">
+            Full GDPR erasure is disabled during Support Sessions.
           </div>
-        </form>
+        ) : (
+          <form className="form-stack" onSubmit={(e) => void handleGdprWipe(e)}>
+            <label className="field" style={{ maxWidth: 280 }}>
+              <span>Type {schoolCode} to confirm permanent deletion</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={confirmCode}
+                onChange={(e) => setConfirmCode(e.target.value)}
+                placeholder={schoolCode}
+                required
+              />
+            </label>
+            <div>
+              <button
+                type="submit"
+                className="btn btn--danger"
+                disabled={wiping || confirmCode.trim() !== schoolCode}
+              >
+                {wiping ? "Erasing all data…" : "Permanently Delete All School Data"}
+              </button>
+            </div>
+          </form>
+        )}
       </section>
     </div>
   );

@@ -1,8 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { handleSsoRequest } from "../../worker/schools/sso";
+import { handleAuthBrokerRequest, handleSsoRequest } from "../../worker/schools/sso";
 import { handleTenantRequest } from "../../worker/schools/tenantLogic";
 import type { SqlAdapter } from "../../worker/schools/tenantSchema";
-import type { SchoolRegistryDB, SchoolsRouterEnv } from "../../worker/schools/types";
+import type {
+  RegistrySchoolRow,
+  SchoolRegistryDB,
+  SchoolRegistryStatement,
+  SchoolsRouterEnv,
+} from "../../worker/schools/types";
 
 interface NodeSqliteDb {
   exec(sql: string): void;
@@ -40,17 +45,59 @@ async function createSqliteAdapter(): Promise<{ adapter: SqlAdapter; db: NodeSql
   return { adapter, db };
 }
 
+function makeRegistry(code: string, authModes: string[]): SchoolRegistryDB {
+  const row: RegistrySchoolRow = {
+    code,
+    status: "active",
+    auth_modes_json: JSON.stringify(authModes),
+    max_pupils: 600,
+    dpa_version: "2026-12-v1",
+    dpa_accepted_at: Date.now(),
+    dpa_accepted_by: "admin@oakwood.sch.uk",
+    created_at: Date.now(),
+    updated_at: Date.now(),
+    delete_after: null,
+  };
+  return {
+    prepare(): SchoolRegistryStatement {
+      let args: unknown[] = [];
+      const stmt: SchoolRegistryStatement = {
+        bind(...values: unknown[]) {
+          args = values;
+          return stmt;
+        },
+        async first<T>() {
+          return (String(args[0]) === code ? row : null) as T | null;
+        },
+        async all<T>() {
+          return { results: [] as T[] };
+        },
+        async run() {
+          return { success: true };
+        },
+      };
+      return stmt;
+    },
+  };
+}
+
+function makeFakeJwt(payload: Record<string, unknown>): string {
+  const enc = (obj: unknown) =>
+    btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  return `${enc({ alg: "RS256" })}.${enc(payload)}.sig`;
+}
+
 function cookiePair(res: Response, name: string): string {
   const all = res.headers.get("Set-Cookie") ?? "";
   const match = new RegExp(`${name}=[^;]+`).exec(all);
   return match ? match[0] : "";
 }
 
-describe("Microsoft 365 & Google Workspace OIDC SSO (PKCE + CSRF)", () => {
+describe("auth.splive.uk central multi-tenant SSO broker (tid, domains & Entra groups)", () => {
   it("returns 501 when unconfigured and 403 when disabled for the school", async () => {
     const baseEnv: SchoolsRouterEnv = {
       ASSETS: { fetch: async () => new Response("ok") },
-      SCHOOLS_REGISTRY: {} as SchoolRegistryDB,
+      SCHOOLS_REGISTRY: makeRegistry("134567", ["local", "microsoft"]),
       getTenantStub: () => ({ fetch: async () => new Response("ok") }),
     };
 
@@ -73,7 +120,7 @@ describe("Microsoft 365 & Google Workspace OIDC SSO (PKCE + CSRF)", () => {
     expect(disabledGoogle?.status).toBe(403);
   });
 
-  it("redirects with PKCE S256, blocks CSRF mismatch, and mints real sessions only for active invited staff", async () => {
+  it("brokers via auth.splive.uk, enforces tid/domain lock, JIT-provisions Entra group, and prevents replay", async () => {
     const { adapter, db } = await createSqliteAdapter();
     try {
       const initRes = await handleTenantRequest(
@@ -93,7 +140,7 @@ describe("Microsoft 365 & Google Workspace OIDC SSO (PKCE + CSRF)", () => {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             token: inviteToken,
-            email: "admin@school.sch.uk",
+            email: "admin@oakwood.sch.uk",
             password: "AdminPassword123!",
             acceptDpa: true,
           }),
@@ -103,67 +150,45 @@ describe("Microsoft 365 & Google Workspace OIDC SSO (PKCE + CSRF)", () => {
       );
       const adminCookie = cookiePair(adminSetup, "splive_staff_session");
 
-      // Invite one active Microsoft teacher and one disabled Microsoft teacher
-      await handleTenantRequest(
-        new Request("https://tenant/api/school/staff/users", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Cookie: adminCookie,
-            "X-School-Auth-Modes": JSON.stringify(["local", "microsoft"]),
-          },
-          body: JSON.stringify({
-            email: "ms.teacher@school.sch.uk",
-            role: "teacher",
-            authMethod: "microsoft",
-            classIds: [],
-          }),
-        }),
-        adapter,
-        FAST
-      );
-
-      const disabledRes = await handleTenantRequest(
-        new Request("https://tenant/api/school/staff/users", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Cookie: adminCookie,
-            "X-School-Auth-Modes": JSON.stringify(["local", "microsoft"]),
-          },
-          body: JSON.stringify({
-            email: "leaver@school.sch.uk",
-            role: "teacher",
-            authMethod: "microsoft",
-            classIds: [],
-          }),
-        }),
-        adapter,
-        FAST
-      );
-      const disabledId = ((await disabledRes.json()) as { user: { id: string } }).user.id;
-      await handleTenantRequest(
-        new Request(`https://tenant/api/school/staff/users/${disabledId}`, {
-          method: "PATCH",
+      // Pin school to Oakwood's domain, Entra tid, and Teacher Security Group ID
+      const policyRes = await handleTenantRequest(
+        new Request("https://tenant/api/school/staff/sso-policy", {
+          method: "PUT",
           headers: { "Content-Type": "application/json", Cookie: adminCookie },
-          body: JSON.stringify({ active: false }),
+          body: JSON.stringify({
+            allowedDomains: ["oakwood.sch.uk"],
+            entraTenantId: "11111111-2222-3333-4444-555555555555",
+            googleHostedDomain: "oakwood.sch.uk",
+            entraAdminGroupId: "grp-admin",
+            entraSltGroupId: "grp-slt",
+            entraTeacherGroupId: "grp-teachers",
+          }),
         }),
         adapter,
         FAST
       );
+      expect(policyRes.status).toBe(200);
 
-      let currentEmail = "ms.teacher@school.sch.uk";
+      let fakeUser = {
+        email: "new.teacher@oakwood.sch.uk",
+        tid: "11111111-2222-3333-4444-555555555555",
+        groups: ["grp-teachers"],
+      };
+
       const ssoFetch = vi.fn(async (input: RequestInfo | URL) => {
         const u = typeof input === "string" ? input : input.toString();
         if (u.includes("/token")) {
-          return Response.json({ access_token: "tok-123" });
+          return Response.json({
+            access_token: "tok-abc",
+            id_token: makeFakeJwt({ tid: fakeUser.tid, groups: fakeUser.groups }),
+          });
         }
-        return Response.json({ email: currentEmail, email_verified: true });
+        return Response.json({ email: fakeUser.email, email_verified: true });
       });
 
       const env: SchoolsRouterEnv = {
         ASSETS: { fetch: async () => new Response("ok") },
-        SCHOOLS_REGISTRY: {} as SchoolRegistryDB,
+        SCHOOLS_REGISTRY: makeRegistry("134567", ["local", "microsoft"]),
         MS_CLIENT_ID: "ms-client-id",
         MS_CLIENT_SECRET: "ms-client-secret",
         SSO_FETCH: ssoFetch as typeof fetch,
@@ -173,87 +198,106 @@ describe("Microsoft 365 & Google Workspace OIDC SSO (PKCE + CSRF)", () => {
         }),
       };
 
-      // 1. Start redirect sets PKCE S256 + state cookie
-      const startUrl = new URL("https://learn-134567.splive.uk/api/school/staff/sso/microsoft");
-      const startRes = await handleSsoRequest(
-        new Request(startUrl),
-        startUrl,
-        "134567",
-        ["local", "microsoft"],
-        env
-      );
-      expect(startRes?.status).toBe(302);
-      const redirectTo = new URL(startRes!.headers.get("Location")!);
-      expect(redirectTo.hostname).toBe("login.microsoftonline.com");
-      expect(redirectTo.searchParams.get("code_challenge_method")).toBe("S256");
-      const state = redirectTo.searchParams.get("state")!;
-      const stateCookie = cookiePair(startRes!, "splive_sso_state");
-      expect(stateCookie).toContain("splive_sso_state=");
+      const startAndGetState = async () => {
+        const startUrl = new URL("https://learn-134567.splive.uk/api/school/staff/sso/microsoft");
+        const res = await handleSsoRequest(
+          new Request(startUrl),
+          startUrl,
+          "134567",
+          ["local", "microsoft"],
+          env
+        );
+        expect(res?.status).toBe(302);
+        const redirectTo = new URL(res!.headers.get("Location")!);
+        expect(redirectTo.searchParams.get("redirect_uri")).toBe(
+          "https://auth.splive.uk/sso/callback/microsoft"
+        );
+        return redirectTo.searchParams.get("state")!;
+      };
 
-      // 2. CSRF state mismatch rejected with 400
-      const csrfUrl = new URL(
-        "https://learn-134567.splive.uk/api/school/staff/sso/callback/microsoft?code=abc&state=wrong"
-      );
-      const csrfRes = await handleSsoRequest(
-        new Request(csrfUrl, { headers: { Cookie: stateCookie } }),
-        csrfUrl,
-        "134567",
-        ["local", "microsoft"],
+      // 1. Disallowed domain rejected
+      const s1 = await startAndGetState();
+      fakeUser = {
+        email: "outsider@gmail.com",
+        tid: "11111111-2222-3333-4444-555555555555",
+        groups: ["grp-teachers"],
+      };
+      const domRes = await handleAuthBrokerRequest(
+        new Request(`https://auth.splive.uk/sso/callback/microsoft?code=c1&state=${encodeURIComponent(s1)}`),
+        new URL(`https://auth.splive.uk/sso/callback/microsoft?code=c1&state=${encodeURIComponent(s1)}`),
         env
       );
-      expect(csrfRes?.status).toBe(400);
+      expect(domRes.headers.get("Location")).toBe(
+        "https://learn-134567.splive.uk/staff/?ssoError=domain_not_allowed"
+      );
 
-      // 3. Valid callback for invited active teacher -> 302 /staff/ + real session cookie
-      const cbUrl = new URL(
-        `https://learn-134567.splive.uk/api/school/staff/sso/callback/microsoft?code=abc&state=${encodeURIComponent(state)}`
-      );
-      const okCb = await handleSsoRequest(
-        new Request(cbUrl, { headers: { Cookie: stateCookie } }),
-        cbUrl,
-        "134567",
-        ["local", "microsoft"],
+      // 2. Replaying consumed state fails with 400
+      const replayRes = await handleAuthBrokerRequest(
+        new Request(`https://auth.splive.uk/sso/callback/microsoft?code=c1&state=${encodeURIComponent(s1)}`),
+        new URL(`https://auth.splive.uk/sso/callback/microsoft?code=c1&state=${encodeURIComponent(s1)}`),
         env
       );
-      expect(okCb?.status).toBe(302);
-      expect(okCb?.headers.get("Location")).toBe("/staff/");
-      const staffCookie = cookiePair(okCb!, "splive_staff_session");
-      expect(staffCookie).toContain("splive_staff_session=");
+      expect(replayRes.status).toBe(400);
+
+      // 3. Tenant ID mismatch rejected
+      const s2 = await startAndGetState();
+      fakeUser = {
+        email: "teacher@oakwood.sch.uk",
+        tid: "99999999-9999-9999-9999-999999999999",
+        groups: ["grp-teachers"],
+      };
+      const tidRes = await handleAuthBrokerRequest(
+        new Request(`https://auth.splive.uk/sso/callback/microsoft?code=c2&state=${encodeURIComponent(s2)}`),
+        new URL(`https://auth.splive.uk/sso/callback/microsoft?code=c2&state=${encodeURIComponent(s2)}`),
+        env
+      );
+      expect(tidRes.headers.get("Location")).toBe(
+        "https://learn-134567.splive.uk/staff/?ssoError=tenant_mismatch"
+      );
+
+      // 4. Matching tid + domain + Entra Teacher group -> JIT provision + 60s ticket -> session!
+      const s3 = await startAndGetState();
+      fakeUser = {
+        email: "new.teacher@oakwood.sch.uk",
+        tid: "11111111-2222-3333-4444-555555555555",
+        groups: ["grp-teachers"],
+      };
+      const okBroker = await handleAuthBrokerRequest(
+        new Request(`https://auth.splive.uk/sso/callback/microsoft?code=c3&state=${encodeURIComponent(s3)}`),
+        new URL(`https://auth.splive.uk/sso/callback/microsoft?code=c3&state=${encodeURIComponent(s3)}`),
+        env
+      );
+      expect(okBroker.status).toBe(302);
+      const finishUrl = new URL(okBroker.headers.get("Location")!);
+      expect(finishUrl.origin).toBe("https://learn-134567.splive.uk");
+      expect(finishUrl.pathname).toBe("/api/school/staff/sso/finish");
+
+      const finishRes = await handleTenantRequest(
+        new Request(`https://tenant${finishUrl.pathname}${finishUrl.search}`),
+        adapter,
+        FAST
+      );
+      expect(finishRes.status).toBe(302);
+      expect(finishRes.headers.get("Location")).toBe("/staff/");
+      const teacherCookie = cookiePair(finishRes, "splive_staff_session");
+      expect(teacherCookie).toContain("splive_staff_session=");
 
       const meRes = await handleTenantRequest(
-        new Request("https://tenant/api/school/staff/me", { headers: { Cookie: staffCookie } }),
+        new Request("https://tenant/api/school/staff/me", { headers: { Cookie: teacherCookie } }),
         adapter,
         FAST
       );
       expect(meRes.status).toBe(200);
-      expect(((await meRes.json()) as { staff: { email: string } }).staff.email).toBe(
-        "ms.teacher@school.sch.uk"
-      );
+      const me = (await meRes.json()) as { staff: { email: string; role: string } };
+      expect(me.staff).toMatchObject({ email: "new.teacher@oakwood.sch.uk", role: "teacher" });
 
-      // 4. Uninvited external email -> redirected with not_invited, no session cookie
-      currentEmail = "stranger@outside.org";
-      const strangerCb = await handleSsoRequest(
-        new Request(cbUrl, { headers: { Cookie: stateCookie } }),
-        cbUrl,
-        "134567",
-        ["local", "microsoft"],
-        env
+      // 5. Replaying consumed 60s ticket fails
+      const ticketReplay = await handleTenantRequest(
+        new Request(`https://tenant${finishUrl.pathname}${finishUrl.search}`),
+        adapter,
+        FAST
       );
-      expect(strangerCb?.status).toBe(302);
-      expect(strangerCb?.headers.get("Location")).toBe("/staff/?ssoError=not_invited");
-      expect(cookiePair(strangerCb!, "splive_staff_session")).toBe("");
-
-      // 5. Disabled teacher -> redirected with not_invited, no session cookie
-      currentEmail = "leaver@school.sch.uk";
-      const leaverCb = await handleSsoRequest(
-        new Request(cbUrl, { headers: { Cookie: stateCookie } }),
-        cbUrl,
-        "134567",
-        ["local", "microsoft"],
-        env
-      );
-      expect(leaverCb?.status).toBe(302);
-      expect(leaverCb?.headers.get("Location")).toBe("/staff/?ssoError=not_invited");
-      expect(cookiePair(leaverCb!, "splive_staff_session")).toBe("");
+      expect(ticketReplay.headers.get("Location")).toBe("/staff/?ssoError=failed");
     } finally {
       db.close();
     }

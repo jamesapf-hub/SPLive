@@ -30,8 +30,14 @@ export function isPublicLearnHost(hostname: string): boolean {
   return stripPort(hostname) === "learn.splive.uk";
 }
 
+export const AUTH_BROKER_ORIGIN = "https://auth.splive.uk";
+
 export function isAdminHost(hostname: string): boolean {
   return stripPort(hostname) === "learn-admin.splive.uk";
+}
+
+export function isAuthBrokerHost(hostname: string): boolean {
+  return stripPort(hostname) === "auth.splive.uk";
 }
 
 export function isLocalHost(hostname: string): boolean {
