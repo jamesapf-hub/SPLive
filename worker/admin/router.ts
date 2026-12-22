@@ -26,6 +26,7 @@ export interface AdminRouterEnv {
   ASSETS: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   SCHOOLS_REGISTRY: SchoolRegistryDB;
   getTenantStub(code: string): SchoolTenantStub;
+  getPublicMetricsStub?: () => { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   ADMIN_ALLOWED_EMAILS?: string;
   LOCAL_DEV_ADMIN_EMAIL?: string;
   BREAKGLASS_PASSWORD_HASH?: string;
@@ -260,6 +261,114 @@ export async function handleAdminRequest(
       email: actorEmail,
       authMode,
       ...(breakGlassExpiresAt !== undefined ? { expiresAt: breakGlassExpiresAt } : {}),
+    });
+  }
+
+  if (apiPath === "/api/admin/overview" && request.method === "GET") {
+    const publicPromise = env.getPublicMetricsStub
+      ? env
+          .getPublicMetricsStub()
+          .fetch("https://metrics/internal/metrics")
+          .then(async (res) => (res.ok ? res.json() : null))
+          .catch(() => null)
+      : Promise.resolve(null);
+
+    const schoolsPromise = env.SCHOOLS_REGISTRY.prepare(
+      "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after FROM schools ORDER BY created_at DESC"
+    ).all<RegistrySchoolRow>();
+
+    const [publicMetrics, schoolsResult] = await Promise.all([publicPromise, schoolsPromise]);
+    const rows = schoolsResult.results;
+
+    let activeCount = 0;
+    let pilotCount = 0;
+    let suspendedCount = 0;
+    let dpaAcceptedCount = 0;
+    for (const row of rows) {
+      if (row.status === "active") activeCount += 1;
+      else if (row.status === "pilot") pilotCount += 1;
+      else if (row.status === "suspended") suspendedCount += 1;
+      if (row.dpa_accepted_at !== null) dpaAcceptedCount += 1;
+    }
+
+    const summaryResults = await Promise.allSettled(
+      rows.map(async (row) => {
+        const res = await env.getTenantStub(row.code).fetch("https://tenant/internal/summary");
+        if (!res.ok) return null;
+        return (await res.json()) as TenantSummary;
+      })
+    );
+
+    let totalStudents = 0;
+    let liveStudentsNow = 0;
+    let activeStudents7d = 0;
+    let totalStaff = 0;
+    let totalClasses = 0;
+    let schoolRounds7d = 0;
+    let schoolQuestionsTotal = 0;
+    let vaultsConfigured = 0;
+
+    const schoolBreakdown = rows.map((row, idx) => {
+      const settled = summaryResults[idx];
+      const summary = settled.status === "fulfilled" ? settled.value : null;
+      const activePupilCount = Number(summary?.activePupilCount ?? 0);
+      const livePupilCount = Number(summary?.livePupilCount ?? 0);
+      const activePupils7d = Number(summary?.activePupils7d ?? 0);
+      const activeStaffCount = Number(summary?.activeStaffCount ?? 0);
+      const classCount = Number(summary?.classCount ?? 0);
+      const rounds7d = Number(summary?.rounds7d ?? 0);
+      const totalQuestions = Number(summary?.totalQuestions ?? 0);
+      const hasRosterVault = Boolean(summary?.hasRosterVault);
+
+      totalStudents += activePupilCount;
+      liveStudentsNow += livePupilCount;
+      activeStudents7d += activePupils7d;
+      totalStaff += activeStaffCount;
+      totalClasses += classCount;
+      schoolRounds7d += rounds7d;
+      schoolQuestionsTotal += totalQuestions;
+      if (hasRosterVault) vaultsConfigured += 1;
+
+      return {
+        code: row.code,
+        status: row.status,
+        portalUrl: buildSchoolOrigin(row.code),
+        maxPupils: row.max_pupils,
+        dpaAccepted: row.dpa_accepted_at !== null,
+        activePupilCount,
+        livePupilCount,
+        activePupils7d,
+        activeStaffCount,
+        classCount,
+        rounds7d,
+        totalQuestions,
+        hasRosterVault,
+        reachable: summary !== null,
+      };
+    });
+
+    schoolBreakdown.sort((a, b) => b.activePupilCount - a.activePupilCount);
+
+    return noStoreJson({
+      publicMetrics,
+      network: {
+        schoolsTotal: rows.length,
+        schoolsActive: activeCount,
+        schoolsPilot: pilotCount,
+        schoolsSuspended: suspendedCount,
+        dpaAccepted: dpaAcceptedCount,
+        dpaPending: rows.length - dpaAcceptedCount,
+        totalStudents,
+        liveStudentsNow,
+        activeStudents7d,
+        totalStaff,
+        totalClasses,
+        schoolRounds7d,
+        schoolQuestionsTotal,
+        vaultsConfigured,
+      },
+      schools: schoolBreakdown,
+      updatedAt: Date.now(),
     });
   }
 

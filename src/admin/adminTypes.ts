@@ -1,8 +1,71 @@
 import type { SchoolStatus, StaffAuthMode } from "../school/tenantHost";
 
-export type AdminView = "schools" | "new" | "audit";
+export type AdminView = "overview" | "schools" | "new" | "audit";
 export type StatusFilter = "all" | "pilot" | "active" | "suspended";
 export type ThemePreference = "light" | "dark" | "system";
+
+export interface PublicMetricsDailyPoint {
+  day: string;
+  visits: number;
+  rounds: number;
+  questions: number;
+}
+
+export interface PublicMetricsData {
+  liveNow: number;
+  liveByApp: Record<string, number>;
+  totalVisits: number;
+  visitsToday: number;
+  visits7d: number;
+  visits30d: number;
+  totalRounds: number;
+  roundsToday: number;
+  rounds7d: number;
+  totalQuestions: number;
+  questionsToday: number;
+  last14Days: PublicMetricsDailyPoint[];
+  topAppsToday: Array<{ app: string; visits: number }>;
+  updatedAt: number;
+}
+
+export interface AdminOverviewSchoolRow {
+  code: string;
+  status: SchoolStatus;
+  portalUrl: string;
+  maxPupils: number;
+  dpaAccepted: boolean;
+  activePupilCount: number;
+  livePupilCount: number;
+  activePupils7d: number;
+  activeStaffCount: number;
+  classCount: number;
+  rounds7d: number;
+  totalQuestions: number;
+  hasRosterVault: boolean;
+  reachable: boolean;
+}
+
+export interface AdminOverviewData {
+  publicMetrics: PublicMetricsData | null;
+  network: {
+    schoolsTotal: number;
+    schoolsActive: number;
+    schoolsPilot: number;
+    schoolsSuspended: number;
+    dpaAccepted: number;
+    dpaPending: number;
+    totalStudents: number;
+    liveStudentsNow: number;
+    activeStudents7d: number;
+    totalStaff: number;
+    totalClasses: number;
+    schoolRounds7d: number;
+    schoolQuestionsTotal: number;
+    vaultsConfigured: number;
+  };
+  schools: AdminOverviewSchoolRow[];
+  updatedAt: number;
+}
 
 export interface SchoolRecord {
   code: string;

@@ -1,6 +1,6 @@
 import { useEffect, useState, type MouseEvent } from "react";
 
-export type StaffTab = "heatmap" | "pupils" | "staff" | "rollover";
+export type StaffTab = "overview" | "heatmap" | "pupils" | "staff" | "rollover";
 export type StaffThemePreference = "light" | "dark" | "system";
 
 interface StaffSidebarProps {
@@ -59,6 +59,16 @@ function isPlainPrimaryClick(event: MouseEvent<HTMLAnchorElement>): boolean {
     !event.ctrlKey &&
     !event.shiftKey &&
     !event.altKey
+  );
+}
+
+function OverviewIcon() {
+  return (
+    <svg className="staff-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 10.5 12 3l9 7.5" />
+      <path d="M5 9.5V21h14V9.5" />
+      <path d="M9 21v-6h6v6" />
+    </svg>
   );
 }
 
@@ -226,9 +236,9 @@ export function StaffSidebar({
 
         <div className="staff-sidebar-topbar">
           <a
-            href={buildTabHref("heatmap")}
+            href={buildTabHref("overview")}
             className="staff-brand-link"
-            onClick={(e) => handleNavClick(e, "heatmap")}
+            onClick={(e) => handleNavClick(e, "overview")}
             title="SPLive Staff Portal"
           >
             <span className="staff-brand-mark" aria-hidden="true">
@@ -247,6 +257,17 @@ export function StaffSidebar({
         </div>
 
         <nav className="staff-sidebar-nav" aria-label="Primary">
+          <a
+            href={buildTabHref("overview")}
+            className={`staff-nav-item${activeTab === "overview" ? " staff-nav-item--active" : ""}`}
+            aria-current={activeTab === "overview" ? "page" : undefined}
+            onClick={(e) => handleNavClick(e, "overview")}
+            title={collapsed ? "Overview" : undefined}
+          >
+            <OverviewIcon />
+            {!collapsed && <span className="staff-nav-label">Overview</span>}
+          </a>
+
           <a
             href={buildTabHref("heatmap")}
             className={`staff-nav-item${activeTab === "heatmap" ? " staff-nav-item--active" : ""}`}

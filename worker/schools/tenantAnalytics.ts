@@ -86,6 +86,14 @@ function computeNextAcademicYear(): string {
   return `${startYear}-${String((startYear + 1) % 100).padStart(2, "0")}`;
 }
 
+function formatUtcDayKey(ms: number): string {
+  const d = new Date(ms);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export async function handleAnalyticsRequest(
   request: Request,
   url: URL,
@@ -93,6 +101,234 @@ export async function handleAnalyticsRequest(
   staff: AuthenticatedStaff,
   isSecure: boolean
 ): Promise<Response | null> {
+  // --- School / Class Overview ---
+  if (url.pathname === "/api/school/staff/overview" && request.method === "GET") {
+    const now = Date.now();
+    const isWholeSchool = staff.role === "admin" || staff.role === "slt";
+    const scope = isWholeSchool ? "school" : "classes";
+    const dpaAcceptedAtRaw = getMeta(sql, "dpa_accepted_at");
+    const dpaAccepted = dpaAcceptedAtRaw !== null && Number.isFinite(Number(dpaAcceptedAtRaw));
+    const vaultRows = sql.exec<{ cnt: number }>("SELECT COUNT(*) AS cnt FROM roster_vault").toArray();
+    const hasRosterVault = Number(vaultRows[0]?.cnt ?? 0) > 0;
+    const supportUntilRaw = getMeta(sql, "support_access_until");
+    const supportAccessActive = supportUntilRaw !== null && Number(supportUntilRaw) > now;
+    const staffCountRows = isWholeSchool
+      ? sql.exec<{ cnt: number }>("SELECT COUNT(*) AS cnt FROM staff_users WHERE active = 1").toArray()
+      : [];
+    const totalStaff = isWholeSchool ? Number(staffCountRows[0]?.cnt ?? 0) : null;
+
+    const allClasses = sql
+      .exec<{ id: string; label: string; year_group: number }>(
+        "SELECT id, label, year_group FROM classes WHERE archived = 0 ORDER BY year_group ASC, label ASC"
+      )
+      .toArray();
+    const visibleClasses = isWholeSchool
+      ? allClasses
+      : allClasses.filter((c) => staff.classIds.includes(c.id));
+
+    const last14DaysEmpty: Array<{ day: string; rounds: number; questions: number }> = [];
+    for (let offset = 13; offset >= 0; offset -= 1) {
+      last14DaysEmpty.push({ day: formatUtcDayKey(now - offset * 86_400_000), rounds: 0, questions: 0 });
+    }
+
+    if (visibleClasses.length === 0) {
+      return noStoreJson({
+        scope,
+        totalStudents: 0,
+        liveStudentsNow: 0,
+        activeStudentsToday: 0,
+        activeStudents7d: 0,
+        totalClasses: 0,
+        totalStaff,
+        roundsToday: 0,
+        rounds7d: 0,
+        totalRounds: 0,
+        questionsToday: 0,
+        totalQuestions: 0,
+        avgAccuracy7d: null,
+        homeVsSchool7d: { schoolRounds: 0, homeRounds: 0 },
+        subjectBreakdown7d: [],
+        classBreakdown: [],
+        last14Days: last14DaysEmpty,
+        dpaAccepted,
+        hasRosterVault,
+        supportAccessActive,
+      });
+    }
+
+    const visibleIds = visibleClasses.map((c) => c.id);
+    const placeholders = visibleIds.map(() => "?").join(",");
+
+    const pupils = sql
+      .exec<{ id: string; class_id: string }>(
+        `SELECT id, class_id FROM pupils WHERE active = 1 AND class_id IN (${placeholders})`,
+        ...visibleIds
+      )
+      .toArray();
+    const pupilToClass = new Map<string, string>();
+    const classStudentCount = new Map<string, number>();
+    for (const p of pupils) {
+      pupilToClass.set(p.id, p.class_id);
+      classStudentCount.set(p.class_id, (classStudentCount.get(p.class_id) ?? 0) + 1);
+    }
+
+    const liveCutoff = now - 15 * 60_000;
+    const todayKey = formatUtcDayKey(now);
+    const start7Ms = now - 6 * 86_400_000;
+    const start14Ms = now - 13 * 86_400_000;
+
+    const livePupils = new Set<string>();
+    const liveRows = sql
+      .exec<{ pupil_id: string }>(
+        "SELECT DISTINCT pupil_id FROM pupil_sessions WHERE expires_at > ? AND last_active_at >= ?",
+        now,
+        liveCutoff
+      )
+      .toArray();
+    for (const row of liveRows) {
+      if (pupilToClass.has(row.pupil_id)) livePupils.add(row.pupil_id);
+    }
+
+    const batchRows = sql
+      .exec<{
+        pupil_id: string;
+        subject: string;
+        correct: number;
+        total: number;
+        context: string;
+        created_at: number;
+      }>(
+        `SELECT b.pupil_id, b.subject, b.correct, b.total, b.context, b.created_at
+         FROM attempt_batches b
+         INNER JOIN pupils p ON p.id = b.pupil_id
+         WHERE p.active = 1 AND p.class_id IN (${placeholders})`,
+        ...visibleIds
+      )
+      .toArray();
+
+    let roundsToday = 0;
+    let rounds7d = 0;
+    let totalRounds = 0;
+    let questionsToday = 0;
+    let totalQuestions = 0;
+    let correct7d = 0;
+    let total7d = 0;
+    let schoolRounds = 0;
+    let homeRounds = 0;
+
+    const activeToday = new Set<string>();
+    const active7d = new Set<string>();
+    const subjectMap = new Map<string, { rounds: number; questions: number; correct: number }>();
+    const classStats = new Map<
+      string,
+      { activePupils: Set<string>; rounds: number; correct: number; total: number }
+    >();
+    const dailyMap = new Map<string, { rounds: number; questions: number }>();
+
+    for (const b of batchRows) {
+      const q = Number(b.total);
+      const c = Number(b.correct);
+      const ts = Number(b.created_at);
+      const dayKey = formatUtcDayKey(ts);
+
+      totalRounds += 1;
+      totalQuestions += q;
+
+      if (ts >= start14Ms) {
+        const entry = dailyMap.get(dayKey) ?? { rounds: 0, questions: 0 };
+        entry.rounds += 1;
+        entry.questions += q;
+        dailyMap.set(dayKey, entry);
+      }
+
+      if (dayKey === todayKey) {
+        roundsToday += 1;
+        questionsToday += q;
+        activeToday.add(b.pupil_id);
+      }
+
+      if (ts >= start7Ms) {
+        rounds7d += 1;
+        correct7d += c;
+        total7d += q;
+        active7d.add(b.pupil_id);
+        if (b.context === "home") homeRounds += 1;
+        else schoolRounds += 1;
+
+        const subj = subjectMap.get(b.subject) ?? { rounds: 0, questions: 0, correct: 0 };
+        subj.rounds += 1;
+        subj.questions += q;
+        subj.correct += c;
+        subjectMap.set(b.subject, subj);
+
+        const cid = pupilToClass.get(b.pupil_id);
+        if (cid) {
+          const cs = classStats.get(cid) ?? {
+            activePupils: new Set<string>(),
+            rounds: 0,
+            correct: 0,
+            total: 0,
+          };
+          cs.activePupils.add(b.pupil_id);
+          cs.rounds += 1;
+          cs.correct += c;
+          cs.total += q;
+          classStats.set(cid, cs);
+        }
+      }
+    }
+
+    const subjectBreakdown7d = [...subjectMap.entries()]
+      .map(([subject, s]) => ({
+        subject,
+        rounds: s.rounds,
+        questions: s.questions,
+        accuracyPct: s.questions > 0 ? Math.round((s.correct / s.questions) * 100) : null,
+      }))
+      .sort((a, b) => b.questions - a.questions);
+
+    const classBreakdown = visibleClasses.map((cls) => {
+      const cs = classStats.get(cls.id);
+      return {
+        classId: cls.id,
+        label: cls.label,
+        yearGroup: cls.year_group,
+        students: classStudentCount.get(cls.id) ?? 0,
+        active7d: cs ? cs.activePupils.size : 0,
+        rounds7d: cs ? cs.rounds : 0,
+        accuracy7d: cs && cs.total > 0 ? Math.round((cs.correct / cs.total) * 100) : null,
+      };
+    });
+
+    const last14Days = last14DaysEmpty.map((pt) => {
+      const hit = dailyMap.get(pt.day);
+      return hit ? { day: pt.day, rounds: hit.rounds, questions: hit.questions } : pt;
+    });
+
+    return noStoreJson({
+      scope,
+      totalStudents: pupils.length,
+      liveStudentsNow: livePupils.size,
+      activeStudentsToday: activeToday.size,
+      activeStudents7d: active7d.size,
+      totalClasses: visibleClasses.length,
+      totalStaff,
+      roundsToday,
+      rounds7d,
+      totalRounds,
+      questionsToday,
+      totalQuestions,
+      avgAccuracy7d: total7d > 0 ? Math.round((correct7d / total7d) * 100) : null,
+      homeVsSchool7d: { schoolRounds, homeRounds },
+      subjectBreakdown7d,
+      classBreakdown,
+      last14Days,
+      dpaAccepted,
+      hasRosterVault,
+      supportAccessActive,
+    });
+  }
+
   // --- Teacher / SLT Heatmap ---
   if (url.pathname === "/api/school/staff/heatmap" && request.method === "GET") {
     const classId = url.searchParams.get("classId")?.trim() ?? "";

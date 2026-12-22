@@ -118,8 +118,37 @@ export async function handleTenantRequest(
 
   if (url.pathname === "/internal/summary" && request.method === "GET") {
     ensureSchema(sql);
+    const now = Date.now();
+    const liveCutoff = now - 15 * 60_000;
+    const sevenDaysAgo = now - 7 * 86_400_000;
     const dpaAcceptedAtRaw = getMeta(sql, "dpa_accepted_at");
     const dpaAcceptedAt = dpaAcceptedAtRaw ? Number(dpaAcceptedAtRaw) : null;
+
+    const liveRows = sql
+      .exec<{ cnt: number }>(
+        "SELECT COUNT(DISTINCT pupil_id) AS cnt FROM pupil_sessions WHERE expires_at > ? AND last_active_at >= ?",
+        now,
+        liveCutoff
+      )
+      .toArray();
+    const active7dRows = sql
+      .exec<{ cnt: number }>(
+        "SELECT COUNT(DISTINCT pupil_id) AS cnt FROM attempt_batches WHERE created_at >= ?",
+        sevenDaysAgo
+      )
+      .toArray();
+    const rounds7dRows = sql
+      .exec<{ cnt: number }>(
+        "SELECT COUNT(*) AS cnt FROM attempt_batches WHERE created_at >= ?",
+        sevenDaysAgo
+      )
+      .toArray();
+    const questionsTotalRows = sql
+      .exec<{ total_q: number | null }>(
+        "SELECT COALESCE(SUM(total), 0) AS total_q FROM attempt_batches"
+      )
+      .toArray();
+
     const summary: TenantSummary = {
       code: getMeta(sql, "code") ?? "",
       initialized: getMeta(sql, "initialized_at") !== null,
@@ -133,6 +162,10 @@ export async function handleTenantRequest(
       ),
       classCount: countTable(sql, "SELECT COUNT(*) AS cnt FROM classes WHERE archived = 0"),
       activePupilCount: countTable(sql, "SELECT COUNT(*) AS cnt FROM pupils WHERE active = 1"),
+      livePupilCount: Number(liveRows[0]?.cnt ?? 0),
+      activePupils7d: Number(active7dRows[0]?.cnt ?? 0),
+      rounds7d: Number(rounds7dRows[0]?.cnt ?? 0),
+      totalQuestions: Number(questionsTotalRows[0]?.total_q ?? 0),
       hasRosterVault: countTable(sql, "SELECT COUNT(*) AS cnt FROM roster_vault") > 0,
       authModes: readAuthModes(sql),
     };

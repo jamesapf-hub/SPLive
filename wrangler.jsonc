@@ -19,13 +19,17 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/tv/*", "/ws/tv/*", "/staff", "/staff/*", "/api/school/*"]
+    "run_worker_first": ["/api/tv/*", "/ws/tv/*", "/api/public/*", "/staff", "/staff/*", "/api/school/*"]
   },
   "durable_objects": {
     "bindings": [
       {
         "name": "TV_ROOMS",
         "class_name": "TvRelayDO"
+      },
+      {
+        "name": "PUBLIC_METRICS",
+        "class_name": "PublicMetricsDO"
       }
     ]
   },
@@ -33,6 +37,10 @@
     {
       "tag": "v1",
       "new_sqlite_classes": ["TvRelayDO"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["PublicMetricsDO"]
     }
   ],
   "observability": {

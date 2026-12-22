@@ -8,6 +8,7 @@ import { PupilRosterTab } from "./PupilRosterTab";
 import { RolloverTab } from "./RolloverTab";
 import { SetupOnboardingView } from "./SetupOnboardingView";
 import { StaffLoginView } from "./StaffLoginView";
+import { StaffOverviewTab } from "./StaffOverviewTab";
 import { StaffSidebar, type StaffTab, type StaffThemePreference } from "./StaffSidebar";
 import { StaffUsersTab } from "./StaffUsersTab";
 import type { UnlockedVaultState } from "./VaultGateCard";
@@ -16,6 +17,7 @@ const THEME_STORAGE_KEY = "splive_staff_theme";
 const SIDEBAR_STORAGE_KEY = "splive_staff_sidebar_collapsed";
 
 const TAB_TITLES: Record<StaffTab, string> = {
+  overview: "Overview",
   heatmap: "Heatmaps",
   pupils: "Classes & Pupils",
   staff: "Staff & Access",
@@ -24,14 +26,14 @@ const TAB_TITLES: Record<StaffTab, string> = {
 
 function readInitialTab(): StaffTab {
   const raw = new URLSearchParams(window.location.search).get("tab");
-  if (raw === "pupils" || raw === "staff" || raw === "rollover") return raw;
-  return "heatmap";
+  if (raw === "heatmap" || raw === "pupils" || raw === "staff" || raw === "rollover") return raw;
+  return "overview";
 }
 
 function buildTabUrl(tab: StaffTab): string {
   const params = new URLSearchParams(window.location.search);
   params.delete("tab");
-  if (tab !== "heatmap") params.set("tab", tab);
+  if (tab !== "overview") params.set("tab", tab);
   const qs = params.toString();
   return qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
 }
@@ -188,8 +190,8 @@ export function StaffApp() {
   // Guard admin-only tabs if navigated directly via URL
   useEffect(() => {
     if (staff && staff.role !== "admin" && (activeTab === "staff" || activeTab === "rollover")) {
-      setActiveTab("heatmap");
-      window.history.replaceState(null, "", buildTabUrl("heatmap"));
+      setActiveTab("overview");
+      window.history.replaceState(null, "", buildTabUrl("overview"));
     }
   }, [activeTab, staff]);
 
@@ -242,7 +244,7 @@ export function StaffApp() {
   const vaultStatus = unlockedVault ? "unlocked" : vaultPayload ? "locked" : "unset";
   const resolvedTab: StaffTab =
     staff.role !== "admin" && (activeTab === "staff" || activeTab === "rollover")
-      ? "heatmap"
+      ? "overview"
       : activeTab;
 
   return (
@@ -336,7 +338,12 @@ export function StaffApp() {
         )}
 
         <main className="staff-main">
-          {resolvedTab === "heatmap" ? (
+          {resolvedTab === "overview" ? (
+            <StaffOverviewTab
+              onOpenHeatmap={() => navigateTab("heatmap")}
+              onOpenPupils={() => navigateTab("pupils")}
+            />
+          ) : resolvedTab === "heatmap" ? (
             <HeatmapTab
               role={staff.role}
               classes={classes}

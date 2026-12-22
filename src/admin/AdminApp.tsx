@@ -3,6 +3,7 @@ import {
   ALL_STAFF_AUTH_MODES,
   type StaffAuthMode,
 } from "../school/tenantHost";
+import { AdminOverviewView } from "./AdminOverviewView";
 import { AdminSidebar } from "./AdminSidebar";
 import {
   AuditLogView,
@@ -13,6 +14,7 @@ import {
 import {
   formatDateTime,
   isPlainPrimaryClick,
+  type AdminOverviewData,
   type AdminView,
   type AuditEntry,
   type SchoolRecord,
@@ -26,6 +28,7 @@ const THEME_STORAGE_KEY = "splive_admin_theme";
 const SIDEBAR_STORAGE_KEY = "splive_admin_sidebar_collapsed";
 
 const VIEW_TITLES: Record<AdminView, string> = {
+  overview: "Overview",
   schools: "Schools",
   new: "Provision School",
   audit: "Audit Log",
@@ -39,7 +42,9 @@ function readInitialRoute(): {
   const params = new URLSearchParams(window.location.search);
   const rawView = params.get("view");
   const view: AdminView =
-    rawView === "new" || rawView === "audit" ? rawView : "schools";
+    rawView === "schools" || rawView === "new" || rawView === "audit"
+      ? rawView
+      : "overview";
   const rawStatus = params.get("status");
   const status: StatusFilter =
     rawStatus === "pilot" || rawStatus === "active" || rawStatus === "suspended"
@@ -56,9 +61,9 @@ function buildUrl(
   query: string
 ): string {
   const params = new URLSearchParams();
-  if (view !== "schools") params.set("view", view);
+  if (view !== "overview") params.set("view", view);
   if (view === "schools" && status !== "all") params.set("status", status);
-  if (view !== "new" && query.trim()) params.set("q", query.trim());
+  if (view !== "new" && view !== "overview" && query.trim()) params.set("q", query.trim());
   const qs = params.toString();
   return qs ? `${pathname}?${qs}` : pathname;
 }
@@ -154,6 +159,7 @@ export function AdminApp() {
 
   const [schools, setSchools] = useState<SchoolRecord[]>([]);
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
+  const [overview, setOverview] = useState<AdminOverviewData | null>(null);
   const [summaries, setSummaries] = useState<Record<string, SchoolSummary>>({});
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string>("");
@@ -293,7 +299,10 @@ export function AdminApp() {
           return;
         }
         if (!meRes.ok) throw new Error(await readErrorMessage(meRes));
-        const listRes = await fetch(`${apiBase}/schools`, { cache: "no-store" });
+        const [listRes, ovRes] = await Promise.all([
+          fetch(`${apiBase}/schools`, { cache: "no-store" }),
+          fetch(`${apiBase}/overview`, { cache: "no-store" }),
+        ]);
         if (listRes.status === 401) {
           setNeedsBreakGlassLogin(true);
           return;
@@ -309,18 +318,21 @@ export function AdminApp() {
           schools: SchoolRecord[];
           auditLog: AuditEntry[];
         };
+        const ovData = ovRes.ok ? ((await ovRes.json()) as AdminOverviewData) : null;
         setNeedsBreakGlassLogin(false);
         setOperatorEmail(meData.email);
         setAuthMode(meData.authMode ?? "breakglass");
         setBreakGlassExpiresAt(meData.expiresAt ?? null);
         setSchools(listData.schools);
         setAuditLog(listData.auditLog);
+        setOverview(ovData);
         return;
       }
 
-      const [meRes, listRes] = await Promise.all([
+      const [meRes, listRes, ovRes] = await Promise.all([
         fetch(`${apiBase}/me`, { cache: "no-store" }),
         fetch(`${apiBase}/schools`, { cache: "no-store" }),
+        fetch(`${apiBase}/overview`, { cache: "no-store" }),
       ]);
       if (!meRes.ok) throw new Error(await readErrorMessage(meRes));
       if (!listRes.ok) throw new Error(await readErrorMessage(listRes));
@@ -334,11 +346,13 @@ export function AdminApp() {
         schools: SchoolRecord[];
         auditLog: AuditEntry[];
       };
+      const ovData = ovRes.ok ? ((await ovRes.json()) as AdminOverviewData) : null;
       setOperatorEmail(meData.email);
       setAuthMode(meData.authMode ?? "access");
       setBreakGlassExpiresAt(meData.expiresAt ?? null);
       setSchools(listData.schools);
       setAuditLog(listData.auditLog);
+      setOverview(ovData);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load operator console.");
     } finally {
@@ -687,7 +701,7 @@ export function AdminApp() {
           </div>
 
           <div className="admin-topbar-center">
-            {activeView !== "new" && (
+            {activeView !== "new" && activeView !== "overview" && (
               <div className="admin-search-wrap">
                 <div className="admin-search-halo" aria-hidden="true" />
                 <div className="admin-search-box">
@@ -865,6 +879,15 @@ export function AdminApp() {
                 </form>
               </div>
             </section>
+          )}
+
+          {activeView === "overview" && (
+            <AdminOverviewView
+              loading={loading}
+              overview={overview}
+              onOpenSchools={() => navigateView("schools", "all")}
+              onOpenProvision={() => navigateView("new")}
+            />
           )}
 
           {activeView === "schools" && (

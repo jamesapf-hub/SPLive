@@ -1160,10 +1160,200 @@ html.dark .admin-banner--error {
 }
 
 /* ============================================================================
+ * Overview Dashboard — Flush Hairline KPI Grid & 14-Day Activity Bars
+ * ============================================================================ */
+
+.admin-ov-band {
+  padding: 1.25rem clamp(1rem, 2vw, 1.5rem);
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-ov-band--flush {
+  padding: 0;
+  gap: 0;
+}
+
+.admin-ov-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.admin-ov-head--padded {
+  padding: 1rem clamp(1rem, 2vw, 1.5rem);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.admin-ov-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.admin-ov-note {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-tint);
+}
+
+.admin-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.95rem 1.1rem;
+  border-right: 1px solid var(--hairline);
+}
+
+.admin-kpi:last-child {
+  border-right: 0;
+}
+
+.admin-kpi-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.admin-kpi-value {
+  font-family: var(--font-mono);
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.admin-kpi-value--mint {
+  color: var(--mint-dark);
+}
+
+html.dark .admin-kpi-value--mint {
+  color: #34d399;
+}
+
+.admin-kpi-sub {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.admin-ov-split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.admin-ov-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface-tint);
+}
+
+.admin-ov-subhead {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.admin-bars {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 0.35rem;
+  align-items: end;
+  height: 112px;
+}
+
+.admin-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  height: 100%;
+}
+
+.admin-bar-track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(148, 163, 184, 0.14);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.admin-bar-fill {
+  width: 100%;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+  min-height: 0;
+  transition: height 0.2s ease;
+}
+
+.admin-bar-label {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--ink-muted);
+}
+
+.admin-app-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-app-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.38rem 0;
+  font-size: 0.83rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.admin-app-row:last-child {
+  border-bottom: 0;
+}
+
+/* ============================================================================
  * Responsive Mobile Drawer (< 820px)
  * ============================================================================ */
 
 @media (max-width: 820px) {
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-kpi:nth-child(2) {
+    border-right: 0;
+  }
+
+  .admin-kpi:nth-child(1),
+  .admin-kpi:nth-child(2) {
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .admin-ov-split {
+    grid-template-columns: 1fr;
+  }
   .admin-sidebar {
     width: var(--sidebar-w);
     transform: translateX(-100%);

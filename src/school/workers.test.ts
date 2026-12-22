@@ -196,6 +196,10 @@ function createFakeTenantStubs() {
             activeStaffCount: 1,
             classCount: 2,
             activePupilCount: 30,
+            livePupilCount: 4,
+            activePupils7d: 22,
+            rounds7d: 85,
+            totalQuestions: 1200,
             hasRosterVault: true,
             authModes: current?.authModes ?? ["local"],
           });

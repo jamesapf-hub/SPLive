@@ -4,6 +4,7 @@ export interface AdminEnv {
   ASSETS: Fetcher;
   SCHOOLS_REGISTRY: D1Database;
   SCHOOL_TENANTS: DurableObjectNamespace;
+  PUBLIC_METRICS?: DurableObjectNamespace;
   ADMIN_ALLOWED_EMAILS?: string;
   LOCAL_DEV_ADMIN_EMAIL?: string;
   BREAKGLASS_PASSWORD_HASH?: string;
@@ -23,6 +24,9 @@ export default {
         const eu = env.SCHOOL_TENANTS.jurisdiction("eu");
         return eu.get(eu.idFromName(code));
       },
+      getPublicMetricsStub: env.PUBLIC_METRICS
+        ? () => env.PUBLIC_METRICS!.get(env.PUBLIC_METRICS!.idFromName("global"))
+        : undefined,
     });
   },
 } satisfies ExportedHandler<AdminEnv>;

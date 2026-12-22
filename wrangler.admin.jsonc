@@ -34,6 +34,11 @@
         "name": "SCHOOL_TENANTS",
         "class_name": "SchoolTenantDO",
         "script_name": "splive-schools"
+      },
+      {
+        "name": "PUBLIC_METRICS",
+        "class_name": "PublicMetricsDO",
+        "script_name": "splive-learn"
       }
     ]
   },

@@ -30,6 +30,17 @@ interface AdminSidebarProps {
   onCloseMobile: () => void;
 }
 
+function OverviewIcon() {
+  return (
+    <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
+    </svg>
+  );
+}
+
 function SchoolIcon() {
   return (
     <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -202,9 +213,9 @@ export function AdminSidebar({
 
         <div className="admin-sidebar-topbar">
           <a
-            href={buildViewHref("schools")}
+            href={buildViewHref("overview")}
             className="admin-brand-link"
-            onClick={(e) => handleNavClick(e, "schools")}
+            onClick={(e) => handleNavClick(e, "overview")}
             title="SPLive Operator Console"
           >
             <span className="admin-brand-mark" aria-hidden="true">
@@ -223,6 +234,17 @@ export function AdminSidebar({
         </div>
 
         <nav className="admin-sidebar-nav" aria-label="Primary">
+          <a
+            href={buildViewHref("overview")}
+            className={`admin-nav-item${activeView === "overview" ? " admin-nav-item--active" : ""}`}
+            aria-current={activeView === "overview" ? "page" : undefined}
+            onClick={(e) => handleNavClick(e, "overview")}
+            title={collapsed ? "Overview" : undefined}
+          >
+            <OverviewIcon />
+            {!collapsed && <span className="admin-nav-label">Overview</span>}
+          </a>
+
           <a
             href={buildViewHref("schools")}
             className={`admin-nav-item${activeView === "schools" ? " admin-nav-item--active" : ""}`}

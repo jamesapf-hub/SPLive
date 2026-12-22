@@ -24,6 +24,42 @@ export interface SsoPolicy {
   entraTeacherGroupId: string | null;
 }
 
+export interface SchoolOverviewResponse {
+  scope: "school" | "classes";
+  totalStudents: number;
+  liveStudentsNow: number;
+  activeStudentsToday: number;
+  activeStudents7d: number;
+  totalClasses: number;
+  totalStaff: number | null;
+  roundsToday: number;
+  rounds7d: number;
+  totalRounds: number;
+  questionsToday: number;
+  totalQuestions: number;
+  avgAccuracy7d: number | null;
+  homeVsSchool7d: { schoolRounds: number; homeRounds: number };
+  subjectBreakdown7d: Array<{
+    subject: string;
+    rounds: number;
+    questions: number;
+    accuracyPct: number | null;
+  }>;
+  classBreakdown: Array<{
+    classId: string;
+    label: string;
+    yearGroup: number;
+    students: number;
+    active7d: number;
+    rounds7d: number;
+    accuracy7d: number | null;
+  }>;
+  last14Days: Array<{ day: string; rounds: number; questions: number }>;
+  dpaAccepted: boolean;
+  hasRosterVault: boolean;
+  supportAccessActive: boolean;
+}
+
 export interface SchoolAuditEntry {
   id: string;
   actor_email: string;
@@ -303,6 +339,8 @@ export const staffApi = {
     ),
   listAuditLog: () =>
     apiJson<{ entries: SchoolAuditEntry[] }>("/api/school/staff/audit"),
+  getOverview: () =>
+    apiJson<SchoolOverviewResponse>("/api/school/staff/overview"),
 };
 
 export function yearGroupLabel(year: number): string {

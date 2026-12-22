@@ -1,7 +1,12 @@
 import { isValidRoomCode, normalizeRoomCode } from "../src/tv/protocol";
+import { PublicMetricsDO } from "./PublicMetricsDO";
 import { TvRelayDO, type TvEnv } from "./TvRelayDO";
 
-export { TvRelayDO };
+export { PublicMetricsDO, TvRelayDO };
+
+interface LearnEnv extends TvEnv {
+  PUBLIC_METRICS: DurableObjectNamespace;
+}
 
 function randomFourDigitCode(): string {
   const buf = new Uint32Array(1);
@@ -11,8 +16,29 @@ function randomFourDigitCode(): string {
 }
 
 export default {
-  async fetch(request: Request, env: TvEnv): Promise<Response> {
+  async fetch(request: Request, env: LearnEnv): Promise<Response> {
     const url = new URL(request.url);
+
+    // Anonymous zero-cookie public metrics (never exposes /internal/metrics).
+    if (
+      request.method === "POST" &&
+      (url.pathname === "/api/public/ping" ||
+        url.pathname === "/api/public/bye" ||
+        url.pathname === "/api/public/round")
+    ) {
+      const subPath = url.pathname.slice("/api/public".length);
+      const stub = env.PUBLIC_METRICS.get(env.PUBLIC_METRICS.idFromName("global"));
+      const body = await request.arrayBuffer();
+      return stub.fetch(`https://metrics${subPath}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+    }
+
+    if (url.pathname.startsWith("/api/public/")) {
+      return Response.json({ error: "Not found" }, { status: 404 });
+    }
 
     // Allocate a collision-free 4-digit TV pairing code.
     if (url.pathname === "/api/tv/room" && request.method === "POST") {
@@ -73,4 +99,4 @@ export default {
 
     return env.ASSETS.fetch(request);
   },
-} satisfies ExportedHandler<TvEnv>;
+} satisfies ExportedHandler<LearnEnv>;

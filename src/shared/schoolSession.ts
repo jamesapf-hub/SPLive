@@ -1,4 +1,5 @@
 import { parseSchoolCodeFromHost } from "../school/tenantHost";
+import { recordPublicRound } from "./publicTelemetry";
 import {
   inferAttemptContext,
   sanitizeSkillId,
@@ -130,10 +131,13 @@ export async function getPendingBatchCount(): Promise<number> {
 }
 
 export function recordSkillBatch(input: SkillAttemptInput): void {
-  if (!isSchoolPortalHost()) return;
   if (!Number.isFinite(input.total) || input.total <= 0) return;
 
   const total = Math.min(200, Math.max(1, Math.round(input.total)));
+  if (!isSchoolPortalHost()) {
+    recordPublicRound(input.subject, total);
+    return;
+  }
   const correct = Math.min(total, Math.max(0, Math.round(input.correct)));
   const yearGroup = Math.min(6, Math.max(0, Math.round(input.yearGroup)));
   const idempotencyKey =

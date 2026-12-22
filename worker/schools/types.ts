@@ -31,6 +31,10 @@ export interface TenantSummary {
   activeStaffCount: number;
   classCount: number;
   activePupilCount: number;
+  livePupilCount: number;
+  activePupils7d: number;
+  rounds7d: number;
+  totalQuestions: number;
   hasRosterVault: boolean;
   authModes: StaffAuthMode[];
 }

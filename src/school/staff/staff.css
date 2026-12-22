@@ -1277,10 +1277,173 @@ html.dark .hm-badge--secure {
 }
 
 /* ============================================================================
+ * Overview Dashboard — Flush Hairline KPI Grid & 14-Day Activity Bars
+ * ============================================================================ */
+
+.staff-ov-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.staff-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-tint);
+}
+
+.staff-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.95rem 1.1rem;
+  border-right: 1px solid var(--hairline);
+}
+
+.staff-kpi:last-child {
+  border-right: 0;
+}
+
+.staff-kpi-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.staff-kpi-value {
+  font-family: var(--font-mono);
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.staff-kpi-value--mint {
+  color: var(--mint-dark);
+}
+
+html.dark .staff-kpi-value--mint {
+  color: #34d399;
+}
+
+.staff-kpi-sub {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+}
+
+.staff-ov-split {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.staff-ov-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--surface-tint);
+}
+
+.staff-ov-subhead {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+}
+
+.staff-bars {
+  display: grid;
+  grid-template-columns: repeat(14, minmax(0, 1fr));
+  gap: 0.35rem;
+  align-items: end;
+  height: 112px;
+}
+
+.staff-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3rem;
+  height: 100%;
+}
+
+.staff-bar-track {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(148, 163, 184, 0.14);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.staff-bar-fill {
+  width: 100%;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+  min-height: 0;
+}
+
+.staff-bar-label {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--ink-muted);
+}
+
+.staff-subject-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.staff-subject-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.38rem 0;
+  font-size: 0.83rem;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.staff-subject-row:last-child {
+  border-bottom: 0;
+}
+
+.staff-mono {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
  * Responsive & Print Rules
  * ============================================================================ */
 
 @media (max-width: 820px) {
+  .staff-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .staff-kpi:nth-child(2) {
+    border-right: 0;
+  }
+
+  .staff-kpi:nth-child(1),
+  .staff-kpi:nth-child(2) {
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .staff-ov-split {
+    grid-template-columns: 1fr;
+  }
   .staff-sidebar {
     width: var(--sidebar-w);
     transform: translateX(-100%);
