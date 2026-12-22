@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { A11yBar } from "../../../shared/A11yBar";
 import { loadA11yPrefs, speakQuestionText, stopQuestionSpeech, type A11yPrefs } from "../../../shared/a11y";
 import type { Y6Question } from "../types";
@@ -6,6 +6,22 @@ import { DiagramSvg } from "./DiagramSvg";
 import { MathDisplay } from "./MathDisplay";
 import { Scratchpad } from "./Scratchpad";
 import { EquationPrompt } from "../../components/EquationPrompt";
+import {
+  applyBackspace,
+  applyDecimal,
+  applyDigit,
+  applyFractionKey,
+  applyMinus,
+  applyMixedKey,
+  getIncompleteAnswerReason,
+  moveFocus,
+  parseAnswerState,
+  serializeAnswerState,
+  setFocusPart,
+  type AnswerFocus,
+  type MathsAnswerState,
+} from "../../components/fractionInput";
+import { MathsAnswerField, MathsKeypad } from "../../components/MathsAnswerInput";
 
 interface Y6QuestionCardProps {
   question: Y6Question;
@@ -39,8 +55,6 @@ function formatClock(sec: number): string {
   return `${m}:${String(rem).padStart(2, "0")}`;
 }
 
-const KEYPAD_KEYS = ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "/"];
-
 export function Y6QuestionCard({
   question,
   index,
@@ -70,7 +84,9 @@ export function Y6QuestionCard({
   const [boardMode, setBoardMode] = useState(false);
   const [boardRevealed, setBoardRevealed] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [answerState, setAnswerState] = useState<MathsAnswerState>(() => parseAnswerState(value));
+  const [incompleteHint, setIncompleteHint] = useState<string | null>(null);
+  const lastEmittedRef = useRef<string>(value);
   const isLast = index + 1 >= total;
   const isFlagged = flaggedSet.has(index);
   const needsNumericPad = question.inputType === "number" || question.inputType === "fraction";
@@ -87,29 +103,67 @@ export function Y6QuestionCard({
 
   useEffect(() => {
     setBoardRevealed(false);
+    setIncompleteHint(null);
     stopQuestionSpeech();
+    lastEmittedRef.current = value;
+    setAnswerState(parseAnswerState(value));
+    // Only reset answer state when switching questions.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [question.id]);
 
   useEffect(() => {
-    if (needsNumericPad && !useInlineSlot && !showPracticeFeedback && !showPad && !showGrid) {
-      inputRef.current?.focus();
+    if (value !== lastEmittedRef.current) {
+      lastEmittedRef.current = value;
+      setIncompleteHint(null);
+      setAnswerState(parseAnswerState(value));
     }
-  }, [question.id, needsNumericPad, useInlineSlot, showPracticeFeedback, showPad, showGrid]);
+  }, [value]);
 
-  const appendKey = (k: string) => {
-    if (showPracticeFeedback || value.length >= 10) return;
-    onChangeValue(value + k);
-  };
+  const commitState = useCallback(
+    (next: MathsAnswerState) => {
+      setAnswerState(next);
+      setIncompleteHint(null);
+      const serialized = serializeAnswerState(next);
+      lastEmittedRef.current = serialized;
+      onChangeValue(serialized);
+    },
+    [onChangeValue]
+  );
+
+  const handleFocusPart = useCallback((part: AnswerFocus) => {
+    setAnswerState((prev) => setFocusPart(prev, part));
+  }, []);
 
   const hasAnswer =
     question.inputType === "choice" || question.inputType === "multi_select"
       ? selectedChoices.length > 0
       : value.trim().length > 0;
 
+  const tryCheckPractice = useCallback(() => {
+    if (needsNumericPad) {
+      const reason = getIncompleteAnswerReason(answerState);
+      if (reason) {
+        setIncompleteHint(reason.message);
+        setAnswerState((prev) => setFocusPart(prev, reason.focus));
+        return;
+      }
+    }
+    setIncompleteHint(null);
+    onCheckPractice();
+  }, [answerState, needsNumericPad, onCheckPractice]);
+
   useEffect(() => {
-    if (!useInlineSlot || showPad || showGrid || boardMode) return undefined;
+    if (!needsNumericPad || showPad || showGrid || boardMode) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target;
+      if (
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
       if (e.key === "Enter") {
         e.preventDefault();
         if (isTest) {
@@ -118,33 +172,58 @@ export function Y6QuestionCard({
         } else if (showPracticeFeedback) {
           onNext();
         } else if (hasAnswer) {
-          onCheckPractice();
+          tryCheckPractice();
         }
         return;
       }
       if (showPracticeFeedback) return;
       if (e.key === "Backspace") {
         e.preventDefault();
-        onChangeValue(value.slice(0, -1));
-      } else if (
-        (e.key >= "0" && e.key <= "9") ||
-        e.key === "." ||
-        e.key === "/" ||
-        e.key === " "
-      ) {
-        if (value.length >= 10) return;
+        commitState(applyBackspace(answerState));
+      } else if (e.key >= "0" && e.key <= "9") {
         e.preventDefault();
-        onChangeValue(value + e.key);
+        commitState(applyDigit(answerState, e.key));
+      } else if (e.key === ".") {
+        e.preventDefault();
+        commitState(applyDecimal(answerState));
       } else if (e.key === "-") {
-        if (value.length >= 10) return;
         e.preventDefault();
-        onChangeValue(value + "−");
+        commitState(applyMinus(answerState));
+      } else if (e.key === "/") {
+        e.preventDefault();
+        commitState(applyFractionKey(answerState));
+      } else if (e.key === " ") {
+        e.preventDefault();
+        commitState(applyMixedKey(answerState));
+      } else if (e.key === "ArrowDown") {
+        if (answerState.mode !== "plain") {
+          e.preventDefault();
+          setAnswerState((prev) => moveFocus(prev, "down"));
+        }
+      } else if (e.key === "ArrowUp") {
+        if (answerState.mode !== "plain") {
+          e.preventDefault();
+          setAnswerState((prev) => moveFocus(prev, "up"));
+        }
+      } else if (e.key === "ArrowLeft") {
+        if (answerState.mode !== "plain") {
+          e.preventDefault();
+          setAnswerState((prev) => moveFocus(prev, "left"));
+        }
+      } else if (e.key === "ArrowRight") {
+        if (answerState.mode !== "plain") {
+          e.preventDefault();
+          setAnswerState((prev) => moveFocus(prev, "right"));
+        }
+      } else if (e.key === "Tab" && answerState.mode !== "plain") {
+        e.preventDefault();
+        setAnswerState((prev) => moveFocus(prev, e.shiftKey ? "prev" : "next"));
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
-    useInlineSlot,
+    needsNumericPad,
     showPad,
     showGrid,
     boardMode,
@@ -152,9 +231,9 @@ export function Y6QuestionCard({
     isLast,
     showPracticeFeedback,
     hasAnswer,
-    value,
-    onChangeValue,
-    onCheckPractice,
+    answerState,
+    commitState,
+    tryCheckPractice,
     onNext,
     onFinishTest,
   ]);
@@ -308,6 +387,8 @@ export function Y6QuestionCard({
                 <EquationPrompt
                   prompt={question.prompt}
                   answer={value}
+                  answerState={answerState}
+                  onFocusPart={handleFocusPart}
                   correctAnswer={question.acceptedAnswers[0]}
                   state={showPracticeFeedback ? (checkedResult.correct ? "ok" : "bad") : "idle"}
                   wide
@@ -334,10 +415,13 @@ export function Y6QuestionCard({
                   <div className="feedback feedback--correct">
                     <div className="feedback-head">
                       <span className="feedback-badge">
-                        Answer: {question.acceptedAnswers[0]}{question.unit ? ` ${question.unit}` : ""}
+                        Answer: <MathDisplay text={question.acceptedAnswers[0]} />
+                        {question.unit ? ` ${question.unit}` : ""}
                       </span>
                     </div>
-                    <p className="y6-explanation">{question.explanation}</p>
+                    <p className="y6-explanation">
+                      <MathDisplay text={question.explanation} />
+                    </p>
                   </div>
                 ) : (
                   <button
@@ -365,73 +449,36 @@ export function Y6QuestionCard({
                       } else if (showPracticeFeedback) {
                         onNext();
                       } else if (hasAnswer) {
-                        onCheckPractice();
+                        tryCheckPractice();
                       }
                     }}
                   >
                     {!useInlineSlot && (
-                      <div className="y6-input-row">
-                        {question.unit === "£" && <span className="y6-unit-affix">£</span>}
-                        <input
-                          ref={inputRef}
-                          type="text"
-                          inputMode="text"
-                          className={`word-input${isTest ? " word-input--test" : ""}`}
-                          value={value}
-                          readOnly={showPracticeFeedback}
-                          onChange={(e) => onChangeValue(e.target.value)}
-                          placeholder={
-                            question.inputType === "fraction"
-                              ? "e.g. 3/4 or 1 1/2"
-                              : "Type your answer…"
-                          }
-                          autoComplete="off"
-                          autoCorrect="off"
-                          spellCheck={false}
-                        />
-                        {question.unit && question.unit !== "£" && (
-                          <span className="y6-unit-affix">{question.unit}</span>
-                        )}
-                      </div>
+                      <MathsAnswerField
+                        state={answerState}
+                        unit={question.unit}
+                        examLook={isTest}
+                        readOnly={showPracticeFeedback}
+                        onFocusPart={handleFocusPart}
+                      />
                     )}
 
                     {!showPracticeFeedback && (
-                      <div className="y6-keypad" role="group" aria-label="Maths keypad">
-                        {KEYPAD_KEYS.map((k) => (
-                          <button
-                            key={k}
-                            type="button"
-                            className="key-btn y6-key"
-                            onClick={() => appendKey(k)}
-                          >
-                            {k}
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          className="key-btn y6-key"
-                          onClick={() => appendKey("−")}
-                          aria-label="Minus"
-                        >
-                          −
-                        </button>
-                        <button
-                          type="button"
-                          className="key-btn y6-key y6-key--word"
-                          onClick={() => appendKey(" ")}
-                          aria-label="Space for mixed number"
-                        >
-                          Space
-                        </button>
-                        <button
-                          type="button"
-                          className="key-btn key-btn--back y6-key"
-                          onClick={() => onChangeValue(value.slice(0, -1))}
-                          aria-label="Backspace"
-                        >
-                          ⌫
-                        </button>
-                      </div>
+                      <MathsKeypad
+                        state={answerState}
+                        onDigit={(d) => commitState(applyDigit(answerState, d))}
+                        onDecimal={() => commitState(applyDecimal(answerState))}
+                        onMinus={() => commitState(applyMinus(answerState))}
+                        onFraction={() => commitState(applyFractionKey(answerState))}
+                        onMixed={() => commitState(applyMixedKey(answerState))}
+                        onBackspace={() => commitState(applyBackspace(answerState))}
+                      />
+                    )}
+
+                    {!showPracticeFeedback && incompleteHint && (
+                      <p className="frac-incomplete-hint" role="alert">
+                        {incompleteHint}
+                      </p>
                     )}
                   </form>
                 )}
@@ -528,15 +575,24 @@ export function Y6QuestionCard({
                       checkedResult.correct ? "" : " feedback-badge--wrong"
                     }`}
                   >
-                    {checkedResult.correct
-                      ? `Correct! (+${checkedResult.marksAwarded})`
-                      : `Answer: ${question.acceptedAnswers[0]}${question.unit ? ` ${question.unit}` : ""}`}
+                    {checkedResult.correct ? (
+                      `Correct! (+${checkedResult.marksAwarded})`
+                    ) : (
+                      <>
+                        Answer: <MathDisplay text={question.acceptedAnswers[0]} />
+                        {question.unit ? ` ${question.unit}` : ""}
+                      </>
+                    )}
                   </span>
                 </div>
                 {!checkedResult.correct && checkedResult.mistakeHint && (
-                  <p className="y6-mistake-hint">💡 {checkedResult.mistakeHint}</p>
+                  <p className="y6-mistake-hint">
+                    💡 <MathDisplay text={checkedResult.mistakeHint} />
+                  </p>
                 )}
-                <p className="y6-explanation">{question.explanation}</p>
+                <p className="y6-explanation">
+                  <MathDisplay text={question.explanation} />
+                </p>
               </div>
             )}
 
@@ -571,7 +627,7 @@ export function Y6QuestionCard({
                   className="btn-primary btn-primary--indigo"
                   style={{ maxWidth: "none" }}
                   disabled={!hasAnswer}
-                  onClick={onCheckPractice}
+                  onClick={tryCheckPractice}
                 >
                   Check Answer
                 </button>

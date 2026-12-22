@@ -1,8 +1,12 @@
 import { MathDisplay } from "../year6/components/MathDisplay";
+import type { AnswerFocus, MathsAnswerState } from "./fractionInput";
+import { FractionEditorBox } from "./MathsAnswerInput";
 
 interface EquationPromptProps {
   prompt: string;
   answer: string;
+  answerState?: MathsAnswerState;
+  onFocusPart?: (part: AnswerFocus) => void;
   correctAnswer?: string;
   state?: "idle" | "ok" | "bad";
   showSlot?: boolean;
@@ -13,6 +17,8 @@ interface EquationPromptProps {
 export function EquationPrompt({
   prompt,
   answer,
+  answerState,
+  onFocusPart,
   correctAnswer,
   state = "idle",
   showSlot = true,
@@ -25,7 +31,8 @@ export function EquationPrompt({
 
   const showCorrect = state === "ok" || (state === "bad" && correctAnswer !== undefined);
   const shown = showCorrect ? (correctAnswer ?? answer) : answer;
-  const hasFraction = /\d+\/\d+/.test(shown) || /\d+\/\d+/.test(prompt);
+  const isStructuredFrac = !showCorrect && Boolean(answerState && answerState.mode !== "plain");
+  const hasFraction = isStructuredFrac || /\d+\/\d+/.test(shown) || /\d+\/\d+/.test(prompt);
   const isCompact = !hasFraction && shown.length >= 8;
 
   const slotCls = [
@@ -35,7 +42,7 @@ export function EquationPrompt({
     hasFraction ? "answer-slot--frac" : "",
     isCompact ? "answer-slot--compact" : "",
     examLook ? "answer-slot--exam" : "",
-    !shown ? "answer-slot--empty" : "",
+    !shown && !isStructuredFrac ? "answer-slot--empty" : "",
     showCorrect ? "answer-slot--ok" : "",
     state === "bad" && !showCorrect ? "answer-slot--bad" : "",
   ]
@@ -46,7 +53,11 @@ export function EquationPrompt({
     ? `Correct answer: ${shown}`
     : shown
       ? `Your answer: ${shown}`
-      : "Enter your answer";
+      : isStructuredFrac
+        ? answerState?.mode === "mixed"
+          ? "Enter mixed number answer"
+          : "Enter fraction answer"
+        : "Enter your answer";
 
   const slot = (
     <span
@@ -55,7 +66,21 @@ export function EquationPrompt({
       aria-live="polite"
       aria-label={ariaLabel}
     >
-      {shown ? <MathDisplay text={shown} /> : examLook ? "" : "?"}
+      {showCorrect ? (
+        <MathDisplay text={shown} />
+      ) : isStructuredFrac && answerState ? (
+        <FractionEditorBox
+          state={answerState}
+          onFocusPart={onFocusPart ?? (() => {})}
+          examLook={examLook}
+        />
+      ) : shown ? (
+        <MathDisplay text={shown} />
+      ) : examLook ? (
+        ""
+      ) : (
+        "?"
+      )}
     </span>
   );
 

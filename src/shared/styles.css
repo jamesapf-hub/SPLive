@@ -1554,8 +1554,8 @@ body.exam-body {
 }
 
 .answer-slot--frac {
-  height: clamp(68px, 10.5dvh, 94px);
-  padding: 4px 12px;
+  height: clamp(74px, 11.2dvh, 102px);
+  padding: 4px 10px;
 }
 
 .answer-slot--frac .math-frac {
@@ -3733,6 +3733,241 @@ body.exam-body {
   background: currentColor;
   border-radius: 2px;
   margin: 1px 0;
+}
+
+/* Interactive Casio-style visual fraction & mixed-number editor */
+.frac-editor {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22em;
+  line-height: 1;
+}
+
+.frac-editor-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.frac-editor-bar {
+  display: block;
+  width: 100%;
+  min-width: 1.55em;
+  height: 2.5px;
+  background: currentColor;
+  border-radius: 2px;
+}
+
+.frac-editor-part {
+  box-sizing: border-box;
+  min-width: 1.45em;
+  height: 1.25em;
+  padding: 0 0.2em;
+  border: 2px solid #cbd5e1;
+  border-radius: 7px;
+  background: #f8fafc;
+  color: inherit;
+  font-family: var(--font-display);
+  font-size: 0.62em;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.frac-editor-part--whole {
+  font-size: 0.78em;
+  min-width: 1.25em;
+  height: 1.4em;
+}
+
+.frac-editor-part--empty {
+  border-style: dashed;
+}
+
+.frac-editor-part--active {
+  border-style: solid;
+  border-color: #4f46e5;
+  background: #eef2ff;
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+}
+
+.frac-editor-part:disabled {
+  cursor: default;
+}
+
+.frac-editor--exam .frac-editor-part {
+  border-color: #94a3b8;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.frac-editor--exam .frac-editor-part--active {
+  border-color: #0f172a;
+  background: #f1f5f9;
+  box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.22);
+}
+
+.y6-answer-field {
+  box-sizing: border-box;
+  min-width: 0;
+  flex: 1 1 auto;
+  min-height: clamp(50px, 7.2dvh, 64px);
+  padding: 6px 14px;
+  border: 2.5px solid var(--border);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.6dvh, 1.8rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 120ms ease, min-height 120ms ease;
+}
+
+.y6-answer-field--exam {
+  border: 2px solid #0f172a;
+  border-radius: 10px;
+  color: #0f172a;
+}
+
+.y6-answer-field--frac {
+  min-height: clamp(78px, 11.5dvh, 102px);
+  padding: 8px 14px;
+}
+
+.y6-answer-field--frac .frac-editor-part {
+  font-size: 0.72em;
+  min-width: 1.75em;
+  height: 1.38em;
+}
+
+.y6-answer-field--frac .frac-editor-part--whole {
+  font-size: 0.92em;
+  min-width: 1.4em;
+  height: 1.5em;
+}
+
+.y6-answer-plain {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.y6-answer-caret {
+  display: inline-block;
+  width: 2.5px;
+  height: 1.1em;
+  border-radius: 2px;
+  background: #4f46e5;
+  animation: y6-caret-blink 1s steps(1, end) infinite;
+}
+
+.y6-answer-field--exam .y6-answer-caret {
+  background: #0f172a;
+}
+
+@keyframes y6-caret-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+
+.y6-answer-placeholder {
+  font-size: 0.72em;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.y6-key--frac-active {
+  border-color: #6366f1;
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.key-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.frac-key-icon {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+}
+
+.frac-key-mixed {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.frac-key-box {
+  display: block;
+  width: 12px;
+  height: 10px;
+  border: 2px solid currentColor;
+  border-radius: 3px;
+  background: transparent;
+}
+
+.frac-key-box--whole {
+  width: 12px;
+  height: 16px;
+}
+
+.frac-key-bar {
+  display: block;
+  width: 18px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.frac-incomplete-hint {
+  margin: 0 auto;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #fef3c7;
+  border: 1.5px solid #f59e0b;
+  color: #92400e;
+  font-size: clamp(0.8rem, 1.75dvh, 0.92rem);
+  font-weight: 700;
+  text-align: center;
+  max-width: 340px;
+}
+
+/* Inline EquationPrompt slot sizing for interactive fraction boxes */
+.answer-slot--frac .frac-editor-part {
+  font-size: 0.56em;
+  min-width: 1.55em;
+  height: 1.32em;
+  padding: 0 0.16em;
+}
+
+.answer-slot--frac .frac-editor-part--whole {
+  font-size: 0.68em;
+  min-width: 1.25em;
+  height: 1.45em;
+}
+
+.answer-slot--frac .frac-editor-bar {
+  height: 2px;
+  min-width: 1.2em;
 }
 
 /* Diagrams & data tables */

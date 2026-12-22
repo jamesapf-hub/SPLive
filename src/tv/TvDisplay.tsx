@@ -634,20 +634,32 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
                 <div className={`feedback ${screen.correct ? "feedback--correct" : "feedback--wrong"}`} style={{ maxWidth: 820 }}>
                   <div className="feedback-head">
                     <span className={`feedback-badge${screen.correct ? "" : " feedback-badge--wrong"}`}>
-                      {screen.correct ? "Correct!" : `Answer: ${screen.expectedAnswer ?? ""}`}
+                      {screen.correct ? (
+                        "Correct!"
+                      ) : (
+                        <>
+                          Answer: <MathDisplay text={screen.expectedAnswer ?? ""} />
+                        </>
+                      )}
                     </span>
                   </div>
                   {!screen.correct && screen.mistakeHint && (
-                    <p className="y6-mistake-hint">💡 {screen.mistakeHint}</p>
+                    <p className="y6-mistake-hint">
+                      💡 <MathDisplay text={screen.mistakeHint} />
+                    </p>
                   )}
-                  {screen.explanation && <p className="y6-explanation">{screen.explanation}</p>}
+                  {screen.explanation && (
+                    <p className="y6-explanation">
+                      <MathDisplay text={screen.explanation} />
+                    </p>
+                  )}
                 </div>
               )}
 
               {!isExam && typeof screen.correct !== "boolean" && screen.inputDisplay && (
                 <div className="tv-answer-echo">
                   {screen.unit === "£" ? "£" : ""}
-                  {screen.inputDisplay}
+                  <MathDisplay text={screen.inputDisplay} />
                   {screen.unit && screen.unit !== "£" ? ` ${screen.unit}` : ""}
                 </div>
               )}
@@ -680,7 +692,9 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
                   <span className={`result-answer ${item.correct ? "result-answer--ok" : "result-answer--bad"}`}>
                     {item.marksAwarded}/{item.marks}m
                   </span>
-                  <span className="result-time">{item.correct ? "✓" : item.expected}</span>
+                  <span className="result-time">
+                    {item.correct ? "✓" : <MathDisplay text={item.expected} />}
+                  </span>
                 </div>
               ))}
             </div>
@@ -763,7 +777,9 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
                   <span className={`result-answer ${item.correct ? "result-answer--ok" : "result-answer--bad"}`}>
                     {item.marksAwarded}/{item.marks}m
                   </span>
-                  <span className="result-time">{item.correct ? "✓" : item.expected}</span>
+                  <span className="result-time">
+                    {item.correct ? "✓" : <MathDisplay text={item.expected} />}
+                  </span>
                 </div>
               ))}
             </div>
@@ -930,10 +946,20 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
                 >
                   <div className="feedback-head">
                     <span className={`feedback-badge${screen.correct ? "" : " feedback-badge--wrong"}`}>
-                      {screen.correct ? "Correct!" : `Answer: ${screen.expectedAnswer ?? ""}`}
+                      {screen.correct ? (
+                        "Correct!"
+                      ) : (
+                        <>
+                          Answer: <MathDisplay text={screen.expectedAnswer ?? ""} />
+                        </>
+                      )}
                     </span>
                   </div>
-                  {screen.explanation && <p className="y6-explanation">{screen.explanation}</p>}
+                  {screen.explanation && (
+                    <p className="y6-explanation">
+                      <MathDisplay text={screen.explanation} />
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -971,7 +997,15 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
                     <MathDisplay text={item.label} />
                   </span>
                   <span className={`result-answer ${item.ok ? "result-answer--ok" : "result-answer--bad"}`}>
-                    {item.ok ? `✓ ${item.user}` : `${item.user} → ${item.expected}`}
+                    {item.ok ? (
+                      <>
+                        ✓ <MathDisplay text={item.user} />
+                      </>
+                    ) : (
+                      <>
+                        <MathDisplay text={item.user} /> → <MathDisplay text={item.expected} />
+                      </>
+                    )}
                   </span>
                 </div>
               ))}

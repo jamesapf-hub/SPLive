@@ -847,15 +847,15 @@ export function DailyBlastApp({
                 <div key={i} className={`result-row y6-res-row ${s.ok ? "result-row--correct" : "result-row--wrong"}`}>
                   <div className="y6-res-top">
                     <span className="result-num">Q{i + 1}</span>
-                    <span className="y6-res-prompt">{s.label}</span>
+                    <span className="y6-res-prompt"><MathDisplay text={s.label} /></span>
                     <span className={`result-answer ${s.ok ? "result-answer--ok" : "result-answer--bad"}`}>
-                      {s.ok ? "✓" : s.user}
+                      {s.ok ? "✓" : <MathDisplay text={s.user} />}
                     </span>
                   </div>
                   {!s.ok && (
                     <div className="y6-res-detail">
-                      <span>Expected: <strong>{s.expected}</strong></span>
-                      {s.hint && <span className="y6-res-hint">💡 {s.hint}</span>}
+                      <span>Expected: <strong><MathDisplay text={s.expected} /></strong></span>
+                      {s.hint && <span className="y6-res-hint">💡 <MathDisplay text={s.hint} /></span>}
                     </div>
                   )}
                 </div>

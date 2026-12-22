@@ -10,6 +10,21 @@ import {
   type BlastYear,
 } from "../daily/blastBuilder";
 import { checkGpsAnswer, diagnoseGpsMistake, formatGpsUserAnswer } from "../english/gps/marking";
+import {
+  applyBackspace,
+  applyDecimal,
+  applyDigit,
+  applyFractionKey,
+  applyMinus,
+  applyMixedKey,
+  emptyAnswerState,
+  getIncompleteAnswerReason,
+  serializeAnswerState,
+  setFocusPart,
+  type MathsAnswerState,
+} from "../maths/components/fractionInput";
+import { MathsAnswerField, MathsKeypad } from "../maths/components/MathsAnswerInput";
+import { MathDisplay } from "../maths/year6/components/MathDisplay";
 import { checkY6Answer } from "../maths/year6/marking";
 import { diagnoseY6Mistake } from "../maths/year6/diagnostics";
 import type { ClientToServerMsg, TvBlastResultItem } from "./protocol";
@@ -36,6 +51,8 @@ export function RemoteBlastController({ send, onExit }: RemoteBlastControllerPro
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<TvBlastResultItem[]>([]);
   const [input, setInput] = useState("");
+  const [answerState, setAnswerState] = useState<MathsAnswerState>(() => emptyAnswerState());
+  const [incompleteHint, setIncompleteHint] = useState<string | null>(null);
   const [showButtons, setShowButtons] = useState(true);
   const [checked, setChecked] = useState<{
     correct: boolean;
@@ -147,13 +164,25 @@ export function RemoteBlastController({ send, onExit }: RemoteBlastControllerPro
     }
   }, [phase, cur, index, items.length, results, input, showButtons, checked, mode, yearMeta.label, correctCount, send]);
 
+  const commitAnswer = (next: MathsAnswerState) => {
+    setAnswerState(next);
+    setIncompleteHint(null);
+    setInput(serializeAnswerState(next));
+  };
+
+  const resetInputs = () => {
+    setInput("");
+    setAnswerState(emptyAnswerState());
+    setIncompleteHint(null);
+  };
+
   const start = () => {
     const dateKey = getTodayDateKey();
     const list = mode === "daily" ? buildDailyChallenge(year, dateKey) : buildDailyBlast(year);
     setItems(list);
     setIndex(0);
     setResults([]);
-    setInput("");
+    resetInputs();
     setChecked(null);
     setPhase("active");
   };
@@ -162,7 +191,7 @@ export function RemoteBlastController({ send, onExit }: RemoteBlastControllerPro
     const nextResults = [...results, row];
     if (isSilent) {
       setResults(nextResults);
-      setInput("");
+      resetInputs();
       setChecked(null);
       if (index + 1 >= items.length) setPhase("results");
       else setIndex((i) => i + 1);
@@ -173,7 +202,7 @@ export function RemoteBlastController({ send, onExit }: RemoteBlastControllerPro
   };
 
   const nextAfterFeedback = () => {
-    setInput("");
+    resetInputs();
     setChecked(null);
     if (index + 1 >= items.length) setPhase("results");
     else setIndex((i) => i + 1);
@@ -455,35 +484,93 @@ export function RemoteBlastController({ send, onExit }: RemoteBlastControllerPro
 
       {cur.kind === "y6_maths" && (
         <div className="tv-remote-preview">
-          <p className="subtitle" style={{ margin: 0 }}>{cur.q.prompt}</p>
-          <form
-            className="typing-form"
-            style={{ width: "100%", maxWidth: 340 }}
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!input.trim() || checked) return;
-              const res = checkY6Answer(cur.q, input, []);
-              const hint = res.correct ? cur.q.explanation : (diagnoseY6Mistake(cur.q, input, []) ?? cur.q.explanation);
-              advance(
-                { label: cur.q.prompt, user: input.trim(), expected: cur.q.acceptedAnswers[0], ok: res.correct },
-                hint
-              );
-            }}
-          >
-            <input
-              type="text"
-              className="word-input"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Answer…"
-              disabled={checked !== null}
-            />
-            {checked === null && (
-              <button type="submit" className="btn-primary" disabled={!input.trim()}>
-                Check
-              </button>
-            )}
-          </form>
+          <p className="subtitle" style={{ margin: 0 }}>
+            <MathDisplay text={cur.q.prompt} />
+          </p>
+          {cur.q.inputType === "number" || cur.q.inputType === "fraction" ? (
+            <form
+              className="typing-form"
+              style={{ width: "100%", maxWidth: 340 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!input.trim() || checked) return;
+                const reason = getIncompleteAnswerReason(answerState);
+                if (reason) {
+                  setIncompleteHint(reason.message);
+                  setAnswerState((prev) => setFocusPart(prev, reason.focus));
+                  return;
+                }
+                setIncompleteHint(null);
+                const res = checkY6Answer(cur.q, input, []);
+                const hint = res.correct
+                  ? cur.q.explanation
+                  : (diagnoseY6Mistake(cur.q, input, []) ?? cur.q.explanation);
+                advance(
+                  { label: cur.q.prompt, user: input.trim(), expected: cur.q.acceptedAnswers[0], ok: res.correct },
+                  hint
+                );
+              }}
+            >
+              <MathsAnswerField
+                state={answerState}
+                unit={cur.q.unit}
+                examLook={mode === "test"}
+                readOnly={checked !== null}
+                onFocusPart={(part) => setAnswerState((prev) => setFocusPart(prev, part))}
+              />
+              {checked === null && (
+                <>
+                  <MathsKeypad
+                    compact
+                    state={answerState}
+                    onDigit={(d) => commitAnswer(applyDigit(answerState, d))}
+                    onDecimal={() => commitAnswer(applyDecimal(answerState))}
+                    onMinus={() => commitAnswer(applyMinus(answerState))}
+                    onFraction={() => commitAnswer(applyFractionKey(answerState))}
+                    onMixed={() => commitAnswer(applyMixedKey(answerState))}
+                    onBackspace={() => commitAnswer(applyBackspace(answerState))}
+                  />
+                  {incompleteHint && (
+                    <p className="frac-incomplete-hint" role="alert">
+                      {incompleteHint}
+                    </p>
+                  )}
+                  <button type="submit" className="btn-primary" disabled={!input.trim()}>
+                    Check
+                  </button>
+                </>
+              )}
+            </form>
+          ) : (
+            <form
+              className="typing-form"
+              style={{ width: "100%", maxWidth: 340 }}
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!input.trim() || checked) return;
+                const res = checkY6Answer(cur.q, input, []);
+                const hint = res.correct ? cur.q.explanation : (diagnoseY6Mistake(cur.q, input, []) ?? cur.q.explanation);
+                advance(
+                  { label: cur.q.prompt, user: input.trim(), expected: cur.q.acceptedAnswers[0], ok: res.correct },
+                  hint
+                );
+              }}
+            >
+              <input
+                type="text"
+                className="word-input"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Answer…"
+                disabled={checked !== null}
+              />
+              {checked === null && (
+                <button type="submit" className="btn-primary" disabled={!input.trim()}>
+                  Check
+                </button>
+              )}
+            </form>
+          )}
         </div>
       )}
 

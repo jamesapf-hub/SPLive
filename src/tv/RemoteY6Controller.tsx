@@ -1,4 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
+import {
+  applyBackspace,
+  applyDecimal,
+  applyDigit,
+  applyFractionKey,
+  applyMinus,
+  applyMixedKey,
+  emptyAnswerState,
+  getIncompleteAnswerReason,
+  serializeAnswerState,
+  setFocusPart,
+  type MathsAnswerState,
+} from "../maths/components/fractionInput";
+import { MathsAnswerField, MathsKeypad } from "../maths/components/MathsAnswerInput";
 import { diagnoseY6Mistake } from "../maths/year6/diagnostics";
 import { checkY6Answer, estimateScaledBand } from "../maths/year6/marking";
 import {
@@ -34,6 +48,8 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
   const [title, setTitle] = useState("");
   const [index, setIndex] = useState(0);
   const [value, setValue] = useState("");
+  const [answerState, setAnswerState] = useState<MathsAnswerState>(() => emptyAnswerState());
+  const [incompleteHint, setIncompleteHint] = useState<string | null>(null);
   const [choices, setChoices] = useState<string[]>([]);
   const [checked, setChecked] = useState<{ correct: boolean; marksAwarded: number; mistakeHint?: string } | null>(null);
   const [attempts, setAttempts] = useState<Y6Attempt[]>([]);
@@ -120,6 +136,19 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
     [send]
   );
 
+  const commitAnswer = (next: MathsAnswerState) => {
+    setAnswerState(next);
+    setIncompleteHint(null);
+    setValue(serializeAnswerState(next));
+  };
+
+  const resetInputs = () => {
+    setValue("");
+    setAnswerState(emptyAnswerState());
+    setIncompleteHint(null);
+    setChoices([]);
+  };
+
   const startPractice = (kind: "arithmetic" | "reasoning") => {
     const qs =
       kind === "arithmetic" ? generateArithmeticByDomain([], 10) : generateReasoningDrill([], 10);
@@ -127,8 +156,7 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
     setTitle(kind === "arithmetic" ? "Arithmetic Practice" : "Reasoning Practice");
     setQuestions(qs);
     setIndex(0);
-    setValue("");
-    setChoices([]);
+    resetInputs();
     setChecked(null);
     setAttempts([]);
     setPhase("active");
@@ -164,8 +192,7 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
     setTitle(label);
     setQuestions(qs);
     setIndex(0);
-    setValue("");
-    setChoices([]);
+    resetInputs();
     setChecked(null);
     setAttempts([]);
     setRemainingSec(mins * 60);
@@ -175,6 +202,15 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
   const handleSubmit = () => {
     if (!q) return;
     if (mode === "practice" && !checked) {
+      if (q.inputType === "number" || q.inputType === "fraction") {
+        const reason = getIncompleteAnswerReason(answerState);
+        if (reason) {
+          setIncompleteHint(reason.message);
+          setAnswerState((prev) => setFocusPart(prev, reason.focus));
+          return;
+        }
+      }
+      setIncompleteHint(null);
       const res = checkY6Answer(q, value, choices);
       const mistakeHint = res.correct ? undefined : diagnoseY6Mistake(q, value, choices) ?? undefined;
       setChecked({ ...res, mistakeHint });
@@ -200,8 +236,7 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
       return;
     }
     setIndex((i) => i + 1);
-    setValue("");
-    setChoices([]);
+    resetInputs();
     setChecked(null);
   };
 
@@ -267,6 +302,7 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
 
   if (phase === "active" && q) {
     const isChoice = q.inputType === "choice" || q.inputType === "multi_select";
+    const isNumeric = q.inputType === "number" || q.inputType === "fraction";
     return (
       <section className="card card--rainbow remote-card" aria-label="Year 6 Maths remote">
         <div className="top-bar">
@@ -303,13 +339,40 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
               );
             })}
           </div>
+        ) : isNumeric ? (
+          <div className="typing-form" style={{ width: "100%" }}>
+            <MathsAnswerField
+              state={answerState}
+              unit={q.unit}
+              examLook={mode === "test"}
+              readOnly={checked !== null}
+              onFocusPart={(part) => setAnswerState((prev) => setFocusPart(prev, part))}
+            />
+            {checked === null && (
+              <MathsKeypad
+                compact
+                state={answerState}
+                onDigit={(d) => commitAnswer(applyDigit(answerState, d))}
+                onDecimal={() => commitAnswer(applyDecimal(answerState))}
+                onMinus={() => commitAnswer(applyMinus(answerState))}
+                onFraction={() => commitAnswer(applyFractionKey(answerState))}
+                onMixed={() => commitAnswer(applyMixedKey(answerState))}
+                onBackspace={() => commitAnswer(applyBackspace(answerState))}
+              />
+            )}
+            {checked === null && incompleteHint && (
+              <p className="frac-incomplete-hint" role="alert">
+                {incompleteHint}
+              </p>
+            )}
+          </div>
         ) : (
           <input
             type="text"
             className="word-input"
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder={q.inputType === "fraction" ? "e.g. 3/4 or 1 1/2" : "Type answer…"}
+            placeholder="Type answer…"
           />
         )}
 

@@ -76,13 +76,25 @@ export function Y6ResultsScreen({
               {!a.correct && (
                 <div className="y6-res-detail">
                   <span>
-                    Your answer: <strong>{a.rawInput || a.selectedChoices?.join(", ") || "(blank)"}</strong>
-                    {" • "}Correct: <strong>{a.question.acceptedAnswers[0]}</strong>
+                    Your answer:{" "}
+                    <strong>
+                      <MathDisplay
+                        text={a.rawInput || a.selectedChoices?.join(", ") || "(blank)"}
+                      />
+                    </strong>
+                    {" • "}Correct:{" "}
+                    <strong>
+                      <MathDisplay text={a.question.acceptedAnswers[0]} />
+                    </strong>
                   </span>
                   {a.mistakeHint && (
-                    <span className="y6-res-hint">💡 {a.mistakeHint}</span>
+                    <span className="y6-res-hint">
+                      💡 <MathDisplay text={a.mistakeHint} />
+                    </span>
                   )}
-                  <span className="y6-res-exp">{a.question.explanation}</span>
+                  <span className="y6-res-exp">
+                    <MathDisplay text={a.question.explanation} />
+                  </span>
                 </div>
               )}
             </div>
