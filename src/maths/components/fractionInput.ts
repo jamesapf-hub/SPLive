@@ -265,16 +265,6 @@ export function applyMixedKey(state: MathsAnswerState): MathsAnswerState {
   }
 
   if (state.mode === "fraction") {
-    if (state.num && !isMinusOnly(state.num) && !state.den) {
-      return {
-        mode: "mixed",
-        plain: "",
-        whole: state.num,
-        num: "",
-        den: "",
-        focus: "num",
-      };
-    }
     const numIsNeg = state.num.startsWith("−") || state.num.startsWith("-");
     return {
       mode: "mixed",

@@ -114,14 +114,21 @@ describe("fractionInput state machine", () => {
     expect(serializeAnswerState(b)).toBe("1 3/4");
   });
 
-  it("upgrades fraction to mixed mid-entry and post-entry", () => {
-    // Mid-entry: □/□ -> 2 -> □ □/□ moves 2 into whole, focuses num
-    let mid = typeDigits(applyFractionKey(emptyAnswerState()), "2");
+  it("upgrades fraction to mixed mid-entry and post-entry without moving numerator", () => {
+    // Mid-entry: □/□ -> 5 -> mixed keeps 5 in numerator and opens empty whole box focused
+    let mid = typeDigits(applyFractionKey(emptyAnswerState()), "5");
     mid = applyMixedKey(mid);
     expect(mid.mode).toBe("mixed");
-    expect(mid.whole).toBe("2");
-    expect(mid.num).toBe("");
-    expect(mid.focus).toBe("num");
+    expect(mid.whole).toBe("");
+    expect(mid.num).toBe("5");
+    expect(mid.den).toBe("");
+    expect(mid.focus).toBe("whole");
+
+    const viaPicker = selectFractionMode(
+      typeDigits(applyFractionKey(emptyAnswerState()), "5"),
+      "mixed"
+    );
+    expect(viaPicker).toEqual(mid);
 
     // Post-entry: −3/4 -> □ □/□ moves minus to whole, keeps 3/4, focuses whole
     let post = parseAnswerState("−3/4");
