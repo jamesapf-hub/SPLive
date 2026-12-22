@@ -412,11 +412,12 @@ export function startParticles(canvas: HTMLCanvasElement, theme: SeasonalThemeId
 
   const initDrift = () => {
     driftCols = Math.ceil(viewW / colWidth) + 2;
-    maxDrift = Math.min(44, Math.floor(viewH * 0.065));
+    maxDrift = Math.min(48, Math.floor(viewH * 0.07));
     driftHeights = new Float32Array(driftCols);
     if (theme === "winter") {
       for (let i = 0; i < driftCols; i += 1) {
-        driftHeights[i] = 2 + Math.sin(i * 0.35) * 1.1 + Math.random() * 0.9;
+        driftHeights[i] =
+          10 + Math.sin(i * 0.22) * 3.2 + Math.cos(i * 0.09) * 1.8 + Math.random() * 0.8;
       }
     }
   };
@@ -513,9 +514,12 @@ export function startParticles(canvas: HTMLCanvasElement, theme: SeasonalThemeId
           ctx.ellipse(2, wingY, p.size * 0.38, p.size * 0.26, 0.3, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = "#facc15";
+          ctx.strokeStyle = "#1e293b";
+          ctx.lineWidth = 0.8;
           ctx.beginPath();
           ctx.ellipse(0, 0, p.size * 0.82, p.size * 0.56, 0, 0, Math.PI * 2);
           ctx.fill();
+          ctx.stroke();
           ctx.fillStyle = "#1e293b";
           ctx.fillRect(-p.size * 0.3, -p.size * 0.5, 2, p.size);
           ctx.fillRect(p.size * 0.14, -p.size * 0.46, 1.8, p.size * 0.92);
@@ -562,15 +566,21 @@ export function startParticles(canvas: HTMLCanvasElement, theme: SeasonalThemeId
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
           ctx.fill();
-          if (p.size > 4.2) {
-            ctx.globalAlpha = p.alpha * 0.4;
+          ctx.strokeStyle = "rgba(14, 165, 233, 0.3)";
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          if (p.size > 3.6) {
+            ctx.globalAlpha = p.alpha * 0.55;
             ctx.strokeStyle = "#ffffff";
-            ctx.lineWidth = 1;
+            ctx.lineWidth = 1.1;
             ctx.beginPath();
-            ctx.moveTo(p.x - p.size * 1.2, p.y);
-            ctx.lineTo(p.x + p.size * 1.2, p.y);
-            ctx.moveTo(p.x, p.y - p.size * 1.2);
-            ctx.lineTo(p.x, p.y + p.size * 1.2);
+            for (let k = 0; k < 3; k += 1) {
+              const a = (k * Math.PI) / 3;
+              const dx = Math.cos(a) * p.size * 1.3;
+              const dy = Math.sin(a) * p.size * 1.3;
+              ctx.moveTo(p.x - dx, p.y - dy);
+              ctx.lineTo(p.x + dx, p.y + dy);
+            }
             ctx.stroke();
           }
           break;
@@ -578,6 +588,14 @@ export function startParticles(canvas: HTMLCanvasElement, theme: SeasonalThemeId
         case "star":
           ctx.translate(p.x, p.y);
           ctx.rotate(p.rot);
+          if (p.size > 5) {
+            ctx.save();
+            ctx.globalAlpha = p.alpha * twinkle * 0.22;
+            ctx.beginPath();
+            ctx.arc(0, 0, p.size * 1.25, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
           drawFourPointStar(ctx, p.size);
           break;
 
@@ -618,7 +636,7 @@ export function startParticles(canvas: HTMLCanvasElement, theme: SeasonalThemeId
           ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
           ctx.fill();
           ctx.globalAlpha = p.alpha * 0.45;
-          ctx.strokeStyle = "#ffffff";
+          ctx.strokeStyle = "rgba(100, 116, 139, 0.35)";
           ctx.lineWidth = 0.9;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size * 1.55, 0, Math.PI * 2);
@@ -626,12 +644,12 @@ export function startParticles(canvas: HTMLCanvasElement, theme: SeasonalThemeId
           break;
 
         case "bubble":
-          ctx.globalAlpha = p.alpha * 0.28;
+          ctx.globalAlpha = p.alpha * 0.3;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
           ctx.fill();
-          ctx.globalAlpha = p.alpha * 0.85;
-          ctx.strokeStyle = "#ffffff";
+          ctx.globalAlpha = p.alpha * 0.78;
+          ctx.strokeStyle = "rgba(14, 165, 233, 0.42)";
           ctx.lineWidth = 1.4;
           ctx.stroke();
           ctx.beginPath();

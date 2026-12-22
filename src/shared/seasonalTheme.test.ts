@@ -106,12 +106,13 @@ describe("seasonalTheme (12-month calendar)", () => {
     }
   });
 
-  it("generates valid SVG garland markup for all 12 themes and empty string for 'none'", () => {
+  it("generates connected catenary SVG garland markup for all 12 themes and empty string for 'none'", () => {
     expect(buildLightsMarkup("none")).toBe("");
     for (const meta of SEASONAL_THEMES) {
       const markup = buildLightsMarkup(meta.id);
-      expect(markup).toContain("<svg ");
+      expect(markup).toContain('viewBox="0 0 2400 52"');
       expect(markup).toContain('class="seasonal-lights-svg"');
+      expect(markup).toContain('<path d="M0,3 Q');
       expect(markup).toContain("</svg>");
     }
   });
