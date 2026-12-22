@@ -104,7 +104,7 @@ function TvEntry() {
           Run solo practice, Family Quiz Night, or Classroom Quick-Rounds on a TV, smartboard, or this screen.
         </p>
 
-        <div className="results-actions" style={{ width: "100%", maxWidth: 420 }}>
+        <div className="tv-entry-stack">
           <button
             type="button"
             className="btn-primary"

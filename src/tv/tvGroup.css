@@ -1,10 +1,32 @@
 /* TV Mode: Family Quiz Night (2–8 players) & Classroom Whiteboard Rounds */
 
+.tv-entry-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.tv-entry-stack .btn-primary,
+.tv-entry-stack .btn-secondary {
+  width: 100%;
+  max-width: none;
+}
+
 .tv-group-hero-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   width: 100%;
+}
+
+.tv-group-hero-grid .hub-card {
+  width: 100%;
+  padding: 14px 12px;
+  gap: 4px;
+  min-height: 76px;
 }
 
 .tv-group-divider {
