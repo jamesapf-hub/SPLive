@@ -10,6 +10,7 @@ All icons are generated at 2× supersampling with Android circle-safe proportion
 
 import math
 import pathlib
+import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -190,54 +191,136 @@ def draw_ops_row(
     draw.ellipse([dx - dot_r, cy + dot_off - dot_r, dx + dot_r, cy + dot_off + dot_r], fill=fill)
 
 
+def make_vertical_gradient(w: int, h: int, c_top: str, c_bottom: str) -> Image.Image:
+    r1, g1, b1 = hex_rgb(c_top)
+    r2, g2, b2 = hex_rgb(c_bottom)
+    strip = Image.new("RGBA", (1, 256))
+    px = strip.load()
+    for i in range(256):
+        t = i / 255.0
+        px[0, i] = (
+            int(r1 + (r2 - r1) * t),
+            int(g1 + (g2 - g1) * t),
+            int(b1 + (b2 - b1) * t),
+            255,
+        )
+    return strip.resize((w, h), Image.Resampling.BILINEAR)
+
+
+def load_ui_font(size: int) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    candidates = [
+        r"C:\Windows\Fonts\segoeuib.ttf",
+        r"C:\Windows\Fonts\arialbd.ttf",
+        r"C:\Windows\Fonts\calibrib.ttf",
+    ]
+    for path in candidates:
+        if pathlib.Path(path).exists():
+            return ImageFont.truetype(path, size)
+    return load_fredoka(size)
+
+
+RAINBOW_BAR = ["#F97316", "#FBBF24", "#3B82F6", "#10B981", "#8B5CF6", "#F43F5E"]
+
+
 def draw_hub_icon(size: int, opaque: bool = False) -> Image.Image:
+    """Option 2 hub icon: bright card, 6-colour rainbow top bar, stacked 123 / ABC."""
     s = size * 2
-    bg = hex_rgb("#1E293B")
-    img = Image.new("RGBA", (s, s), (*bg, 255) if opaque else (0, 0, 0, 0))
+    img = make_vertical_gradient(s, s, "#FFFFFF", "#F1F5F9")
     draw = ImageDraw.Draw(img, "RGBA")
+
+    seg = s / len(RAINBOW_BAR)
+    bar_h = int(s * 0.115)
+    for i, col in enumerate(RAINBOW_BAR):
+        draw.rectangle((i * seg, 0, (i + 1) * seg + 2, bar_h), fill=(*hex_rgb(col), 255))
+
+    f_big = load_fredoka(int(s * 0.303))
+    draw_centered_text(draw, s / 2, s * 0.386, "123", f_big, (*hex_rgb("#2563EB"), 255))
+    div_y = s * 0.547
+    div_h = max(4, int(s * 0.018))
+    draw.rounded_rectangle(
+        (s * 0.215, div_y, s * 0.785, div_y + div_h),
+        radius=div_h / 2,
+        fill=(*hex_rgb("#E2E8F0"), 255),
+    )
+    draw_centered_text(draw, s / 2, s * 0.728, "ABC", f_big, (*hex_rgb("#10B981"), 255))
 
     if not opaque:
         radius = int(s * 0.22)
-        draw.rounded_rectangle([0, 0, s - 1, s - 1], radius=radius, fill=(*bg, 255))
-        ring_layer = Image.new("RGBA", (s, s), (0, 0, 0, 0))
-        inner_pad = int(s * 0.055)
-        ImageDraw.Draw(ring_layer).rounded_rectangle(
-            [inner_pad, inner_pad, s - inner_pad, s - inner_pad],
-            radius=int(s * 0.17),
-            outline=(255, 255, 255, 48),
-            width=max(2, int(s * 0.012)),
+        mask = Image.new("L", (s, s), 0)
+        ImageDraw.Draw(mask).rounded_rectangle([0, 0, s - 1, s - 1], radius=radius, fill=255)
+        rounded = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+        rounded.paste(img, (0, 0), mask)
+        stroke_w = max(2, int(s * 0.016))
+        ImageDraw.Draw(rounded, "RGBA").rounded_rectangle(
+            [stroke_w // 2, stroke_w // 2, s - 1 - stroke_w // 2, s - 1 - stroke_w // 2],
+            radius=radius,
+            outline=(*hex_rgb("#CBD5E1"), 255),
+            width=stroke_w,
         )
-        img = Image.alpha_composite(img, ring_layer)
-        draw = ImageDraw.Draw(img, "RGBA")
+        return rounded.resize((size, size), Image.Resampling.LANCZOS)
 
-    pad_x = int(s * 0.12)
-    gap = int(s * 0.045)
-    card_w = (s - pad_x * 2 - gap * 2) // 3
-    card_h = int(s * 0.56)
-    top = (s - card_h) // 2
-    r = int(s * 0.06)
+    return img.resize((size, size), Image.Resampling.LANCZOS).convert("RGB")
 
-    cards = [
-        ("#D97706", "BOLT"),
-        ("#2563EB", "×"),
-        ("#059669", "A"),
+
+def draw_og_share_card() -> Image.Image:
+    """Option 2 1200×630 Open Graph / Twitter social link preview card (2× supersampled)."""
+    W, H = 2400, 1260
+    img = make_vertical_gradient(W, H, "#FFFFFF", "#EFF6FF")
+
+    glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse((1200 - 760, 260 - 760, 1200 + 760, 260 + 760), fill=(*hex_rgb("#DBEAFE"), 90))
+    img = Image.alpha_composite(img, glow.filter(ImageFilter.GaussianBlur(760 * 0.45)))
+
+    card_box = (96, 86, W - 96, H - 86)
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(sh).rounded_rectangle(
+        (card_box[0], card_box[1] + 24, card_box[2], card_box[3] + 24),
+        radius=72,
+        fill=(15, 23, 42, 40),
+    )
+    img = Image.alpha_composite(img, sh.filter(ImageFilter.GaussianBlur(40)))
+
+    cw, ch = W - 192, H - 172
+    card_mask = Image.new("L", (cw, ch), 0)
+    ImageDraw.Draw(card_mask).rounded_rectangle((0, 0, cw, ch), radius=72, fill=255)
+    card = Image.new("RGBA", (cw, ch), (255, 255, 255, 255))
+    cd = ImageDraw.Draw(card, "RGBA")
+    seg_w = cw / len(RAINBOW_BAR)
+    for i, col in enumerate(RAINBOW_BAR):
+        cd.rectangle((i * seg_w, 0, (i + 1) * seg_w + 2, 42), fill=(*hex_rgb(col), 255))
+
+    img.paste(card, (96, 86), card_mask)
+    d = ImageDraw.Draw(img, "RGBA")
+    d.rounded_rectangle(card_box, radius=72, outline=(*hex_rgb("#E2E8F0"), 255), width=6)
+
+    f_kicker = load_ui_font(46)
+    f_title = load_fredoka(218)
+    f_sub = load_ui_font(64)
+    f_pill = load_fredoka(58)
+    f_url = load_ui_font(44)
+
+    d.rounded_rectangle((870, 210, 1530, 294), radius=42, fill=(*hex_rgb("#F1F5F9"), 255))
+    draw_centered_text(d, 1200, 252, "FREE UK PRIMARY PRACTICE", f_kicker, (*hex_rgb("#475569"), 255))
+    draw_centered_text(d, 1200, 465, "Primary Practice", f_title, (*hex_rgb("#0F172A"), 255))
+    draw_centered_text(d, 1200, 645, "Reception to Year 6  •  No login, no ads", f_sub, (*hex_rgb("#64748B"), 255))
+
+    pills = [
+        ("5-Min Blast", "#F97316", "#C2410C", 490),
+        ("Maths", "#2563EB", "#1D4ED8", 380),
+        ("English", "#10B981", "#047857", 400),
     ]
-    for i, (color_hex, glyph) in enumerate(cards):
-        x0 = pad_x + i * (card_w + gap)
-        x1 = x0 + card_w
-        cx = (x0 + x1) // 2
-        cy = top + card_h // 2
-        draw.rounded_rectangle([x0, top, x1, top + card_h], radius=r, fill=(*hex_rgb(color_hex), 255))
-        if glyph == "BOLT":
-            draw_bolt(draw, cx, cy, int(card_h * 0.52), WHITE)
-        elif glyph == "×":
-            draw_multiply(draw, cx, cy, int(card_w * 0.25), max(4, int(s * 0.036)), WHITE)
-        else:
-            font = load_fredoka(int(card_h * 0.48))
-            draw_centered_text(draw, cx, cy, glyph, font, WHITE)
+    gap = 46
+    total_w = sum(p[3] for p in pills) + gap * (len(pills) - 1)
+    x = 1200 - total_w / 2
+    py, ph = 768, 132
+    for label, fill_hex, lip_hex, pw in pills:
+        d.rounded_rectangle((x, py + 12, x + pw, py + ph + 12), radius=66, fill=(*hex_rgb(lip_hex), 255))
+        d.rounded_rectangle((x, py, x + pw, py + ph), radius=66, fill=(*hex_rgb(fill_hex), 255))
+        draw_centered_text(d, x + pw / 2, py + ph / 2 - 2, label, f_pill, WHITE)
+        x += pw + gap
 
-    out = img.resize((size, size), Image.Resampling.LANCZOS)
-    return out.convert("RGB") if opaque else out
+    draw_centered_text(d, 1200, 1030, "learn.splive.uk", f_url, (*hex_rgb("#94A3B8"), 255))
+    return img.resize((1200, 630), Image.Resampling.LANCZOS).convert("RGB")
 
 
 def draw_year_icon(
@@ -318,12 +401,21 @@ def main() -> None:
     if not FREDOKA_PATH.exists():
         print(f"Warning: {FREDOKA_PATH} not found; using system fallback font.")
 
+    hub_only = "--hub-only" in sys.argv[1:]
+
     hub_dir = ICONS_DIR / "hub"
     hub_dir.mkdir(parents=True, exist_ok=True)
     draw_hub_icon(192, opaque=False).save(hub_dir / "icon-192.png")
     draw_hub_icon(512, opaque=False).save(hub_dir / "icon-512.png")
     draw_hub_icon(180, opaque=True).save(hub_dir / "apple-touch-icon.png")
     print(f"Generated icons in {hub_dir.relative_to(ROOT)}")
+
+    og_path = ROOT / "public" / "og-share.png"
+    draw_og_share_card().save(og_path)
+    print(f"Generated share banner at {og_path.relative_to(ROOT)}")
+
+    if hub_only:
+        return
 
     for folder, sub_kind in (("maths-reception", "ops"), ("reception", "WORDS")):
         rec_dir = ICONS_DIR / folder
