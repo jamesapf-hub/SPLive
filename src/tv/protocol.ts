@@ -72,6 +72,46 @@ export interface TvBlastResultItem {
   ok: boolean;
 }
 
+export interface TvFamilyPlayer {
+  id: string;
+  emoji: string;
+  name: string;
+  year: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  yearLabel: string;
+  accent: string;
+  score: number;
+  turns: number;
+}
+
+export interface TvTableScore {
+  id: string;
+  label: string;
+  color: string;
+  score: number;
+}
+
+export interface TvGroupQuestionPayload {
+  kind: "times_table" | "quick_maths" | "phonics" | "spelling" | "y6_maths" | "y6_gps";
+  prompt: string;
+  context?: string;
+  sentenceWithBlank?: string;
+  choices?: string[];
+  clock?: { hours: number; minutes: number };
+  money?: TvMoneySpec;
+  fraction?: TvFractionSpec;
+  shape?: TvShapeSpec;
+  diagram?: unknown;
+  phonicsWord?: {
+    word: string;
+    graphemes: string[];
+    isAlien: boolean;
+    alienVariant?: number;
+    showButtons: boolean;
+  };
+  expectedAnswer: string;
+  explanation?: string;
+}
+
 export type TvPhonicsCardPayload =
   | {
       cardKind: "word";
@@ -261,6 +301,65 @@ export type TvScreenState =
       correctCount: number;
       totalQuestions: number;
       items: TvBlastResultItem[];
+    }
+  | {
+      kind: "family_handoff";
+      mode: "head_to_head" | "coop";
+      roundNumber: number;
+      totalRounds: number;
+      turnNumber: number;
+      totalTurns: number;
+      activePlayer: TvFamilyPlayer;
+      players: TvFamilyPlayer[];
+      teamScore: number;
+      teamTotal: number;
+    }
+  | {
+      kind: "family_question";
+      mode: "head_to_head" | "coop";
+      turnNumber: number;
+      totalTurns: number;
+      activePlayer: TvFamilyPlayer;
+      players: TvFamilyPlayer[];
+      teamScore: number;
+      teamTotal: number;
+      question: TvGroupQuestionPayload;
+      inputDisplay: string;
+      checked?: {
+        correct: boolean;
+        expectedAnswer: string;
+        explanation?: string;
+      };
+    }
+  | {
+      kind: "family_results";
+      mode: "head_to_head" | "coop";
+      players: TvFamilyPlayer[];
+      teamScore: number;
+      teamTotal: number;
+    }
+  | {
+      kind: "class_question";
+      yearLabel: string;
+      topicLabel: string;
+      questionNumber: number;
+      totalQuestions: number;
+      question: TvGroupQuestionPayload;
+      timerSec: number;
+      remainingSec: number;
+      revealed: boolean;
+      scoringMode: "none" | "class" | "tables";
+      classCorrect: number;
+      tableScores: TvTableScore[];
+    }
+  | {
+      kind: "class_results";
+      yearLabel: string;
+      topicLabel: string;
+      totalQuestions: number;
+      scoringMode: "none" | "class" | "tables";
+      classCorrect: number;
+      tableScores: TvTableScore[];
     };
 
 export type ClientToServerMsg =

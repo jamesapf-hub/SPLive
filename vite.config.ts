@@ -146,7 +146,7 @@ function spliveLearnPwa(): Plugin {
         )
         .sort();
 
-      const buildHash = fnv1aHex(`learn-v51|option2-brand-og-v1|fraction-keep-num-v1|friday-confirm-replace-v1|friday-in-spelling-v1|splive-rename-v1|friday-shuffle-v1|friday-spellings-v1|visual-maths-v1|tv-blast-phonics-v1|worksheets-v1|y2-blast-balance-v1|reading-neural-audio-v1|reception-all-years-v1|phonics-phases-reception-v1|calm-header-v1|tv-mobile-topbar-v1|audit-layout-fixes-v1|sats-original-mocks-v1|all-years-parity-v1|eq-slot-v1|year-pwas-v1|blast-start-v2|stage-80-v2|blast-hub-v2|snow-drift-v1|read-aloud-v2|seasonal-12m-v3|fireworks-v1|qmark-v1|big-laptop-v1|icons-v3|blast-pwa-v1|all-v1|gps-v2|y6-v2|tv-v3|voices-v2|${bundleFiles.join("|")}`);
+      const buildHash = fnv1aHex(`learn-v51|option2-brand-og-v1|fraction-keep-num-v1|friday-confirm-replace-v1|friday-in-spelling-v1|splive-rename-v1|friday-shuffle-v1|friday-spellings-v1|visual-maths-v1|tv-blast-phonics-v1|worksheets-v1|y2-blast-balance-v1|reading-neural-audio-v1|reception-all-years-v1|phonics-phases-reception-v1|calm-header-v1|tv-mobile-topbar-v1|audit-layout-fixes-v1|sats-original-mocks-v1|all-years-parity-v1|eq-slot-v1|year-pwas-v1|blast-start-v2|stage-80-v2|blast-hub-v2|snow-drift-v1|read-aloud-v2|tv-group-v1|seasonal-12m-v3|fireworks-v1|qmark-v1|big-laptop-v1|icons-v3|blast-pwa-v1|all-v1|gps-v2|y6-v2|tv-v3|voices-v2|${bundleFiles.join("|")}`);
       const cacheName = `splive-learn-${buildHash}`;
 
       const htmlUrls = HTML_ROUTES.flatMap((route) => [route, `${route}index.html`]);

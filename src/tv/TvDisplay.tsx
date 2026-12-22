@@ -24,6 +24,7 @@ import {
   type ServerToClientMsg,
   type TvScreenState,
 } from "./protocol";
+import { TvGroupScreens, isGroupTvScreen } from "./TvGroupScreens";
 import { useTvSocket } from "./useTvSocket";
 
 interface TvDisplayProps {
@@ -1012,6 +1013,8 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
             </div>
           </section>
         )}
+
+        {isGroupTvScreen(screen) && <TvGroupScreens screen={screen} />}
 
         <div className="tv-corner-bar">
           <span className="tv-mini-pill">TV {code}</span>

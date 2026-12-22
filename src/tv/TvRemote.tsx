@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { YEAR_META, type YearLevel } from "../words/data";
 import { RemoteBlastController } from "./RemoteBlastController";
+import { RemoteClassRoundController } from "./RemoteClassRoundController";
+import { RemoteFamilyController } from "./RemoteFamilyController";
 import { RemoteGpsController } from "./RemoteGpsController";
 import { RemoteMathsController } from "./RemoteMathsController";
 import { RemotePhonicsController } from "./RemotePhonicsController";
@@ -17,7 +19,7 @@ import {
 } from "./protocol";
 import { useTvSocket } from "./useTvSocket";
 
-type RemoteApp = "menu" | "blast" | "phonics" | "maths" | "year-6-maths" | "year-6-gps" | YearLevel;
+type RemoteApp = "menu" | "family" | "class-round" | "blast" | "phonics" | "maths" | "year-6-maths" | "year-6-gps" | YearLevel;
 
 interface TvRemoteProps {
   initialCode?: string;
@@ -27,6 +29,8 @@ interface TvRemoteProps {
 
 function parseInitialApp(raw: string | null | undefined): RemoteApp {
   if (!raw) return "menu";
+  if (raw === "family") return "family";
+  if (raw === "class-round") return "class-round";
   if (raw === "blast") return "blast";
   if (raw === "phonics") return "phonics";
   if (raw === "maths") return "maths";
@@ -166,6 +170,29 @@ export function TvRemote({ initialCode = "", initialApp = null, onBack }: TvRemo
         <section className="card card--rainbow start-screen" aria-label="Choose app for TV">
           <h2 className="title">Send to TV</h2>
 
+          <div className="tv-group-hero-grid">
+            <button
+              type="button"
+              className="hub-card hub-card--amber"
+              style={{ padding: "14px 10px" }}
+              onClick={() => setActiveApp("family")}
+            >
+              <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>🎉 Family Quiz</span>
+              <span className="hub-card-sub">2–8 Players • Mixed Yrs</span>
+            </button>
+            <button
+              type="button"
+              className="hub-card hub-card--mint"
+              style={{ padding: "14px 10px" }}
+              onClick={() => setActiveApp("class-round")}
+            >
+              <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>🏫 Class Round</span>
+              <span className="hub-card-sub">Whiteboard • Reveal</span>
+            </button>
+          </div>
+
+          <div className="tv-group-divider">Solo Practice</div>
+
           <div className="hub-grid" style={{ width: "100%", flex: "0 0 auto", gridTemplateRows: "auto" }}>
             <button
               type="button"
@@ -231,6 +258,14 @@ export function TvRemote({ initialCode = "", initialApp = null, onBack }: TvRemo
             ))}
           </div>
         </section>
+      )}
+
+      {activeApp === "family" && (
+        <RemoteFamilyController send={sendWithSync} onExit={() => setActiveApp("menu")} />
+      )}
+
+      {activeApp === "class-round" && (
+        <RemoteClassRoundController send={sendWithSync} onExit={() => setActiveApp("menu")} />
       )}
 
       {activeApp === "blast" && (
