@@ -8,6 +8,7 @@ import { AdminSidebar } from "./AdminSidebar";
 import {
   AuditLogView,
   BreakGlassLoginView,
+  DemoBannerStrip,
   ProvisionSchoolView,
   SchoolsView,
 } from "./AdminViews";
@@ -17,6 +18,7 @@ import {
   type AdminOverviewData,
   type AdminView,
   type AuditEntry,
+  type DemoCredentialsBanner,
   type SchoolRecord,
   type SchoolSummary,
   type SetupLinkBanner,
@@ -165,6 +167,8 @@ export function AdminApp() {
   const [busyCode, setBusyCode] = useState<string>("");
   const [setupBanner, setSetupBanner] = useState<SetupLinkBanner | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
+  const [demoBanner, setDemoBanner] = useState<DemoCredentialsBanner | null>(null);
+  const [demoCopied, setDemoCopied] = useState<boolean>(false);
 
   // Create form state
   const [newCode, setNewCode] = useState<string>("");
@@ -581,6 +585,48 @@ export function AdminApp() {
     }
   }
 
+  async function handleSeedDemo(code: string) {
+    const ok = window.confirm(
+      `Load fictional demo data into Pilot School ${code}?\n\nThis creates 3 classes, 24 pupils with an encrypted name vault, 14 days of practice history, and 2 demo staff logins.`
+    );
+    if (!ok) return;
+    setBusyCode(code);
+    setError("");
+    setDemoCopied(false);
+    try {
+      const res = await fetch(`${apiBase}/schools/${code}/seed-demo`, { method: "POST" });
+      if (!res.ok) throw new Error(await readErrorMessage(res));
+      const data = (await res.json()) as DemoCredentialsBanner;
+      setSetupBanner(null);
+      setDemoBanner(data);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load demo data.");
+    } finally {
+      setBusyCode("");
+    }
+  }
+
+  async function handleCopyDemoPack() {
+    if (!demoBanner) return;
+    const text = [
+      `SPLive Pilot School ${demoBanner.code}`,
+      `Staff Portal: ${demoBanner.staffUrl}`,
+      `Admin Login (Whole School): ${demoBanner.adminLogin.email} / ${demoBanner.adminLogin.password}`,
+      `Teacher Login (${demoBanner.teacherLogin.classLabel}): ${demoBanner.teacherLogin.email} / ${demoBanner.teacherLogin.password}`,
+      `Name Vault Passphrase: ${demoBanner.vaultPassphrase}`,
+      `Recovery Key: ${demoBanner.recoveryKey}`,
+      `Pupil Portal: ${demoBanner.portalUrl}`,
+      `Sample Pupil (${demoBanner.samplePupil.displayName}, ${demoBanner.samplePupil.classLabel}): ${demoBanner.samplePupil.handle} / ${demoBanner.samplePupil.pin}`,
+    ].join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      setDemoCopied(true);
+    } catch {
+      setError("Clipboard copy failed. Please copy the demo pack manually.");
+    }
+  }
+
   const statusCounts = useMemo(() => {
     const counts: Record<StatusFilter, number> = {
       all: schools.length,
@@ -771,6 +817,15 @@ export function AdminApp() {
             </div>
           )}
 
+          {demoBanner && (
+            <DemoBannerStrip
+              banner={demoBanner}
+              copied={demoCopied}
+              onCopy={() => void handleCopyDemoPack()}
+              onDismiss={() => setDemoBanner(null)}
+            />
+          )}
+
           {setupBanner && (
             <div className="admin-strip admin-strip--success">
               <div className="admin-strip-body">
@@ -885,6 +940,7 @@ export function AdminApp() {
               statusCounts={statusCounts}
               onStatusChange={handleStatusChange}
               onLoadSummary={(code) => void handleLoadSummary(code)}
+              onSeedDemo={(code) => void handleSeedDemo(code)}
               onOpenSupport={(code) => {
                 setSupportTarget(code);
                 setSupportReason("");

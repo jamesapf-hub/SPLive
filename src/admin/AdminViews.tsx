@@ -5,6 +5,7 @@ import {
   formatDateTime,
   isPlainPrimaryClick,
   type AuditEntry,
+  type DemoCredentialsBanner,
   type SchoolRecord,
   type SchoolSummary,
   type StatusFilter,
@@ -99,6 +100,7 @@ export interface SchoolsViewProps {
   statusCounts: Record<StatusFilter, number>;
   onStatusChange: (next: StatusFilter) => void;
   onLoadSummary: (code: string) => void;
+  onSeedDemo: (code: string) => void;
   onOpenSupport: (code: string) => void;
   onNewInvite: (code: string) => void;
   onToggleSuspend: (school: SchoolRecord) => void;
@@ -115,6 +117,7 @@ export function SchoolsView({
   statusCounts,
   onStatusChange,
   onLoadSummary,
+  onSeedDemo,
   onOpenSupport,
   onNewInvite,
   onToggleSuspend,
@@ -219,6 +222,16 @@ export function SchoolsView({
                         >
                           Counts
                         </button>
+                        {school.status === "pilot" && (
+                          <button
+                            type="button"
+                            className="admin-btn admin-btn--secondary admin-btn--sm"
+                            disabled={isBusy}
+                            onClick={() => onSeedDemo(school.code)}
+                          >
+                            Load Demo
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="admin-btn admin-btn--secondary admin-btn--sm"
@@ -377,6 +390,51 @@ export function ProvisionSchoolView({
 export interface AuditLogViewProps {
   totalAuditCount: number;
   entries: AuditEntry[];
+}
+
+export function DemoBannerStrip({
+  banner,
+  copied,
+  onCopy,
+  onDismiss,
+}: {
+  banner: DemoCredentialsBanner;
+  copied: boolean;
+  onCopy: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <div className="admin-strip admin-strip--success">
+      <div className="admin-strip-body">
+        <strong>
+          Demo data loaded for School {banner.code} ({banner.counts.classes} classes ·{" "}
+          {banner.counts.pupils} pupils · {banner.counts.batches} rounds)
+        </strong>
+        <span className="admin-strip-meta">
+          Save these one-time credentials to share with teachers. Passwords are not shown again.
+        </span>
+        <code className="admin-code-url">
+          {`Staff Portal: ${banner.staffUrl}\nAdmin: ${banner.adminLogin.email} / ${banner.adminLogin.password}\nTeacher (${banner.teacherLogin.classLabel}): ${banner.teacherLogin.email} / ${banner.teacherLogin.password}\nName Vault Passphrase: ${banner.vaultPassphrase}\nRecovery Key: ${banner.recoveryKey}\nPupil Portal: ${banner.portalUrl}\nSample Pupil (${banner.samplePupil.displayName}, ${banner.samplePupil.classLabel}): ${banner.samplePupil.handle} / ${banner.samplePupil.pin}`}
+        </code>
+      </div>
+      <div className="admin-strip-actions">
+        <a
+          className="admin-btn admin-btn--primary admin-btn--sm"
+          href={banner.staffUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Open Staff Portal
+        </a>
+        <button type="button" className="admin-btn admin-btn--secondary admin-btn--sm" onClick={onCopy}>
+          {copied ? "Copied" : "Copy Demo Pack"}
+        </button>
+        <button type="button" className="admin-btn admin-btn--secondary admin-btn--sm" onClick={onDismiss}>
+          Dismiss
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export function AuditLogView({ totalAuditCount, entries }: AuditLogViewProps) {

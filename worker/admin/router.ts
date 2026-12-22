@@ -530,6 +530,74 @@ export async function handleAdminRequest(
     return noStoreJson(summary);
   }
 
+  const seedDemoMatch = /^\/api\/admin\/schools\/(\d{4,7})\/seed-demo$/.exec(apiPath);
+  if (seedDemoMatch && request.method === "POST") {
+    const code = seedDemoMatch[1];
+    const existing = await env.SCHOOLS_REGISTRY.prepare(
+      "SELECT code, status FROM schools WHERE code = ?"
+    )
+      .bind(code)
+      .first<{ code: string; status: SchoolStatus }>();
+    if (!existing) {
+      return noStoreJson({ error: "School not found." }, 404);
+    }
+    if (existing.status !== "pilot") {
+      return noStoreJson({ error: "Demo data can only be loaded into a Pilot school." }, 403);
+    }
+
+    const stub = env.getTenantStub(code);
+    const seedRes = await stub.fetch("https://tenant/internal/seed-demo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ actorEmail }),
+    });
+    const data = (await seedRes.json().catch(() => null)) as
+      | {
+          adminLogin?: { email: string; password: string; role: string };
+          teacherLogin?: { email: string; password: string; role: string; classLabel: string };
+          vaultPassphrase?: string;
+          recoveryKey?: string;
+          samplePupil?: {
+            displayName: string;
+            classLabel: string;
+            handle: string;
+            pinType: string;
+            pin: string;
+          };
+          counts?: { classes: number; pupils: number; batches: number };
+          error?: string;
+        }
+      | null;
+    if (!seedRes.ok || !data?.adminLogin) {
+      return noStoreJson(
+        { error: data?.error ?? "Failed to load demo data." },
+        seedRes.status
+      );
+    }
+
+    const now = Date.now();
+    await env.SCHOOLS_REGISTRY.prepare(
+      "UPDATE schools SET dpa_version = ?, dpa_accepted_at = ?, dpa_accepted_by = ?, updated_at = ? WHERE code = ?"
+    )
+      .bind("2026-12-v1", now, data.adminLogin.email, now, code)
+      .run();
+
+    await writeAuditLog(env.SCHOOLS_REGISTRY, actorEmail, "seed_demo", code, {
+      ...(data.counts ?? {}),
+    });
+
+    const portalUrl = buildSchoolOrigin(code);
+    return noStoreJson(
+      {
+        code,
+        portalUrl,
+        staffUrl: `${portalUrl}/staff/`,
+        ...data,
+      },
+      201
+    );
+  }
+
   const inviteMatch = /^\/api\/admin\/schools\/(\d{4,7})\/invite$/.exec(apiPath);
   if (inviteMatch && request.method === "POST") {
     const code = inviteMatch[1];

@@ -677,6 +677,7 @@ html.dark .admin-strip--success {
   border: 1px solid var(--hairline);
   font-family: var(--font-mono);
   font-size: 0.78rem;
+  white-space: pre-wrap;
   word-break: break-all;
   color: var(--ink);
 }

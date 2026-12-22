@@ -110,6 +110,24 @@ export interface SetupLinkBanner {
   label?: string;
 }
 
+export interface DemoCredentialsBanner {
+  code: string;
+  portalUrl: string;
+  staffUrl: string;
+  adminLogin: { email: string; password: string; role: string };
+  teacherLogin: { email: string; password: string; role: string; classLabel: string };
+  vaultPassphrase: string;
+  recoveryKey: string;
+  samplePupil: {
+    displayName: string;
+    classLabel: string;
+    handle: string;
+    pinType: string;
+    pin: string;
+  };
+  counts: { classes: number; pupils: number; batches: number };
+}
+
 export const AUTH_MODE_LABELS: Record<StaffAuthMode, string> = {
   local: "School User List",
   microsoft: "Microsoft 365 SSO",

@@ -13,6 +13,7 @@ import {
   verifyTotpCode,
 } from "./crypto";
 import { handleAnalyticsRequest } from "./tenantAnalytics";
+import { handleSeedDemoRequest } from "./tenantDemoSeed";
 import { handlePupilRequest } from "./tenantPupil";
 import { handleRosterRequest } from "./tenantRoster";
 import {
@@ -175,6 +176,10 @@ export async function handleTenantRequest(
   if (url.pathname === "/internal/wipe" && request.method === "POST") {
     await sql.deleteAll();
     return noStoreJson({ wiped: true });
+  }
+
+  if (url.pathname === "/internal/seed-demo" && request.method === "POST") {
+    return handleSeedDemoRequest(request, sql, { pbkdf2Iterations: iterations });
   }
 
   const supportInternalRes = await handleTenantSupportInternal(
