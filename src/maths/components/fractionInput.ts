@@ -425,3 +425,48 @@ export function setFocusPart(
   }
   return state;
 }
+
+export function selectFractionMode(
+  state: MathsAnswerState,
+  target: "fraction" | "mixed"
+): MathsAnswerState {
+  if (target === "fraction") {
+    if (state.mode === "plain") {
+      return applyFractionKey(state);
+    }
+    if (state.mode === "fraction") {
+      return { ...state, focus: !state.num ? "num" : "den" };
+    }
+    // mixed -> fraction
+    if (state.num || state.den) {
+      const wholeIsNeg = state.whole.startsWith("−") || state.whole.startsWith("-");
+      const num = wholeIsNeg && !state.num.startsWith("−") ? `−${state.num}` : state.num;
+      return {
+        mode: "fraction",
+        plain: "",
+        whole: "",
+        num,
+        den: state.den,
+        focus: !num || isMinusOnly(num) ? "num" : "den",
+      };
+    }
+    const num = state.whole;
+    return {
+      mode: "fraction",
+      plain: "",
+      whole: "",
+      num,
+      den: "",
+      focus: num && !isMinusOnly(num) ? "den" : "num",
+    };
+  }
+
+  // target === "mixed"
+  if (state.mode === "plain" || state.mode === "fraction") {
+    return applyMixedKey(state);
+  }
+  return {
+    ...state,
+    focus: !state.whole ? "whole" : !state.num ? "num" : "den",
+  };
+}

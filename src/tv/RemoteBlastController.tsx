@@ -16,9 +16,9 @@ import {
   applyDigit,
   applyFractionKey,
   applyMinus,
-  applyMixedKey,
   emptyAnswerState,
   getIncompleteAnswerReason,
+  selectFractionMode,
   serializeAnswerState,
   setFocusPart,
   type MathsAnswerState,
@@ -526,8 +526,8 @@ export function RemoteBlastController({ send, onExit }: RemoteBlastControllerPro
                     onDigit={(d) => commitAnswer(applyDigit(answerState, d))}
                     onDecimal={() => commitAnswer(applyDecimal(answerState))}
                     onMinus={() => commitAnswer(applyMinus(answerState))}
-                    onFraction={() => commitAnswer(applyFractionKey(answerState))}
-                    onMixed={() => commitAnswer(applyMixedKey(answerState))}
+                    onSlash={() => commitAnswer(applyFractionKey(answerState))}
+                    onChooseMode={(m) => commitAnswer(selectFractionMode(answerState, m))}
                     onBackspace={() => commitAnswer(applyBackspace(answerState))}
                   />
                   {incompleteHint && (

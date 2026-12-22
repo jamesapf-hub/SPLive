@@ -16,6 +16,7 @@ import {
   getIncompleteAnswerReason,
   moveFocus,
   parseAnswerState,
+  selectFractionMode,
   serializeAnswerState,
   setFocusPart,
   type AnswerFocus,
@@ -156,6 +157,7 @@ export function Y6QuestionCard({
     if (!needsNumericPad || showPad || showGrid || boardMode) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector(".frac-picker-backdrop")) return;
       const target = e.target;
       if (
         target instanceof HTMLInputElement ||
@@ -469,8 +471,8 @@ export function Y6QuestionCard({
                         onDigit={(d) => commitState(applyDigit(answerState, d))}
                         onDecimal={() => commitState(applyDecimal(answerState))}
                         onMinus={() => commitState(applyMinus(answerState))}
-                        onFraction={() => commitState(applyFractionKey(answerState))}
-                        onMixed={() => commitState(applyMixedKey(answerState))}
+                        onSlash={() => commitState(applyFractionKey(answerState))}
+                        onChooseMode={(m) => commitState(selectFractionMode(answerState, m))}
                         onBackspace={() => commitState(applyBackspace(answerState))}
                       />
                     )}

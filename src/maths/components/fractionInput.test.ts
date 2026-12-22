@@ -13,6 +13,7 @@ import {
   isAnswerNonEmpty,
   moveFocus,
   parseAnswerState,
+  selectFractionMode,
   serializeAnswerState,
   setFocusPart,
   type MathsAnswerState,
@@ -278,5 +279,42 @@ describe("fractionInput state machine", () => {
     expect(serialized).toBe("1 3/4");
     expect(parseRational(serialized)).toEqual({ num: 7n, den: 4n });
     expect(checkY6Answer(q, serialized).correct).toBe(true);
+  });
+
+  it("switches cleanly via selectFractionMode from the overlay picker", () => {
+    // Plain -> fraction promotes digits to numerator and focuses denominator
+    const fromPlain = selectFractionMode(typeDigits(emptyAnswerState(), "5"), "fraction");
+    expect(fromPlain.mode).toBe("fraction");
+    expect(fromPlain.num).toBe("5");
+    expect(fromPlain.focus).toBe("den");
+
+    // Plain -> mixed promotes digits to whole and focuses numerator
+    const fromPlainMixed = selectFractionMode(typeDigits(emptyAnswerState(), "2"), "mixed");
+    expect(fromPlainMixed.mode).toBe("mixed");
+    expect(fromPlainMixed.whole).toBe("2");
+    expect(fromPlainMixed.focus).toBe("num");
+
+    // Mixed (with fraction digits) -> fraction preserves fraction and sign
+    const mixedToFrac = selectFractionMode(parseAnswerState("−2 3/4"), "fraction");
+    expect(mixedToFrac.mode).toBe("fraction");
+    expect(serializeAnswerState(mixedToFrac)).toBe("−3/4");
+    expect(mixedToFrac.focus).toBe("den");
+
+    // Mixed (whole only) -> fraction promotes whole to numerator
+    const wholeOnly = selectFractionMode(
+      applyMixedKey(typeDigits(emptyAnswerState(), "3")),
+      "fraction"
+    );
+    expect(wholeOnly.mode).toBe("fraction");
+    expect(wholeOnly.num).toBe("3");
+    expect(wholeOnly.den).toBe("");
+    expect(wholeOnly.focus).toBe("den");
+
+    // Fraction -> mixed upgrades cleanly
+    const fracToMixed = selectFractionMode(parseAnswerState("3/4"), "mixed");
+    expect(fracToMixed.mode).toBe("mixed");
+    expect(fracToMixed.num).toBe("3");
+    expect(fracToMixed.den).toBe("4");
+    expect(fracToMixed.focus).toBe("whole");
   });
 });
