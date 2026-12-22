@@ -269,8 +269,17 @@ export async function handleAdminRequest(
       ? env
           .getPublicMetricsStub()
           .fetch("https://metrics/internal/metrics")
-          .then(async (res) => (res.ok ? res.json() : null))
-          .catch(() => null)
+          .then(async (res) => {
+            if (!res.ok) {
+              console.error("PUBLIC_METRICS /internal/metrics failed:", res.status, await res.text());
+              return null;
+            }
+            return res.json();
+          })
+          .catch((err) => {
+            console.error("PUBLIC_METRICS fetch error:", err);
+            return null;
+          })
       : Promise.resolve(null);
 
     const schoolsPromise = env.SCHOOLS_REGISTRY.prepare(

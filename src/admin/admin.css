@@ -560,7 +560,7 @@ html.dark .admin-health-row {
   gap: 0.5rem;
 }
 
-.admin-mobile-menu-btn {
+.admin-icon-btn.admin-mobile-menu-btn {
   display: none;
 }
 
@@ -1380,7 +1380,7 @@ html.dark .admin-kpi-value--mint {
     margin-left: 0;
   }
 
-  .admin-mobile-menu-btn {
+  .admin-icon-btn.admin-mobile-menu-btn {
     display: inline-flex;
   }
 

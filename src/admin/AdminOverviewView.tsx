@@ -4,7 +4,6 @@ interface AdminOverviewViewProps {
   loading: boolean;
   overview: AdminOverviewData | null;
   onOpenSchools: () => void;
-  onOpenProvision: () => void;
 }
 
 const APP_LABELS: Record<string, string> = {
@@ -34,7 +33,6 @@ export function AdminOverviewView({
   loading,
   overview,
   onOpenSchools,
-  onOpenProvision,
 }: AdminOverviewViewProps) {
   if (loading && !overview) {
     return <div className="admin-empty">Loading overview metrics…</div>;
@@ -149,9 +147,6 @@ export function AdminOverviewView({
           <div className="admin-strip-actions">
             <button type="button" className="admin-btn admin-btn--secondary admin-btn--sm" onClick={onOpenSchools}>
               Manage Schools
-            </button>
-            <button type="button" className="admin-btn admin-btn--primary admin-btn--sm" onClick={onOpenProvision}>
-              New School
             </button>
           </div>
         </div>

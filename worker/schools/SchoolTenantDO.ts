@@ -26,12 +26,13 @@ export class SchoolTenantDO extends DurableObject<SchoolsEnv> {
       exec: <T extends Record<string, unknown> = Record<string, unknown>>(
         query: string,
         ...bindings: unknown[]
-      ) => ({
-        toArray: () =>
-          this.ctx.storage.sql
-            .exec<Record<string, SqlStorageValue>>(query, ...bindings)
-            .toArray() as T[],
-      }),
+      ) => {
+        const cursor = this.ctx.storage.sql.exec<Record<string, SqlStorageValue>>(
+          query,
+          ...bindings
+        );
+        return { toArray: () => cursor.toArray() as T[] };
+      },
       deleteAll: () => this.ctx.storage.deleteAll(),
     };
   }

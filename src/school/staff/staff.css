@@ -567,7 +567,7 @@ html.dark .staff-health-row--ok {
   color: var(--ink);
 }
 
-.staff-mobile-menu-btn {
+.staff-icon-btn.staff-mobile-menu-btn {
   display: none;
 }
 
@@ -1470,7 +1470,7 @@ html.dark .staff-kpi-value--mint {
     margin-left: 0;
   }
 
-  .staff-mobile-menu-btn {
+  .staff-icon-btn.staff-mobile-menu-btn {
     display: inline-flex;
   }
 

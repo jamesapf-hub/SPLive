@@ -886,7 +886,6 @@ export function AdminApp() {
               loading={loading}
               overview={overview}
               onOpenSchools={() => navigateView("schools", "all")}
-              onOpenProvision={() => navigateView("new")}
             />
           )}
 
