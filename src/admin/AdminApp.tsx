@@ -1,68 +1,84 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ALL_STAFF_AUTH_MODES,
-  type SchoolStatus,
   type StaffAuthMode,
 } from "../school/tenantHost";
+import { AdminSidebar } from "./AdminSidebar";
+import {
+  AuditLogView,
+  BreakGlassLoginView,
+  ProvisionSchoolView,
+  SchoolsView,
+} from "./AdminViews";
+import {
+  formatDateTime,
+  isPlainPrimaryClick,
+  type AdminView,
+  type AuditEntry,
+  type SchoolRecord,
+  type SchoolSummary,
+  type SetupLinkBanner,
+  type StatusFilter,
+  type ThemePreference,
+} from "./adminTypes";
 
-interface SchoolRecord {
-  code: string;
-  status: SchoolStatus;
-  authModes: StaffAuthMode[];
-  maxPupils: number;
-  dpaVersion: string | null;
-  dpaAcceptedAt: number | null;
-  dpaAcceptedBy: string | null;
-  createdAt: number;
-  updatedAt: number;
-  deleteAfter: number | null;
-  portalUrl: string;
-}
+const THEME_STORAGE_KEY = "splive_admin_theme";
+const SIDEBAR_STORAGE_KEY = "splive_admin_sidebar_collapsed";
 
-interface AuditEntry {
-  id: string;
-  actor_email: string;
-  action: string;
-  school_code: string;
-  details_json: string | null;
-  created_at: number;
-}
-
-interface SchoolSummary {
-  code: string;
-  initialized: boolean;
-  dpaAccepted: boolean;
-  dpaAcceptedAt: number | null;
-  staffCount: number;
-  activeStaffCount: number;
-  classCount: number;
-  activePupilCount: number;
-  hasRosterVault: boolean;
-  authModes: StaffAuthMode[];
-}
-
-interface SetupLinkBanner {
-  code: string;
-  setupUrl: string;
-  expiresAt: number;
-  label?: string;
-}
-
-const AUTH_MODE_LABELS: Record<StaffAuthMode, string> = {
-  local: "Dedicated School User List",
-  microsoft: "Microsoft 365 SSO",
-  google: "Google Workspace SSO",
+const VIEW_TITLES: Record<AdminView, string> = {
+  schools: "Schools",
+  new: "Provision School",
+  audit: "Audit Log",
 };
 
-function formatDateTime(ms: number | null): string {
-  if (!ms) return "—";
-  return new Date(ms).toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function readInitialRoute(): {
+  view: AdminView;
+  status: StatusFilter;
+  query: string;
+} {
+  const params = new URLSearchParams(window.location.search);
+  const rawView = params.get("view");
+  const view: AdminView =
+    rawView === "new" || rawView === "audit" ? rawView : "schools";
+  const rawStatus = params.get("status");
+  const status: StatusFilter =
+    rawStatus === "pilot" || rawStatus === "active" || rawStatus === "suspended"
+      ? rawStatus
+      : "all";
+  const query = params.get("q") ?? "";
+  return { view, status, query };
+}
+
+function buildUrl(
+  pathname: string,
+  view: AdminView,
+  status: StatusFilter,
+  query: string
+): string {
+  const params = new URLSearchParams();
+  if (view !== "schools") params.set("view", view);
+  if (view === "schools" && status !== "all") params.set("status", status);
+  if (view !== "new" && query.trim()) params.set("q", query.trim());
+  const qs = params.toString();
+  return qs ? `${pathname}?${qs}` : pathname;
+}
+
+function readStoredTheme(): ThemePreference {
+  try {
+    const val = localStorage.getItem(THEME_STORAGE_KEY);
+    if (val === "light" || val === "dark" || val === "system") return val;
+  } catch {
+    // Ignore storage access errors.
+  }
+  return "system";
+}
+
+function readStoredCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 async function readErrorMessage(res: Response): Promise<string> {
@@ -75,9 +91,58 @@ async function readErrorMessage(res: Response): Promise<string> {
   return `Request failed (${res.status})`;
 }
 
+function SearchIcon() {
+  return (
+    <svg className="admin-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="8" />
+      <path d="m21 21-4.3-4.3" />
+    </svg>
+  );
+}
+
+function PlusIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 5v14" />
+      <path d="M5 12h14" />
+    </svg>
+  );
+}
+
+function RefreshIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+      <path d="M3 3v5h5" />
+      <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+      <path d="M16 16h5v5" />
+    </svg>
+  );
+}
+
+function MenuIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 6h16" />
+      <path d="M4 12h16" />
+      <path d="M4 18h16" />
+    </svg>
+  );
+}
+
 export function AdminApp() {
-  const isBreakGlassMode = window.location.pathname.startsWith("/breakglass");
+  const pathname = window.location.pathname;
+  const isBreakGlassMode = pathname.startsWith("/breakglass");
   const apiBase = isBreakGlassMode ? "/breakglass/api/admin" : "/api/admin";
+
+  const [initialRoute] = useState(readInitialRoute);
+  const [activeView, setActiveView] = useState<AdminView>(initialRoute.view);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(initialRoute.status);
+  const [searchQuery, setSearchQuery] = useState<string>(initialRoute.query);
+  const [theme, setTheme] = useState<ThemePreference>(readStoredTheme);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(readStoredCollapsed);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [isOnline, setIsOnline] = useState<boolean>(() => navigator.onLine);
 
   const [operatorEmail, setOperatorEmail] = useState<string>("");
   const [authMode, setAuthMode] = useState<"access" | "breakglass" | null>(null);
@@ -108,6 +173,106 @@ export function AdminApp() {
   const [supportReason, setSupportReason] = useState<string>("");
   const [supportBreakGlass, setSupportBreakGlass] = useState<boolean>(false);
   const [supportNeedsBreakGlass, setSupportNeedsBreakGlass] = useState<boolean>(false);
+
+  // Apply theme preference to <html>
+  useEffect(() => {
+    const media = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const apply = () => {
+      const dark =
+        theme === "dark" || (theme === "system" && Boolean(media?.matches));
+      document.documentElement.classList.toggle("dark", dark);
+    };
+    apply();
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Ignore storage errors.
+    }
+    if (theme === "system" && media) {
+      media.addEventListener("change", apply);
+      return () => media.removeEventListener("change", apply);
+    }
+  }, [theme]);
+
+  // Persist sidebar collapse preference
+  useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_STORAGE_KEY, sidebarCollapsed ? "1" : "0");
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [sidebarCollapsed]);
+
+  // Track real browser connectivity
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, []);
+
+  // Sync browser Back/Forward
+  useEffect(() => {
+    const onPopState = () => {
+      const next = readInitialRoute();
+      setActiveView(next.view);
+      setStatusFilter(next.status);
+      setSearchQuery(next.query);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  // Keep browser tab title synced
+  useEffect(() => {
+    if (isBreakGlassMode && needsBreakGlassLogin) {
+      document.title = "Break-Glass Login — SPLive Operator";
+      return;
+    }
+    document.title = `${VIEW_TITLES[activeView]} — SPLive Operator`;
+  }, [activeView, isBreakGlassMode, needsBreakGlassLogin]);
+
+  const navigateView = useCallback(
+    (nextView: AdminView, nextStatus?: StatusFilter) => {
+      const resolvedStatus = nextStatus ?? (nextView === "schools" ? statusFilter : "all");
+      const resolvedQuery = nextView === "new" ? "" : searchQuery;
+      setActiveView(nextView);
+      if (nextView === "schools") setStatusFilter(resolvedStatus);
+      if (nextView === "new") setSearchQuery("");
+      const nextUrl = buildUrl(pathname, nextView, resolvedStatus, resolvedQuery);
+      if (nextUrl !== window.location.pathname + window.location.search) {
+        window.history.pushState(null, "", nextUrl);
+      }
+    },
+    [pathname, searchQuery, statusFilter]
+  );
+
+  const handleStatusChange = useCallback(
+    (nextStatus: StatusFilter) => {
+      setStatusFilter(nextStatus);
+      const nextUrl = buildUrl(pathname, "schools", nextStatus, searchQuery);
+      window.history.replaceState(null, "", nextUrl);
+    },
+    [pathname, searchQuery]
+  );
+
+  const handleSearchChange = useCallback(
+    (value: string) => {
+      setSearchQuery(value);
+      const nextUrl = buildUrl(pathname, activeView, statusFilter, value);
+      window.history.replaceState(null, "", nextUrl);
+    },
+    [activeView, pathname, statusFilter]
+  );
+
+  const buildViewHref = useCallback(
+    (view: AdminView) => buildUrl(pathname, view, view === "schools" ? statusFilter : "all", ""),
+    [pathname, statusFilter]
+  );
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -181,6 +346,10 @@ export function AdminApp() {
     }
   }, [apiBase, isBreakGlassMode]);
 
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
   async function handleBreakGlassLoginSubmit(event: FormEvent) {
     event.preventDefault();
     setBgSubmitting(true);
@@ -221,10 +390,6 @@ export function AdminApp() {
     }
   }
 
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
-
   function toggleAuthMode(mode: StaffAuthMode) {
     setNewAuthModes((prev) =>
       prev.includes(mode) ? prev.filter((item) => item !== mode) : [...prev, mode]
@@ -263,6 +428,7 @@ export function AdminApp() {
         expiresAt: data.inviteExpiresAt,
       });
       setNewCode("");
+      navigateView("schools", "all");
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to create school.");
@@ -328,7 +494,7 @@ export function AdminApp() {
 
   async function handleWipeSchool(code: string) {
     const typed = window.prompt(
-      `GDPR Wipe permanently deletes School ${code}'s isolated EU database and registry record.\n\nType ${code} to confirm:`
+      `GDPR Wipe permanently deletes School ${code}'s isolated database and registry record.\n\nType ${code} to confirm:`
     );
     if (typed === null) return;
     if (typed.trim() !== code) {
@@ -390,7 +556,7 @@ export function AdminApp() {
         code: supportTarget,
         setupUrl: data.supportUrl,
         expiresAt: data.expiresAt ?? Date.now() + 30 * 60_000,
-        label: `Audited 30-min Support Session for School ${supportTarget}`,
+        label: `Audited Support Session for School ${supportTarget}`,
       });
       setSupportTarget(null);
       setSupportReason("");
@@ -414,396 +580,342 @@ export function AdminApp() {
     }
   }
 
+  const statusCounts = useMemo(() => {
+    const counts: Record<StatusFilter, number> = {
+      all: schools.length,
+      pilot: 0,
+      active: 0,
+      suspended: 0,
+    };
+    for (const school of schools) {
+      if (school.status === "pilot") counts.pilot += 1;
+      else if (school.status === "active") counts.active += 1;
+      else if (school.status === "suspended") counts.suspended += 1;
+    }
+    return counts;
+  }, [schools]);
+
+  const filteredSchools = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return schools.filter((school) => {
+      if (statusFilter !== "all" && school.status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        school.code.toLowerCase().includes(q) ||
+        school.status.toLowerCase().includes(q) ||
+        school.portalUrl.toLowerCase().includes(q) ||
+        school.authModes.some((mode) => mode.toLowerCase().includes(q))
+      );
+    });
+  }, [schools, searchQuery, statusFilter]);
+
+  const filteredAudit = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return auditLog;
+    return auditLog.filter(
+      (entry) =>
+        entry.actor_email.toLowerCase().includes(q) ||
+        entry.action.toLowerCase().includes(q) ||
+        entry.school_code.toLowerCase().includes(q)
+    );
+  }, [auditLog, searchQuery]);
+
   if (isBreakGlassMode && needsBreakGlassLogin) {
     return (
-      <div className="admin-shell" style={{ maxWidth: 460, paddingTop: 48 }}>
-        <header className="admin-header">
-          <div>
-            <h1 className="admin-title">SPLive Break-Glass Login</h1>
-            <p className="admin-subtitle">Emergency operator access · Audited</p>
-          </div>
-        </header>
-
-        {error && (
-          <div className="banner banner--error" role="alert">
-            {error}
-          </div>
-        )}
-
-        <section className="panel">
-          <form className="create-form" onSubmit={(e) => void handleBreakGlassLoginSubmit(e)}>
-            <label className="field">
-              <span>Break-glass passphrase</span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={bgPassword}
-                onChange={(e) => setBgPassword(e.target.value)}
-                required
-              />
-            </label>
-            <label className="field">
-              <span>6-digit authenticator code</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="\d{6}"
-                maxLength={6}
-                autoComplete="one-time-code"
-                placeholder="123456"
-                value={bgTotp}
-                onChange={(e) => setBgTotp(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                required
-              />
-            </label>
-            <button type="submit" className="btn btn--primary" disabled={bgSubmitting}>
-              {bgSubmitting ? "Verifying…" : "Sign In"}
-            </button>
-          </form>
-        </section>
-      </div>
+      <BreakGlassLoginView
+        error={error}
+        password={bgPassword}
+        totpCode={bgTotp}
+        submitting={bgSubmitting}
+        onPasswordChange={setBgPassword}
+        onTotpChange={setBgTotp}
+        onSubmit={(e) => void handleBreakGlassLoginSubmit(e)}
+      />
     );
   }
 
+  const activeCount =
+    activeView === "schools"
+      ? filteredSchools.length
+      : activeView === "audit"
+        ? filteredAudit.length
+        : null;
+
   return (
     <div className="admin-shell">
-      <header className="admin-header">
-        <div>
-          <h1 className="admin-title">SPLive Operator Console</h1>
-          <p className="admin-subtitle">learn-admin.splive.uk · Zero access to pupil names or scores</p>
-        </div>
-        <div className="admin-actor">
-          <span className="admin-pill">{operatorEmail || "Authenticating…"}</span>
-          <button
-            type="button"
-            className="btn btn--secondary"
-            onClick={() => void loadData()}
-            disabled={loading}
-          >
-            Refresh
-          </button>
-        </div>
-      </header>
+      <AdminSidebar
+        activeView={activeView}
+        buildViewHref={buildViewHref}
+        onNavigate={(view) => navigateView(view)}
+        schoolsCount={schools.length}
+        auditCount={auditLog.length}
+        operatorEmail={operatorEmail}
+        authMode={authMode}
+        onLogout={() => void handleBreakGlassLogout()}
+        onRefresh={() => void loadData()}
+        isRefreshing={loading}
+        theme={theme}
+        onThemeChange={setTheme}
+        isOnline={isOnline}
+        hasError={Boolean(error)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
 
-      {authMode === "breakglass" && (
-        <div className="banner banner--warning" role="status">
-          <div>
-            <strong>Break-Glass Emergency Session</strong>
-            <div className="banner-meta">
-              Signed in as {operatorEmail || "breakglass@splive.internal"}
-              {breakGlassExpiresAt
-                ? ` · expires ${new Date(breakGlassExpiresAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
-                : ""}
-            </div>
-          </div>
-          <div className="banner-actions">
+      <div
+        className={`admin-content${sidebarCollapsed ? " admin-content--collapsed" : ""}`}
+      >
+        <div className="admin-ambient-top" aria-hidden="true" />
+        <div className="admin-ambient-bottom" aria-hidden="true" />
+
+        <header className="admin-topbar">
+          <div className="admin-topbar-left">
             <button
               type="button"
-              className="btn btn--secondary"
-              onClick={() => void handleBreakGlassLogout()}
+              className="admin-icon-btn admin-mobile-menu-btn"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
             >
-              Sign Out
+              <MenuIcon />
             </button>
-          </div>
-        </div>
-      )}
-
-      {error && (
-        <div className="banner banner--error" role="alert">
-          {error}
-        </div>
-      )}
-
-      {setupBanner && (
-        <div className="banner banner--success">
-          <div>
-            <strong>{setupBanner.label ?? `One-time setup link for School ${setupBanner.code}`}</strong>
-            <div className="banner-meta">
-              Expires {formatDateTime(setupBanner.expiresAt)} · {setupBanner.label ? "Real pupil names stay encrypted." : "Share directly with the School Admin."}
-            </div>
-            <code className="setup-url">{setupBanner.setupUrl}</code>
-          </div>
-          <div className="banner-actions">
-            {setupBanner.label && (
-              <a
-                className="btn btn--primary"
-                href={setupBanner.setupUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open Support Session
-              </a>
+            <h1 className="admin-topbar-title">{VIEW_TITLES[activeView]}</h1>
+            {activeCount !== null && (
+              <span className="admin-topbar-count">{activeCount}</span>
             )}
-            <button type="button" className="btn btn--primary" onClick={() => void handleCopySetupUrl()}>
-              {copied ? "Copied" : "Copy Link"}
-            </button>
-            <button type="button" className="btn btn--secondary" onClick={() => setSetupBanner(null)}>
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
-
-      <section className="panel">
-        <h2 className="panel-title">+ New School</h2>
-        <form className="create-form" onSubmit={(e) => void handleCreateSchool(e)}>
-          <div className="field-row">
-            <label className="field">
-              <span>School code or DfE URN (optional, 4–7 digits)</span>
-              <input
-                type="text"
-                inputMode="numeric"
-                pattern="\d{4,7}"
-                placeholder="Auto 5-digit or DfE URN (e.g. 134567)"
-                value={newCode}
-                onChange={(e) => setNewCode(e.target.value)}
-              />
-            </label>
-            <label className="field">
-              <span>Initial status</span>
-              <select
-                value={newStatus}
-                onChange={(e) => setNewStatus(e.target.value as "pilot" | "active")}
-              >
-                <option value="pilot">Pilot</option>
-                <option value="active">Active</option>
-              </select>
-            </label>
-            <label className="field">
-              <span>Max pupils</span>
-              <input
-                type="number"
-                min={10}
-                max={5000}
-                value={newMaxPupils}
-                onChange={(e) => setNewMaxPupils(e.target.value)}
-                required
-              />
-            </label>
           </div>
 
-          <fieldset className="mode-fieldset">
-            <legend>Allowed staff login modes</legend>
-            <div className="mode-options">
-              {ALL_STAFF_AUTH_MODES.map((mode) => (
-                <label key={mode} className="checkbox-label">
+          <div className="admin-topbar-center">
+            {activeView !== "new" && (
+              <div className="admin-search-wrap">
+                <div className="admin-search-halo" aria-hidden="true" />
+                <div className="admin-search-box">
+                  <SearchIcon />
                   <input
-                    type="checkbox"
-                    checked={newAuthModes.includes(mode)}
-                    onChange={() => toggleAuthMode(mode)}
+                    type="search"
+                    className="admin-search-input"
+                    value={searchQuery}
+                    onChange={(e) => handleSearchChange(e.target.value)}
+                    placeholder={
+                      activeView === "schools"
+                        ? "Search school code, status, or login mode…"
+                        : "Search operator, action, or school…"
+                    }
+                    aria-label="Search current view"
                   />
-                  <span>{AUTH_MODE_LABELS[mode]}</span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <div>
-            <button type="submit" className="btn btn--primary" disabled={creating}>
-              {creating ? "Provisioning EU Tenant…" : "Create School Tenant"}
-            </button>
-          </div>
-        </form>
-      </section>
-
-      <section className="panel">
-        <h2 className="panel-title">Schools ({schools.length})</h2>
-        {loading && schools.length === 0 ? (
-          <p className="muted">Loading schools…</p>
-        ) : schools.length === 0 ? (
-          <p className="muted">No school tenants provisioned yet.</p>
-        ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Portal</th>
-                  <th>Status</th>
-                  <th>Staff Auth Modes</th>
-                  <th>DPA</th>
-                  <th>Aggregate Counts</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {schools.map((school) => {
-                  const summary = summaries[school.code];
-                  const isBusy = busyCode === school.code;
-                  return (
-                    <tr key={school.code}>
-                      <td>
-                        <a href={school.portalUrl} target="_blank" rel="noreferrer">
-                          learn-{school.code}.splive.uk
-                        </a>
-                        <div className="cell-sub">Max {school.maxPupils} pupils</div>
-                      </td>
-                      <td>
-                        <span className={`badge badge--${school.status}`}>{school.status}</span>
-                      </td>
-                      <td>
-                        <div className="badge-group">
-                          {school.authModes.map((mode) => (
-                            <span key={mode} className="badge badge--mode">
-                              {mode}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td>
-                        {school.dpaAcceptedAt ? (
-                          <span>Accepted {formatDateTime(school.dpaAcceptedAt)}</span>
-                        ) : (
-                          <span className="muted">Pending</span>
-                        )}
-                      </td>
-                      <td>
-                        {summary ? (
-                          <div className="cell-sub">
-                            {summary.activeStaffCount} staff · {summary.classCount} classes ·{" "}
-                            {summary.activePupilCount} pupils · vault:{" "}
-                            {summary.hasRosterVault ? "yes" : "no"}
-                          </div>
-                        ) : (
-                          <span className="muted">Not loaded</span>
-                        )}
-                      </td>
-                      <td>
-                        <div className="action-group">
-                          <button
-                            type="button"
-                            className="btn btn--secondary btn--sm"
-                            disabled={isBusy}
-                            onClick={() => void handleLoadSummary(school.code)}
-                          >
-                            Counts
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn--secondary btn--sm"
-                            disabled={isBusy || school.status === "suspended"}
-                            onClick={() => {
-                              setSupportTarget(school.code);
-                              setSupportReason("");
-                              setSupportBreakGlass(false);
-                              setSupportNeedsBreakGlass(false);
-                              setError("");
-                            }}
-                          >
-                            Support Login
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn--secondary btn--sm"
-                            disabled={isBusy}
-                            onClick={() => void handleNewInvite(school.code)}
-                          >
-                            New Invite
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn--secondary btn--sm"
-                            disabled={isBusy}
-                            onClick={() => void handleToggleSuspend(school)}
-                          >
-                            {school.status === "suspended" ? "Activate" : "Suspend"}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn--danger btn--sm"
-                            disabled={isBusy}
-                            onClick={() => void handleWipeSchool(school.code)}
-                          >
-                            GDPR Wipe
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="panel">
-        <h2 className="panel-title">Recent Audit Log</h2>
-        {auditLog.length === 0 ? (
-          <p className="muted">No operator actions recorded yet.</p>
-        ) : (
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Time</th>
-                  <th>Operator</th>
-                  <th>Action</th>
-                  <th>School</th>
-                </tr>
-              </thead>
-              <tbody>
-                {auditLog.map((entry) => (
-                  <tr key={entry.id}>
-                    <td>{formatDateTime(entry.created_at)}</td>
-                    <td>{entry.actor_email}</td>
-                    <td><code>{entry.action}</code></td>
-                    <td>{entry.school_code}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-      {supportTarget && (
-        <section className="panel" style={{ borderColor: "#d97706", background: "#fffbeb" }}>
-          <h2 className="panel-title">Open Audited Support Session — School {supportTarget}</h2>
-          <form className="create-form" onSubmit={(e) => void handleStartSupport(e)}>
-            <label className="field">
-              <span>Ticket / Reason (recorded in both Operator &amp; School audit logs)</span>
-              <input
-                type="text"
-                placeholder="e.g. Ticket #412 — reset Year 4 teacher 2FA"
-                value={supportReason}
-                onChange={(e) => setSupportReason(e.target.value)}
-                minLength={5}
-                required
-              />
-            </label>
-            {supportNeedsBreakGlass && (
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={supportBreakGlass}
-                  onChange={(e) => setSupportBreakGlass(e.target.checked)}
-                />
-                <span>
-                  Break-Glass override (school has not enabled 4h Support Access; logged prominently)
-                </span>
-              </label>
+                </div>
+              </div>
             )}
-            <div className="banner-actions">
-              <button
-                type="submit"
-                className="btn btn--primary"
-                disabled={busyCode === supportTarget}
-              >
-                {busyCode === supportTarget ? "Generating…" : "Generate 30-Min Support Link"}
-              </button>
-              <button
-                type="button"
-                className="btn btn--secondary"
-                onClick={() => {
-                  setSupportTarget(null);
-                  setSupportNeedsBreakGlass(false);
+          </div>
+
+          <div className="admin-topbar-right">
+            {activeView !== "new" && (
+              <a
+                href={buildViewHref("new")}
+                className="admin-btn admin-btn--primary"
+                onClick={(e) => {
+                  if (!isPlainPrimaryClick(e)) return;
+                  e.preventDefault();
+                  navigateView("new");
                 }}
               >
-                Cancel
+                <PlusIcon />
+                <span>New School</span>
+              </a>
+            )}
+            <button
+              type="button"
+              className="admin-icon-btn admin-icon-btn--bordered"
+              onClick={() => void loadData()}
+              disabled={loading}
+              title="Refresh data"
+              aria-label="Refresh data"
+            >
+              <RefreshIcon />
+            </button>
+          </div>
+        </header>
+
+        <main className="admin-main">
+          {authMode === "breakglass" && (
+            <div className="admin-strip admin-strip--warning" role="status">
+              <div className="admin-strip-body">
+                <strong>Break-Glass Emergency Session</strong>
+                <span className="admin-strip-meta">
+                  Signed in as {operatorEmail || "breakglass@splive.internal"}
+                  {breakGlassExpiresAt
+                    ? ` · expires ${new Date(breakGlassExpiresAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`
+                    : ""}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="admin-btn admin-btn--secondary admin-btn--sm"
+                onClick={() => void handleBreakGlassLogout()}
+              >
+                Sign Out
               </button>
             </div>
-          </form>
-        </section>
-      )}
+          )}
+
+          {error && (
+            <div className="admin-strip admin-strip--error" role="alert">
+              <span className="admin-strip-body">{error}</span>
+              <button
+                type="button"
+                className="admin-btn admin-btn--secondary admin-btn--sm"
+                onClick={() => setError("")}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {setupBanner && (
+            <div className="admin-strip admin-strip--success">
+              <div className="admin-strip-body">
+                <strong>
+                  {setupBanner.label ?? `Setup link for School ${setupBanner.code}`}
+                </strong>
+                <span className="admin-strip-meta">
+                  Expires {formatDateTime(setupBanner.expiresAt)} ·{" "}
+                  {setupBanner.label
+                    ? "Pupil names stay encrypted in the school browser."
+                    : "Share directly with the School Admin."}
+                </span>
+                <code className="admin-code-url">{setupBanner.setupUrl}</code>
+              </div>
+              <div className="admin-strip-actions">
+                {setupBanner.label && (
+                  <a
+                    className="admin-btn admin-btn--primary admin-btn--sm"
+                    href={setupBanner.setupUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open Session
+                  </a>
+                )}
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--secondary admin-btn--sm"
+                  onClick={() => void handleCopySetupUrl()}
+                >
+                  {copied ? "Copied" : "Copy Link"}
+                </button>
+                <button
+                  type="button"
+                  className="admin-btn admin-btn--secondary admin-btn--sm"
+                  onClick={() => setSetupBanner(null)}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
+          {supportTarget && (
+            <section className="admin-support-drawer">
+              <div className="admin-support-inner">
+                <h2 className="admin-section-title">
+                  Support Session for School {supportTarget}
+                </h2>
+                <form className="admin-form" onSubmit={(e) => void handleStartSupport(e)}>
+                  <label className="admin-field">
+                    <span>Ticket or Reason</span>
+                    <input
+                      type="text"
+                      placeholder="e.g. Ticket #412 — reset Year 4 teacher 2FA"
+                      value={supportReason}
+                      onChange={(e) => setSupportReason(e.target.value)}
+                      minLength={5}
+                      required
+                    />
+                  </label>
+                  {supportNeedsBreakGlass && (
+                    <label className="admin-check">
+                      <input
+                        type="checkbox"
+                        checked={supportBreakGlass}
+                        onChange={(e) => setSupportBreakGlass(e.target.checked)}
+                      />
+                      <span>Emergency override when Support Access is off</span>
+                    </label>
+                  )}
+                  <div className="admin-strip-actions">
+                    <button
+                      type="submit"
+                      className="admin-btn admin-btn--primary"
+                      disabled={busyCode === supportTarget}
+                    >
+                      {busyCode === supportTarget ? "Generating…" : "Generate Support Link"}
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-btn admin-btn--secondary"
+                      onClick={() => {
+                        setSupportTarget(null);
+                        setSupportNeedsBreakGlass(false);
+                      }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </section>
+          )}
+
+          {activeView === "schools" && (
+            <SchoolsView
+              loading={loading}
+              totalSchoolsCount={schools.length}
+              schools={filteredSchools}
+              summaries={summaries}
+              busyCode={busyCode}
+              statusFilter={statusFilter}
+              statusCounts={statusCounts}
+              onStatusChange={handleStatusChange}
+              onLoadSummary={(code) => void handleLoadSummary(code)}
+              onOpenSupport={(code) => {
+                setSupportTarget(code);
+                setSupportReason("");
+                setSupportBreakGlass(false);
+                setSupportNeedsBreakGlass(false);
+                setError("");
+              }}
+              onNewInvite={(code) => void handleNewInvite(code)}
+              onToggleSuspend={(school) => void handleToggleSuspend(school)}
+              onWipeSchool={(code) => void handleWipeSchool(code)}
+            />
+          )}
+
+          {activeView === "new" && (
+            <ProvisionSchoolView
+              code={newCode}
+              status={newStatus}
+              maxPupils={newMaxPupils}
+              authModes={newAuthModes}
+              creating={creating}
+              cancelHref={buildViewHref("schools")}
+              onCodeChange={setNewCode}
+              onStatusChange={setNewStatus}
+              onMaxPupilsChange={setNewMaxPupils}
+              onToggleAuthMode={toggleAuthMode}
+              onSubmit={(e) => void handleCreateSchool(e)}
+              onCancel={() => navigateView("schools")}
+            />
+          )}
+
+          {activeView === "audit" && (
+            <AuditLogView
+              totalAuditCount={auditLog.length}
+              entries={filteredAudit}
+            />
+          )}
+        </main>
+      </div>
     </div>
   );
 }
