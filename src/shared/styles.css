@@ -3750,6 +3750,7 @@ body.exam-body {
   flex: 0 0 auto;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  overflow: visible;
   align-content: start;
   width: 100%;
   max-width: 540px;
