@@ -45,6 +45,15 @@ function getTilesForYear(
   curriculum: YearCurriculumConfig
 ): HubTile[] {
   const theme = YEAR_THEME[year];
+  const blastTile: HubTile = {
+    view: "blast",
+    icon: "⚡",
+    title: "5-Min Blast",
+    sub: "Daily 10-question challenge",
+    accent: "#D97706",
+    bg: "#FFFBEB",
+    border: "#FDE68A",
+  };
   const extras: HubTile[] = [];
   if (curriculum.exploreEnabled && curriculum.exploreTopics.length > 0) {
     extras.push({
@@ -94,6 +103,7 @@ function getTilesForYear(
       : fallback;
   if (year === 0) {
     return [
+      blastTile,
       {
         view: "phonics",
         icon: "🔤",
@@ -104,20 +114,12 @@ function getTilesForYear(
         border: theme.border,
       },
       readingTile,
-      {
-        view: "blast",
-        icon: "⚡",
-        title: "5-Min Blast",
-        sub: "Daily 10-question challenge",
-        accent: "#D97706",
-        bg: "#FFFBEB",
-        border: "#FDE68A",
-      },
       ...extras,
     ];
   }
   if (year === 1) {
     return [
+      blastTile,
       {
         view: "phonics",
         icon: "🔤",
@@ -137,20 +139,12 @@ function getTilesForYear(
         border: "#DDD6FE",
       },
       readingTile,
-      {
-        view: "blast",
-        icon: "⚡",
-        title: "5-Min Blast",
-        sub: "Daily 10-question challenge",
-        accent: "#D97706",
-        bg: "#FFFBEB",
-        border: "#FDE68A",
-      },
       ...extras,
     ];
   }
   if (year === 2) {
     return [
+      blastTile,
       {
         view: "phonics",
         icon: "🔤",
@@ -184,6 +178,7 @@ function getTilesForYear(
   }
   if (year === 6) {
     return [
+      blastTile,
       {
         view: "base",
         icon: "A",
@@ -203,19 +198,11 @@ function getTilesForYear(
         border: "#CBD5E1",
       },
       readingTile,
-      {
-        view: "blast",
-        icon: "⚡",
-        title: "5-Min Blast",
-        sub: "Daily 10-question challenge",
-        accent: "#D97706",
-        bg: "#FFFBEB",
-        border: "#FDE68A",
-      },
       ...extras,
     ];
   }
   return [
+    blastTile,
     {
       view: "base",
       icon: "A",
@@ -235,15 +222,6 @@ function getTilesForYear(
       border: "#DDD6FE",
     },
     readingTile,
-    {
-      view: "blast",
-      icon: "⚡",
-      title: "5-Min Blast",
-      sub: "Daily 10-question challenge",
-      accent: "#D97706",
-      bg: "#FFFBEB",
-      border: "#FDE68A",
-    },
     ...extras,
   ];
 }

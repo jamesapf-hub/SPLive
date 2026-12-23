@@ -31,6 +31,15 @@ interface HubTile {
 
 function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): HubTile[] {
   const theme = YEAR_THEME[year];
+  const blastTile: HubTile = {
+    view: "blast",
+    icon: "⚡",
+    title: "5-Min Blast",
+    sub: "Daily 10-question challenge",
+    accent: "#D97706",
+    bg: "#FFFBEB",
+    border: "#FDE68A",
+  };
   const extras: HubTile[] = [];
   if (curriculum.exploreEnabled && curriculum.exploreTopics.length > 0) {
     extras.push({
@@ -57,6 +66,7 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
 
   if (year === 4) {
     return [
+      blastTile,
       {
         view: "base",
         icon: "➕",
@@ -75,20 +85,12 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
         bg: "#F0FDFA",
         border: "#99F6E4",
       },
-      {
-        view: "blast",
-        icon: "⚡",
-        title: "5-Min Blast",
-        sub: "Daily 10-question challenge",
-        accent: "#D97706",
-        bg: "#FFFBEB",
-        border: "#FDE68A",
-      },
       ...extras,
     ];
   }
   if (year === 6) {
     return [
+      blastTile,
       {
         view: "base",
         icon: "➕",
@@ -107,20 +109,12 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
         bg: "#F1F5F9",
         border: "#CBD5E1",
       },
-      {
-        view: "blast",
-        icon: "⚡",
-        title: "5-Min Blast",
-        sub: "Daily 10-question challenge",
-        accent: "#D97706",
-        bg: "#FFFBEB",
-        border: "#FDE68A",
-      },
       ...extras,
     ];
   }
   if (year === 2) {
     return [
+      blastTile,
       {
         view: "base",
         icon: "➕",
@@ -143,15 +137,6 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
             },
           ]
         : []),
-      {
-        view: "blast",
-        icon: "⚡",
-        title: "5-Min Blast",
-        sub: "Daily 10-question challenge",
-        accent: "#D97706",
-        bg: "#FFFBEB",
-        border: "#FDE68A",
-      },
       ...extras,
     ];
   }
@@ -163,6 +148,7 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
     5: "Arithmetic, fractions & decimals",
   };
   return [
+    blastTile,
     {
       view: "base",
       icon: "➕",
@@ -171,15 +157,6 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
       accent: theme.accent,
       bg: theme.bg,
       border: theme.border,
-    },
-    {
-      view: "blast",
-      icon: "⚡",
-      title: "5-Min Blast",
-      sub: "Daily 10-question challenge",
-      accent: "#D97706",
-      bg: "#FFFBEB",
-      border: "#FDE68A",
     },
     ...extras,
   ];
