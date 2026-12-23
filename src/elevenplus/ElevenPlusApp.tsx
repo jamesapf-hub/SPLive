@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../shared/A11yBar";
 import { CertificateModal } from "../shared/CertificateModal";
 import { PageHeader } from "../shared/PageHeader";
+import { StartActionBar } from "../shared/StartActionBar";
+import { copyShareUrl } from "../shared/shareLink";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import {
@@ -39,8 +41,17 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
   const [results, setResults] = useState<Array<{ q: ElevenPlusQuestion; ok: boolean }>>([]);
   const [showCert, setShowCert] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
   const reportedRef = useRef(false);
+
+  const handleShare = async () => {
+    const ok = await copyShareUrl({});
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   const q = questions[index];
   const isLast = index + 1 >= questions.length;
@@ -188,14 +199,12 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
               >
                 {mode === "mock" ? "Start Timed Mock (12 Qs)" : "Start Practice (10 Qs)"}
               </button>
-              <div className="sub-actions-row">
-                <a className="sub-chip tv-hub-link" href="/tv/?join=1">
-                  📺 TV
-                </a>
-                <button type="button" className="sub-chip" onClick={() => setShowSheet(true)}>
-                  🖨 Sheet
-                </button>
-              </div>
+              <StartActionBar
+                onShare={() => void handleShare()}
+                copied={copied}
+                tvHref="/tv/?join=1"
+                onSheet={() => setShowSheet(true)}
+              />
               {showSheet && (
                 <WorksheetModal kind="elevenplus" topic={topic} onClose={() => setShowSheet(false)} />
               )}

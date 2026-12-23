@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { recordSkillBatch } from "../../shared/schoolSession";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
-import { InstallShareRow } from "../../shared/InstallShareRow";
+import { StartActionBar } from "../../shared/StartActionBar";
 import { PageHeader } from "../../shared/PageHeader";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
@@ -599,22 +599,14 @@ export function PhonicsApp({
                 {getStartButtonLabel()}
               </button>
 
-              <div className="sub-actions-row">
-                <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=phonics">
-                  📺 TV
-                </a>
-              </div>
-
-              {!embedded && (
-                <InstallShareRow
-                  isInstalled={isInstalled}
-                  canPromptInstall={canPromptInstall}
-                  showIosInstallHint={showIosInstallHint}
-                  onInstall={() => void promptInstall()}
-                  onShare={() => void handleShare()}
-                  copied={copied}
-                />
-              )}
+              <StartActionBar
+                onShare={() => void handleShare()}
+                copied={copied}
+                tvHref="/tv/?join=1&app=phonics"
+                canPromptInstall={!embedded && !isInstalled && canPromptInstall}
+                showIosInstallHint={!embedded && !isInstalled && showIosInstallHint}
+                onInstall={() => void promptInstall()}
+              />
             </div>
           </div>
 

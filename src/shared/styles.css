@@ -492,6 +492,27 @@ body.exam-body {
   min-width: 160px;
 }
 
+.start-action-bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.start-action-bar > .blast-action-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 0 10px;
+}
+
+.sub-actions-slot--compact {
+  min-height: 36px;
+  align-content: flex-start;
+}
+
 .blast-action-btn {
   display: inline-flex;
   align-items: center;

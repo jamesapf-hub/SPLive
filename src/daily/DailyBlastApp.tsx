@@ -14,7 +14,7 @@ import { CertificateModal } from "../shared/CertificateModal";
 import { PageHeader } from "../shared/PageHeader";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { clearLocalMastery, getWeakLocalSkills, recordLocalMastery } from "../shared/localMastery";
-import { InstallShareRow } from "../shared/InstallShareRow";
+import { StartActionBar } from "../shared/StartActionBar";
 import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import { TONAL_BTN_SHADOW } from "../shared/yearMeta";
 import {
@@ -567,17 +567,17 @@ export function DailyBlastApp({
                     : `Start ${yearMeta.label} ${mode === "test" ? "Test" : "Practice"}`}
                 </button>
 
-                <div className="sub-actions-row sub-actions-slot">
-                  <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=blast">
-                    📺 TV
-                  </a>
-                  <button
-                    type="button"
-                    className="sub-chip"
-                    onClick={() => setShowSheet(true)}
-                  >
-                    🖨 Sheet
-                  </button>
+                <StartActionBar
+                  onShare={() => void handleShare()}
+                  copied={copied}
+                  tvHref="/tv/?join=1&app=blast"
+                  onSheet={() => setShowSheet(true)}
+                  canPromptInstall={!embedded && !isInstalled && !hideInstall && canPromptInstall}
+                  showIosInstallHint={!embedded && !isInstalled && !hideInstall && showIosInstallHint}
+                  onInstall={() => void promptInstall()}
+                />
+
+                <div className="sub-actions-row sub-actions-slot--compact">
                   {mode === "practice" && (weakSkills.length > 0 || schoolGapsCount > 0 || smartSlots.length > 0) && (
                     <>
                       <button
@@ -611,18 +611,6 @@ export function DailyBlastApp({
 
                 {showSheet && (
                   <WorksheetModal kind="blast" year={year} onClose={() => setShowSheet(false)} />
-                )}
-
-                {!embedded && (
-                  <InstallShareRow
-                    isInstalled={isInstalled}
-                    canPromptInstall={canPromptInstall}
-                    showIosInstallHint={showIosInstallHint}
-                    onInstall={() => void promptInstall()}
-                    onShare={() => void handleShare()}
-                    copied={copied}
-                    hideInstall={hideInstall}
-                  />
                 )}
               </div>
             </div>

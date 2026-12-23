@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PageHeader } from "../../shared/PageHeader";
-import { InstallShareRow } from "../../shared/InstallShareRow";
+import { StartActionBar } from "../../shared/StartActionBar";
 import { WorksheetModal } from "../../shared/WorksheetModal";
 import { copyShareUrl } from "../../shared/shareLink";
 import { VOICE_OPTIONS, type VoiceId } from "../../shared/voice";
@@ -225,29 +225,15 @@ export function YearStartScreen({
             {isTest ? "Start Official Test" : "Start Practice"}
           </button>
 
-          <div className="sub-actions-row">
-            <a className="sub-chip tv-hub-link" href={`/tv/?join=1&app=year-${year}`}>
-              📺 TV
-            </a>
-            <button
-              type="button"
-              className="sub-chip"
-              onClick={() => setShowSheet(true)}
-            >
-              🖨 Sheet
-            </button>
-          </div>
-
-          {!embedded && (
-            <InstallShareRow
-              isInstalled={isInstalled}
-              canPromptInstall={canPromptInstall}
-              showIosInstallHint={showIosInstallHint}
-              onInstall={onInstall}
-              onShare={() => void handleShare()}
-              copied={copied}
-            />
-          )}
+          <StartActionBar
+            onShare={() => void handleShare()}
+            copied={copied}
+            tvHref={`/tv/?join=1&app=year-${year}`}
+            onSheet={() => setShowSheet(true)}
+            canPromptInstall={!embedded && !isInstalled && canPromptInstall}
+            showIosInstallHint={!embedded && !isInstalled && showIosInstallHint}
+            onInstall={onInstall}
+          />
         </div>
       </div>
 

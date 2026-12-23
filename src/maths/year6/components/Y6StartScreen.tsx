@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PageHeader } from "../../../shared/PageHeader";
-import { InstallShareRow } from "../../../shared/InstallShareRow";
+import { StartActionBar } from "../../../shared/StartActionBar";
 import { copyShareUrl } from "../../../shared/shareLink";
 import { TONAL_BTN_SHADOW, YEAR_THEME } from "../../../shared/yearMeta";
 import {
@@ -243,25 +243,18 @@ export function Y6StartScreen({
             {isTest ? "Start Mock Test" : "Start Practice"}
           </button>
 
-          <div className="sub-actions-row">
-            <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=year-6-maths">
-              📺 TV
-            </a>
-            <button type="button" className="sub-chip" onClick={onOpenTracker}>
-              Topic Tracker{weakCount > 0 ? ` (${weakCount} weak)` : ""}
-            </button>
-          </div>
-
-          {!embedded && (
-            <InstallShareRow
-              isInstalled={isInstalled}
-              canPromptInstall={canPromptInstall}
-              showIosInstallHint={showIosInstallHint}
-              onInstall={onInstall}
-              onShare={() => void handleShare()}
-              copied={copied}
-            />
-          )}
+          <StartActionBar
+            onShare={() => void handleShare()}
+            copied={copied}
+            tvHref="/tv/?join=1&app=year-6-maths"
+            extraButton={{
+              label: `Tracker${weakCount > 0 ? ` (${weakCount})` : ""}`,
+              onClick: onOpenTracker,
+            }}
+            canPromptInstall={!embedded && !isInstalled && canPromptInstall}
+            showIosInstallHint={!embedded && !isInstalled && showIosInstallHint}
+            onInstall={onInstall}
+          />
         </div>
       </div>
 

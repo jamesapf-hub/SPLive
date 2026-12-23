@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PageHeader } from "../../shared/PageHeader";
-import { InstallShareRow } from "../../shared/InstallShareRow";
+import { StartActionBar } from "../../shared/StartActionBar";
 import { copyShareUrl } from "../../shared/shareLink";
 import { TONAL_BTN_SHADOW, YEAR_THEME } from "../../shared/yearMeta";
 import { MTC_QUESTION_COUNT, MTC_TIME_LIMIT_MS, MTC_WARMUP_COUNT, type MtcMode } from "../lib/mtc";
@@ -166,35 +166,31 @@ export function StartScreen({
             )}
           </div>
 
-          <div className="sub-actions-row">
-            <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=maths">
-              📺 TV
-            </a>
+          <StartActionBar
+            onShare={() => void handleShare()}
+            copied={copied}
+            tvHref="/tv/?join=1&app=maths"
+            extraButton={{
+              label: `Heat Map${trickyCount > 0 ? ` (${trickyCount})` : ""}`,
+              onClick: onOpenHeatmap,
+            }}
+            canPromptInstall={!embedded && !isInstalled && canPromptInstall}
+            showIosInstallHint={!embedded && !isInstalled && showIosInstallHint}
+            onInstall={onInstall}
+          />
+
+          <div className="sub-actions-row sub-actions-slot--compact">
             {!isTest && (
               <button type="button" className="sub-chip" onClick={onOpenPicker}>
                 {isCustomized ? "Edit tables" : "Choose tables"}
               </button>
             )}
-            <button type="button" className="sub-chip" onClick={onOpenHeatmap}>
-              Heat Map{trickyCount > 0 ? ` (${trickyCount})` : ""}
-            </button>
             {!isTest && isCustomized && (
               <button type="button" className="sub-chip sub-chip--muted" onClick={onResetPracticeSetup}>
                 Reset
               </button>
             )}
           </div>
-
-          {!embedded && (
-            <InstallShareRow
-              isInstalled={isInstalled}
-              canPromptInstall={canPromptInstall}
-              showIosInstallHint={showIosInstallHint}
-              onInstall={onInstall}
-              onShare={() => void handleShare()}
-              copied={copied}
-            />
-          )}
         </div>
       </div>
     </section>

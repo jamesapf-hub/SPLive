@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CertificateModal } from "../shared/CertificateModal";
 import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import { PageHeader } from "../shared/PageHeader";
+import { StartActionBar } from "../shared/StartActionBar";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { sanitizeSkillId } from "../shared/curriculumSkills";
 import { isSchoolPortalHost, recordSkillBatch } from "../shared/schoolSession";
@@ -522,16 +523,14 @@ export function FridaySpellingsApp({
                       : `Start Practice (${savedList.items.length})`}
                   </button>
 
+                  <StartActionBar
+                    onShare={() => void handleShare()}
+                    copied={copied}
+                    tvHref={year >= 2 ? `/tv/?join=1&app=year-${year}` : "/tv/?join=1"}
+                    onSheet={() => setShowSheet(true)}
+                  />
+
                   <div className="sub-actions-row">
-                    <a
-                      className="sub-chip tv-hub-link"
-                      href={year >= 2 ? `/tv/?join=1&app=year-${year}` : "/tv/?join=1"}
-                    >
-                      📺 TV
-                    </a>
-                    <button type="button" className="sub-chip" onClick={() => setShowSheet(true)}>
-                      🖨 Sheet
-                    </button>
                     <button
                       type="button"
                       className={`sub-chip${shuffleOrder ? " chip--active" : ""}`}
@@ -547,9 +546,6 @@ export function FridaySpellingsApp({
                     </button>
                     <button type="button" className="sub-chip" onClick={openEditor}>
                       ✏️ Edit List
-                    </button>
-                    <button type="button" className="sub-chip" onClick={() => void handleShare()}>
-                      {copied ? "✓ Link Copied" : "🔗 Share List"}
                     </button>
                   </div>
                 </>
