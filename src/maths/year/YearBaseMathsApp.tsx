@@ -226,12 +226,15 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
               </button>
 
               <div className="sub-actions-row">
+                <a className="sub-chip tv-hub-link" href="/tv/?join=1">
+                  📺 TV
+                </a>
                 <button
                   type="button"
                   className="sub-chip"
                   onClick={() => setShowSheet(true)}
                 >
-                  🖨 Print Sheet
+                  🖨 Sheet
                 </button>
               </div>
             </div>

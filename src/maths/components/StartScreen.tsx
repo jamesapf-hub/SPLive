@@ -167,6 +167,9 @@ export function StartScreen({
           </div>
 
           <div className="sub-actions-row">
+            <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=maths">
+              📺 TV
+            </a>
             {!isTest && (
               <button type="button" className="sub-chip" onClick={onOpenPicker}>
                 {isCustomized ? "Edit tables" : "Choose tables"}
@@ -175,9 +178,6 @@ export function StartScreen({
             <button type="button" className="sub-chip" onClick={onOpenHeatmap}>
               Heat Map{trickyCount > 0 ? ` (${trickyCount})` : ""}
             </button>
-            <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=maths">
-              📺 TV
-            </a>
             {!isTest && isCustomized && (
               <button type="button" className="sub-chip sub-chip--muted" onClick={onResetPracticeSetup}>
                 Reset

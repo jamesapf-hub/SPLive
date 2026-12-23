@@ -244,12 +244,12 @@ export function Y6StartScreen({
           </button>
 
           <div className="sub-actions-row">
-            <button type="button" className="sub-chip" onClick={onOpenTracker}>
-              Topic Tracker{weakCount > 0 ? ` (${weakCount} weak)` : ""}
-            </button>
             <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=year-6-maths">
               📺 TV
             </a>
+            <button type="button" className="sub-chip" onClick={onOpenTracker}>
+              Topic Tracker{weakCount > 0 ? ` (${weakCount} weak)` : ""}
+            </button>
           </div>
 
           {!embedded && (

@@ -523,6 +523,15 @@ export function FridaySpellingsApp({
                   </button>
 
                   <div className="sub-actions-row">
+                    <a
+                      className="sub-chip tv-hub-link"
+                      href={year >= 2 ? `/tv/?join=1&app=year-${year}` : "/tv/?join=1"}
+                    >
+                      📺 TV
+                    </a>
+                    <button type="button" className="sub-chip" onClick={() => setShowSheet(true)}>
+                      🖨 Sheet
+                    </button>
                     <button
                       type="button"
                       className={`sub-chip${shuffleOrder ? " chip--active" : ""}`}
@@ -538,9 +547,6 @@ export function FridaySpellingsApp({
                     </button>
                     <button type="button" className="sub-chip" onClick={openEditor}>
                       ✏️ Edit List
-                    </button>
-                    <button type="button" className="sub-chip" onClick={() => setShowSheet(true)}>
-                      🖨 Print Sheet
                     </button>
                     <button type="button" className="sub-chip" onClick={() => void handleShare()}>
                       {copied ? "✓ Link Copied" : "🔗 Share List"}

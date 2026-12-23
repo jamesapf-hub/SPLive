@@ -568,6 +568,16 @@ export function DailyBlastApp({
                 </button>
 
                 <div className="sub-actions-row sub-actions-slot">
+                  <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=blast">
+                    📺 TV
+                  </a>
+                  <button
+                    type="button"
+                    className="sub-chip"
+                    onClick={() => setShowSheet(true)}
+                  >
+                    🖨 Sheet
+                  </button>
                   {mode === "practice" && (weakSkills.length > 0 || schoolGapsCount > 0 || smartSlots.length > 0) && (
                     <>
                       <button
@@ -597,16 +607,6 @@ export function DailyBlastApp({
                       </button>
                     </>
                   )}
-                  <button
-                    type="button"
-                    className="sub-chip"
-                    onClick={() => setShowSheet(true)}
-                  >
-                    🖨 Sheet
-                  </button>
-                  <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=blast">
-                    📺 TV
-                  </a>
                 </div>
 
                 {showSheet && (

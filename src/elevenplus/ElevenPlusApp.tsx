@@ -189,8 +189,11 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
                 {mode === "mock" ? "Start Timed Mock (12 Qs)" : "Start Practice (10 Qs)"}
               </button>
               <div className="sub-actions-row">
+                <a className="sub-chip tv-hub-link" href="/tv/?join=1">
+                  📺 TV
+                </a>
                 <button type="button" className="sub-chip" onClick={() => setShowSheet(true)}>
-                  🖨 Print Sheet
+                  🖨 Sheet
                 </button>
               </div>
               {showSheet && (

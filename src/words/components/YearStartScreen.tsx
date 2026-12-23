@@ -226,16 +226,16 @@ export function YearStartScreen({
           </button>
 
           <div className="sub-actions-row">
+            <a className="sub-chip tv-hub-link" href={`/tv/?join=1&app=year-${year}`}>
+              📺 TV
+            </a>
             <button
               type="button"
               className="sub-chip"
               onClick={() => setShowSheet(true)}
             >
-              🖨 Print Sheet
+              🖨 Sheet
             </button>
-            <a className="sub-chip tv-hub-link" href={`/tv/?join=1&app=year-${year}`}>
-              📺 TV
-            </a>
           </div>
 
           {!embedded && (
