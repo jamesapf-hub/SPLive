@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { A11yBar } from "./A11yBar";
+import { PageHeader } from "./PageHeader";
 import { YEAR_THEME, type SchoolYear } from "./yearMeta";
 
 export interface YearHubItem {
@@ -28,12 +28,13 @@ export function YearHubLayout({
   return (
     <main className="app-shell">
       <section className="card card--rainbow card--wide start-screen" aria-label={ariaLabel}>
-        <div className="hub-nav-row hub-nav-row--split">
-          <a className="back-link" href={backHref}>
-            {backLabel}
-          </a>
-          <A11yBar allowReadAloud={false} />
-        </div>
+        <PageHeader
+          left={
+            <a className="back-link" href={backHref}>
+              {backLabel}
+            </a>
+          }
+        />
 
         <h1 className="title">{title}</h1>
         <p className="subtitle">{subtitle}</p>

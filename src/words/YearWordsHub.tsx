@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { DailyBlastApp } from "../daily/DailyBlastApp";
 import type { BlastYear } from "../daily/blastBuilder";
 import { Year6GpsApp } from "../english/gps/Year6GpsApp";
@@ -6,8 +6,9 @@ import { YearSpagApp } from "../english/spag/YearSpagApp";
 import { PhonicsApp } from "../english/phonics/PhonicsApp";
 import { ReadingApp } from "../english/reading/ReadingApp";
 import { getReadingPassagesForYear } from "../english/reading/passages";
-import { A11yBar } from "../shared/A11yBar";
+import { IconTileGrid } from "../shared/IconTileGrid";
 import { InstallShareRow } from "../shared/InstallShareRow";
+import { PageHeader } from "../shared/PageHeader";
 import { copyShareUrl } from "../shared/shareLink";
 import { usePwa } from "../shared/usePwa";
 import { useVoice } from "../shared/voice";
@@ -26,6 +27,7 @@ type View = "hub" | "base" | "phonics" | "spag" | "reading" | "friday" | "blast"
 
 interface HubTile {
   view: Exclude<View, "hub">;
+  icon: string;
   title: string;
   sub: string;
   accent: string;
@@ -48,6 +50,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
             : `${readingCount} classic & themed extracts`;
   const readingTile: HubTile = {
     view: "reading",
+    icon: "📖",
     title: "Quick-Fire Reading",
     sub: readingSub,
     accent: "#0D9488",
@@ -62,6 +65,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
     return [
       {
         view: "phonics",
+        icon: "🔤",
         title: "Reception Phonics",
         sub: "Phases 2–4 words, tricky & flashcards",
         accent: theme.accent,
@@ -71,6 +75,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       readingTile,
       {
         view: "blast",
+        icon: "⚡",
         title: "5-Min Blast",
         sub: "Daily 10-question challenge",
         accent: "#D97706",
@@ -83,6 +88,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
     return [
       {
         view: "phonics",
+        icon: "🔤",
         title: "Year 1 Phonics",
         sub: "Phase 5 & Screening Check mocks",
         accent: theme.accent,
@@ -91,6 +97,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       },
       {
         view: "spag",
+        icon: "✏️",
         title: "Common Words",
         sub: "44 Year 1 exception words",
         accent: "#7C3AED",
@@ -100,6 +107,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       readingTile,
       {
         view: "blast",
+        icon: "⚡",
         title: "5-Min Blast",
         sub: "Daily 10-question challenge",
         accent: "#D97706",
@@ -112,6 +120,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
     return [
       {
         view: "phonics",
+        icon: "🔤",
         title: "Phase 6 Phonics",
         sub: "Fluency, suffixes & word building",
         accent: "#0891B2",
@@ -120,6 +129,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       },
       {
         view: "base",
+        icon: "A",
         title: "Year 2 Spelling",
         sub: spellingSub("50 common exception words & Friday list"),
         accent: theme.accent,
@@ -128,6 +138,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       },
       {
         view: "spag",
+        icon: "✏️",
         title: "SPaG & Grammar",
         sub: "Word classes, tenses & homophones",
         accent: "#7C3AED",
@@ -141,6 +152,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
     return [
       {
         view: "base",
+        icon: "A",
         title: "Year 6 Spelling",
         sub: spellingSub("50 statutory words & Friday list"),
         accent: theme.accent,
@@ -149,6 +161,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       },
       {
         view: "spag",
+        icon: "✏️",
         title: "SATs SPaG",
         sub: "SATs-format mocks & drills",
         accent: "#1E293B",
@@ -158,6 +171,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       readingTile,
       {
         view: "blast",
+        icon: "⚡",
         title: "5-Min Blast",
         sub: "Daily 10-question challenge",
         accent: "#D97706",
@@ -169,6 +183,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
   return [
     {
       view: "base",
+      icon: "A",
       title: `Year ${year} Spelling`,
       sub: spellingSub(`50 Year ${year} words & Friday list`),
       accent: theme.accent,
@@ -177,6 +192,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
     },
     {
       view: "spag",
+      icon: "✏️",
       title: "SPaG & Grammar",
       sub: "Punctuation, clauses & homophones",
       accent: "#7C3AED",
@@ -186,6 +202,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
     readingTile,
     {
       view: "blast",
+      icon: "⚡",
       title: "5-Min Blast",
       sub: "Daily 10-question challenge",
       accent: "#D97706",
@@ -227,12 +244,6 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
   const offlineAudio = useOfflineAudio(audioYear, year >= 2 && isOnline, voice);
 
   const tiles = getTilesForYear(year, savedFriday);
-  const gridCls =
-    tiles.length === 4
-      ? "hub-grid hub-grid--four"
-      : tiles.length === 3
-        ? "hub-grid hub-grid--three"
-        : "hub-grid hub-grid--two";
 
   const handleShare = async () => {
     const ok = await copyShareUrl({});
@@ -301,40 +312,26 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
         className="card card--rainbow card--wide start-screen"
         aria-label={`${yearLabel} Words`}
       >
-        <div className="hub-nav-row hub-nav-row--split">
-          {!isInstalled ? <a className="back-link" href="/english/">← All Years</a> : <span />}
-          <A11yBar allowReadAloud={false} />
-        </div>
+        <PageHeader
+          left={!isInstalled ? <a className="back-link" href="/english/">← All Years</a> : undefined}
+        />
 
         <h1 className="title">{yearLabel} Words</h1>
         <p className="subtitle">Pick an activity to start.</p>
 
-        <div className={gridCls}>
-          {tiles.map((t) => {
-            const tileStyle = {
-              borderColor: t.border,
-              backgroundColor: t.bg,
-              "--blast-hover": t.accent,
-            } as CSSProperties;
-            return (
-              <button
-                key={t.view}
-                type="button"
-                className="hub-card hub-card--blast-year hub-card--btn"
-                style={tileStyle}
-                onClick={() => setView(t.view)}
-              >
-                <span
-                  className="hub-card-title hub-card-title--blast-year"
-                  style={{ color: t.accent }}
-                >
-                  {t.title}
-                </span>
-                <span className="hub-card-sub">{t.sub}</span>
-              </button>
-            );
-          })}
-        </div>
+        <IconTileGrid
+          ariaLabel={`Choose ${yearLabel} words activity`}
+          items={tiles.map((t) => ({
+            id: t.view,
+            icon: t.icon,
+            title: t.title,
+            sub: t.sub,
+            accent: t.accent,
+            bg: t.bg,
+            border: t.border,
+            onClick: () => setView(t.view),
+          }))}
+        />
 
         <div className="hub-footer-controls">
           {!isInstalled && (

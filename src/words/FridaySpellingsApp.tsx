@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { A11yBar } from "../shared/A11yBar";
 import { CertificateModal } from "../shared/CertificateModal";
 import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
+import { PageHeader } from "../shared/PageHeader";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { sanitizeSkillId } from "../shared/curriculumSkills";
 import { isSchoolPortalHost, recordSkillBatch } from "../shared/schoolSession";
@@ -345,12 +345,13 @@ export function FridaySpellingsApp({
           className="card card--rainbow card--start start-screen blast-start-card"
           aria-label="Friday Spellings"
         >
-          <div className="hub-nav-row hub-nav-row--split">
-            <button type="button" className="back-link back-link--btn" onClick={onExit}>
-              ← {theme.label}
-            </button>
-            <A11yBar allowReadAloud={false} />
-          </div>
+          <PageHeader
+            left={
+              <button type="button" className="back-link back-link--btn" onClick={onExit}>
+                ← {theme.label}
+              </button>
+            }
+          />
 
           <div className="blast-start-body">
             <div className="blast-hero">

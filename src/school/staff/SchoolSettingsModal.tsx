@@ -176,7 +176,7 @@ export function SchoolSettingsModal({ onClose, onSaved, onBrandingChanged }: Sch
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="School Settings">
-      <div className="modal-card" style={{ maxWidth: 680 }}>
+      <div className="modal-card">
         <div className="panel-header">
           <div>
             <h2 className="panel-title">School Settings &amp; Term Calendar</h2>
@@ -190,18 +190,23 @@ export function SchoolSettingsModal({ onClose, onSaved, onBrandingChanged }: Sch
         </div>
 
         {loading ? (
-          <p className="muted">Loading school settings…</p>
+          <div className="modal-body">
+            <p className="muted">Loading school settings…</p>
+          </div>
         ) : !settings ? (
-          <div className="banner banner--error">{error || "Unable to load settings."}</div>
+          <div className="modal-body">
+            <div className="banner banner--error">{error || "Unable to load settings."}</div>
+          </div>
         ) : (
-          <form className="form-stack" onSubmit={(e) => void handleSave(e)}>
-            {!canEdit && (
-              <div className="banner banner--info">
-                Read-only view. Only Headteacher/SLT or School Admin accounts can modify school-wide hours, holiday dates, and Farmyard limits.
-              </div>
-            )}
-            {error && <div className="banner banner--error" role="alert">{error}</div>}
-            {notice && <div className="banner banner--success">{notice}</div>}
+          <form className="modal-form" onSubmit={(e) => void handleSave(e)}>
+            <div className="modal-body">
+              {!canEdit && (
+                <div className="banner banner--info">
+                  Read-only view. Only Headteacher/SLT or School Admin accounts can modify school-wide hours, holiday dates, and Farmyard limits.
+                </div>
+              )}
+              {error && <div className="banner banner--error" role="alert">{error}</div>}
+              {notice && <div className="banner banner--success">{notice}</div>}
 
             <fieldset className="form-stack" disabled={!canEdit} style={{ border: "1px solid var(--hairline)", borderRadius: 10, padding: 14, margin: 0 }}>
               <legend style={{ fontWeight: 700, fontSize: "0.86rem", padding: "0 6px" }}>
@@ -548,9 +553,10 @@ export function SchoolSettingsModal({ onClose, onSaved, onBrandingChanged }: Sch
                 <span>Allow zero-account Grown-Up Gate (+20 min extension at home only)</span>
               </label>
             </fieldset>
+            </div>
 
             {canEdit && (
-              <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
+              <div className="modal-footer">
                 <button type="button" className="btn btn--secondary" onClick={onClose}>
                   Cancel
                 </button>

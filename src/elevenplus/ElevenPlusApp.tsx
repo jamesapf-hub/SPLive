@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../shared/A11yBar";
 import { CertificateModal } from "../shared/CertificateModal";
+import { PageHeader } from "../shared/PageHeader";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import {
@@ -113,10 +114,11 @@ export function ElevenPlusApp() {
     <main className="app-shell">
       {phase === "start" && (
         <section className="card card--rainbow card--start start-screen blast-start-card" aria-label="Free 11+ Prep">
-          <div className="hub-nav-row hub-nav-row--split">
-            <a className="back-link" href="/">← Home</a>
-            <A11yBar allowReadAloud onPrefsChange={setA11y} />
-          </div>
+          <PageHeader
+            left={<a className="back-link" href="/">← Home</a>}
+            allowReadAloud
+            onPrefsChange={setA11y}
+          />
 
           <div className="blast-start-body">
             <div className="blast-hero">

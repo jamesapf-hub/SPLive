@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
 import { InstallShareRow } from "../../shared/InstallShareRow";
+import { PageHeader } from "../../shared/PageHeader";
 import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
@@ -233,18 +234,17 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
 
       {phase === "start" && (
         <section className="card card--rainbow reading-start-card start-screen" aria-label="Quick-Fire Reading">
-          <div className="hub-nav-row hub-nav-row--split">
-            {embedded && onExit ? (
-              <button type="button" className="back-link back-link--btn" onClick={onExit}>
-                ← {getYearLabel(activeYear)}
-              </button>
-            ) : !isInstalled ? (
-              <a className="back-link" href="/english/">← All Years</a>
-            ) : (
-              <span />
-            )}
-            <A11yBar allowReadAloud={false} />
-          </div>
+          <PageHeader
+            left={
+              embedded && onExit ? (
+                <button type="button" className="back-link back-link--btn" onClick={onExit}>
+                  ← {getYearLabel(activeYear)}
+                </button>
+              ) : !isInstalled ? (
+                <a className="back-link" href="/english/">← All Years</a>
+              ) : undefined
+            }
+          />
 
           <h1 className="title">{year !== undefined ? `${getYearLabel(year)} Reading` : "Quick-Fire Reading"}</h1>
           <p className="subtitle">{startSubtitle}</p>

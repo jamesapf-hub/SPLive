@@ -621,7 +621,7 @@ export function SpellingsTab({ classes, role, onOpenSettings }: SpellingsTabProp
 
       {editingWeekIso && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Edit weekly spelling list">
-          <div className="modal-card" style={{ maxWidth: 560 }}>
+          <div className="modal-card">
             <div className="panel-header">
               <div>
                 <h2 className="panel-title">{formatWeekRange(editingWeekIso)}</h2>
@@ -639,28 +639,30 @@ export function SpellingsTab({ classes, role, onOpenSettings }: SpellingsTabProp
               </button>
             </div>
 
-            <form className="form-stack" onSubmit={(e) => void handleSaveWeek(e)}>
-              <label className="field">
-                <span>Rule / List Title</span>
-                <input
-                  type="text"
-                  placeholder="e.g. Week 4 — -ough words"
-                  value={draftTitle}
-                  maxLength={64}
-                  onChange={(e) => setDraftTitle(e.target.value)}
-                />
-              </label>
-              <label className="field">
-                <span>Words (one per line, optional <code>| sentence</code>)</span>
-                <textarea
-                  rows={8}
-                  value={draftWords}
-                  onChange={(e) => setDraftWords(e.target.value)}
-                  placeholder={"thought\nbrought\nenough | We have enough apples."}
-                  required
-                />
-              </label>
-              <div style={{ display: "flex", gap: 8, justifyContent: "space-between", flexWrap: "wrap" }}>
+            <form className="modal-form" onSubmit={(e) => void handleSaveWeek(e)}>
+              <div className="modal-body">
+                <label className="field">
+                  <span>Rule / List Title</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. Week 4 — -ough words"
+                    value={draftTitle}
+                    maxLength={64}
+                    onChange={(e) => setDraftTitle(e.target.value)}
+                  />
+                </label>
+                <label className="field">
+                  <span>Words (one per line, optional <code>| sentence</code>)</span>
+                  <textarea
+                    rows={8}
+                    value={draftWords}
+                    onChange={(e) => setDraftWords(e.target.value)}
+                    placeholder={"thought\nbrought\nenough | We have enough apples."}
+                    required
+                  />
+                </label>
+              </div>
+              <div className="modal-footer modal-footer--between">
                 {editingRecord ? (
                   <button
                     type="button"
@@ -697,37 +699,39 @@ export function SpellingsTab({ classes, role, onOpenSettings }: SpellingsTabProp
 
       {showBulk && (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Bulk import spelling weeks">
-          <div className="modal-card" style={{ maxWidth: 580 }}>
+          <div className="modal-card">
             <div className="panel-header">
               <h2 className="panel-title">Bulk Import Weekly Spellings</h2>
               <button type="button" className="btn btn--secondary btn--sm" onClick={() => setShowBulk(false)}>
                 Close
               </button>
             </div>
-            <p className="muted" style={{ margin: 0 }}>
-              One week per line using <code>Title | word1, word2, word3</code>. Configured holiday weeks are skipped automatically.
-            </p>
-            <form className="form-stack" onSubmit={(e) => void handleBulkImport(e)}>
-              <label className="field">
-                <span>First week (snaps to Monday)</span>
-                <input
-                  type="date"
-                  value={bulkStartIso}
-                  onChange={(e) => setBulkStartIso(e.target.value)}
-                  required
-                />
-              </label>
-              <label className="field">
-                <span>Weekly lists</span>
-                <textarea
-                  rows={8}
-                  value={bulkText}
-                  onChange={(e) => setBulkText(e.target.value)}
-                  placeholder={"Week 1 - Prefix un- | unhappy, undo, unfair\nWeek 2 - Prefix dis- | dislike, disappear, disobey"}
-                  required
-                />
-              </label>
-              <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
+            <form className="modal-form" onSubmit={(e) => void handleBulkImport(e)}>
+              <div className="modal-body">
+                <p className="muted" style={{ margin: 0 }}>
+                  One week per line using <code>Title | word1, word2, word3</code>. Configured holiday weeks are skipped automatically.
+                </p>
+                <label className="field">
+                  <span>First week (snaps to Monday)</span>
+                  <input
+                    type="date"
+                    value={bulkStartIso}
+                    onChange={(e) => setBulkStartIso(e.target.value)}
+                    required
+                  />
+                </label>
+                <label className="field">
+                  <span>Weekly lists</span>
+                  <textarea
+                    rows={8}
+                    value={bulkText}
+                    onChange={(e) => setBulkText(e.target.value)}
+                    placeholder={"Week 1 - Prefix un- | unhappy, undo, unfair\nWeek 2 - Prefix dis- | dislike, disappear, disobey"}
+                    required
+                  />
+                </label>
+              </div>
+              <div className="modal-footer">
                 <button type="button" className="btn btn--secondary" onClick={() => setShowBulk(false)}>
                   Cancel
                 </button>

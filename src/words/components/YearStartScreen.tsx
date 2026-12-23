@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { A11yBar } from "../../shared/A11yBar";
+import { PageHeader } from "../../shared/PageHeader";
 import { InstallShareRow } from "../../shared/InstallShareRow";
 import { WorksheetModal } from "../../shared/WorksheetModal";
 import { copyShareUrl } from "../../shared/shareLink";
@@ -86,18 +86,17 @@ export function YearStartScreen({
       className="card card--rainbow card--start start-screen blast-start-card"
       aria-label={`Year ${year} Words`}
     >
-      <div className="hub-nav-row hub-nav-row--split">
-        {embedded && onExit ? (
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Year {year}
-          </button>
-        ) : !isInstalled ? (
-          <a className="back-link" href="/english/">← All Years</a>
-        ) : (
-          <span />
-        )}
-        <A11yBar allowReadAloud={false} />
-      </div>
+      <PageHeader
+        left={
+          embedded && onExit ? (
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Year {year}
+            </button>
+          ) : !isInstalled ? (
+            <a className="back-link" href="/english/">← All Years</a>
+          ) : undefined
+        }
+      />
 
       <div className="blast-start-body">
         <div className="blast-hero">
@@ -148,44 +147,50 @@ export function YearStartScreen({
             )}
           </div>
 
-          {!isTest && (
-            <div
-              className={`topic-grid topic-grid--${missedCount > 0 ? ROUND_SIZES.length + 1 : ROUND_SIZES.length}`}
-              aria-label="Round length"
-            >
-              {ROUND_SIZES.map((opt) => {
-                const active = practiceMode === "standard" && roundSize === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    className={`chip${active ? " chip--active" : ""}`}
-                    style={
-                      active
-                        ? { backgroundColor: meta.accent, borderColor: meta.accent }
-                        : undefined
-                    }
-                    onClick={() => {
-                      onSelectPracticeMode("standard");
-                      onSelectSize(opt.value);
-                    }}
-                  >
-                    {opt.label}
-                  </button>
-                );
-              })}
+          <div className="tab-panel-slot tab-panel-slot--sm">
+            {!isTest ? (
+              <div
+                className={`topic-grid topic-grid--${missedCount > 0 ? ROUND_SIZES.length + 1 : ROUND_SIZES.length}`}
+                aria-label="Round length"
+              >
+                {ROUND_SIZES.map((opt) => {
+                  const active = practiceMode === "standard" && roundSize === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className={`chip${active ? " chip--active" : ""}`}
+                      style={
+                        active
+                          ? { backgroundColor: meta.accent, borderColor: meta.accent }
+                          : undefined
+                      }
+                      onClick={() => {
+                        onSelectPracticeMode("standard");
+                        onSelectSize(opt.value);
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
 
-              {missedCount > 0 && (
-                <button
-                  type="button"
-                  className={`chip chip--coral${practiceMode === "missed" ? " chip--coral-active" : ""}`}
-                  onClick={() => onSelectPracticeMode("missed")}
-                >
-                  Tricky ({missedCount})
-                </button>
-              )}
-            </div>
-          )}
+                {missedCount > 0 && (
+                  <button
+                    type="button"
+                    className={`chip chip--coral${practiceMode === "missed" ? " chip--coral-active" : ""}`}
+                    onClick={() => onSelectPracticeMode("missed")}
+                  >
+                    Tricky ({missedCount})
+                  </button>
+                )}
+              </div>
+            ) : (
+              <p className="tab-panel-note">
+                {OFFICIAL_SPELLING_TEST_COUNT} words • Untimed • Spoken in a sentence
+              </p>
+            )}
+          </div>
 
           <div className="voice-picker-row" role="radiogroup" aria-label="Choose voice">
             <span className="voice-picker-label">Voice</span>

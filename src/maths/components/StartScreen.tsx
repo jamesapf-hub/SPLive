@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { A11yBar } from "../../shared/A11yBar";
+import { PageHeader } from "../../shared/PageHeader";
 import { InstallShareRow } from "../../shared/InstallShareRow";
 import { copyShareUrl } from "../../shared/shareLink";
 import { TONAL_BTN_SHADOW, YEAR_THEME } from "../../shared/yearMeta";
@@ -77,18 +77,17 @@ export function StartScreen({
       className="card card--rainbow card--start start-screen blast-start-card"
       aria-label="Times Tables Check"
     >
-      <div className="hub-nav-row hub-nav-row--split">
-        {embedded && onExit ? (
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Year 4
-          </button>
-        ) : !isInstalled ? (
-          <a className="back-link" href="/maths/">← All Years</a>
-        ) : (
-          <span />
-        )}
-        <A11yBar allowReadAloud={false} />
-      </div>
+      <PageHeader
+        left={
+          embedded && onExit ? (
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Year 4
+            </button>
+          ) : !isInstalled ? (
+            <a className="back-link" href="/maths/">← All Years</a>
+          ) : undefined
+        }
+      />
 
       <div className="blast-start-body">
         <div className="blast-hero">
@@ -140,30 +139,32 @@ export function StartScreen({
             </label>
           )}
 
-          {isTest ? (
-            <button
-              type="button"
-              className="btn-primary"
-              style={{ background: y4.accent, boxShadow: TONAL_BTN_SHADOW }}
-              onClick={onStart}
-            >
-              Start Warm-Up
-            </button>
-          ) : (
-            <div className="start-cta-col">
+          <div className="tab-panel-slot--cta">
+            {isTest ? (
               <button
                 type="button"
                 className="btn-primary"
                 style={{ background: y4.accent, boxShadow: TONAL_BTN_SHADOW }}
                 onClick={onStart}
               >
-                Start
+                Start Warm-Up
               </button>
-              <button type="button" className="btn-secondary btn-secondary--full" onClick={onStartWithWarmup}>
-                1 Warm-Up + Start
-              </button>
-            </div>
-          )}
+            ) : (
+              <div className="start-cta-col">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  style={{ background: y4.accent, boxShadow: TONAL_BTN_SHADOW }}
+                  onClick={onStart}
+                >
+                  Start
+                </button>
+                <button type="button" className="btn-secondary btn-secondary--full" onClick={onStartWithWarmup}>
+                  1 Warm-Up + Start
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="sub-actions-row">
             {!isTest && (

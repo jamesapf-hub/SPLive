@@ -554,7 +554,7 @@ export function StaffApp() {
 
         {showRotateModal && (
           <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Rotate vault passphrase">
-            <div className="modal-card" style={{ maxWidth: 440 }}>
+            <div className="modal-card modal-card--narrow">
               <div className="panel-header">
                 <h2 className="panel-title">Change Vault Passphrase</h2>
                 <button
@@ -565,34 +565,36 @@ export function StaffApp() {
                   Close
                 </button>
               </div>
-              <p className="muted" style={{ margin: 0 }}>
-                Re-wraps the AES-GCM-256 vault key locally in your browser. Your <code>SPLV-</code> Recovery Key continues to work.
-              </p>
-              {rotError && <div className="banner banner--error" role="alert">{rotError}</div>}
-              <form className="form-stack" onSubmit={(e) => void handleRotatePassphrase(e)}>
-                <label className="field">
-                  <span>Current School Passphrase</span>
-                  <input
-                    type="password"
-                    value={rotCurrent}
-                    onChange={(e) => setRotCurrent(e.target.value)}
-                    required
-                  />
-                </label>
-                <label className="field">
-                  <span>New School Passphrase (8+ chars)</span>
-                  <input
-                    type="password"
-                    minLength={8}
-                    value={rotNext}
-                    onChange={(e) => setRotNext(e.target.value)}
-                    required
-                  />
-                </label>
-                <button type="submit" className="btn btn--primary" disabled={rotBusy}>
-                  {rotBusy ? "Rotating key…" : "Save New Passphrase"}
-                </button>
-              </form>
+              <div className="modal-body">
+                <p className="muted" style={{ margin: 0 }}>
+                  Re-wraps the AES-GCM-256 vault key locally in your browser. Your <code>SPLV-</code> Recovery Key continues to work.
+                </p>
+                {rotError && <div className="banner banner--error" role="alert">{rotError}</div>}
+                <form className="form-stack" onSubmit={(e) => void handleRotatePassphrase(e)}>
+                  <label className="field">
+                    <span>Current School Passphrase</span>
+                    <input
+                      type="password"
+                      value={rotCurrent}
+                      onChange={(e) => setRotCurrent(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <label className="field">
+                    <span>New School Passphrase (8+ chars)</span>
+                    <input
+                      type="password"
+                      minLength={8}
+                      value={rotNext}
+                      onChange={(e) => setRotNext(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <button type="submit" className="btn btn--primary" disabled={rotBusy}>
+                    {rotBusy ? "Rotating key…" : "Save New Passphrase"}
+                  </button>
+                </form>
+              </div>
             </div>
           </div>
         )}

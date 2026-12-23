@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { A11yBar } from "../../../shared/A11yBar";
+import { PageHeader } from "../../../shared/PageHeader";
 import { InstallShareRow } from "../../../shared/InstallShareRow";
 import { copyShareUrl } from "../../../shared/shareLink";
 import { TONAL_BTN_SHADOW, YEAR_THEME } from "../../../shared/yearMeta";
@@ -74,18 +74,18 @@ export function GpsStartScreen({
       className="card card--rainbow card--start start-screen blast-start-card gps-start-card"
       aria-label="Year 6 SATs SPaG"
     >
-      <div className="hub-nav-row hub-nav-row--split">
-        {embedded && onExit ? (
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Year 6
-          </button>
-        ) : !isInstalled ? (
-          <a className="back-link" href="/english/">← All Years</a>
-        ) : (
-          <span />
-        )}
-        <A11yBar allowReadAloud />
-      </div>
+      <PageHeader
+        left={
+          embedded && onExit ? (
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Year 6
+            </button>
+          ) : !isInstalled ? (
+            <a className="back-link" href="/english/">← All Years</a>
+          ) : undefined
+        }
+        allowReadAloud
+      />
 
       <div className="blast-start-body blast-start-body--wide">
         <div className="blast-hero">
@@ -97,7 +97,7 @@ export function GpsStartScreen({
           </p>
         </div>
 
-        <div className={`blast-controls-col${isTest ? " blast-controls-col--wide" : ""}`}>
+        <div className="blast-controls-col blast-controls-col--wide">
           <div className="mode-toggle" role="tablist" aria-label="Choose mode">
             <button
               type="button"
@@ -121,44 +121,46 @@ export function GpsStartScreen({
             </button>
           </div>
 
-          {!isTest ? (
-            <div className={`topic-grid topic-grid--${GPS_PRACTICE_GROUPS.length}`} aria-label="Choose topic">
-              {GPS_PRACTICE_GROUPS.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  className={`chip${practiceGroup === g.id ? " chip--active" : ""}`}
-                  style={
-                    practiceGroup === g.id
-                      ? { backgroundColor: y6.accent, borderColor: y6.accent, color: "#FFFFFF" }
-                      : undefined
-                  }
-                  onClick={() => onPracticeGroupChange(g.id)}
-                >
-                  {g.label}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="gps-paper-grid" role="radiogroup" aria-label="Choose SATs GPS paper">
-              {PAPERS.map((p) => {
-                const active = selectedPaper === p.id;
-                return (
+          <div className="tab-panel-slot tab-panel-slot--lg">
+            {!isTest ? (
+              <div className={`topic-grid topic-grid--${GPS_PRACTICE_GROUPS.length}`} aria-label="Choose topic">
+                {GPS_PRACTICE_GROUPS.map((g) => (
                   <button
-                    key={p.id}
+                    key={g.id}
                     type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`y6-paper-btn${active ? " y6-paper-btn--active" : ""}`}
-                    onClick={() => onPaperChange(p.id)}
+                    className={`chip${practiceGroup === g.id ? " chip--active" : ""}`}
+                    style={
+                      practiceGroup === g.id
+                        ? { backgroundColor: y6.accent, borderColor: y6.accent, color: "#FFFFFF" }
+                        : undefined
+                    }
+                    onClick={() => onPracticeGroupChange(g.id)}
                   >
-                    <span className="y6-paper-title">{p.title}</span>
-                    <span className="y6-paper-meta">{p.meta}</span>
+                    {g.label}
                   </button>
-                );
-              })}
-            </div>
-          )}
+                ))}
+              </div>
+            ) : (
+              <div className="gps-paper-grid" role="radiogroup" aria-label="Choose SATs GPS paper">
+                {PAPERS.map((p) => {
+                  const active = selectedPaper === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      className={`y6-paper-btn${active ? " y6-paper-btn--active" : ""}`}
+                      onClick={() => onPaperChange(p.id)}
+                    >
+                      <span className="y6-paper-title">{p.title}</span>
+                      <span className="y6-paper-meta">{p.meta}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           <button
             type="button"

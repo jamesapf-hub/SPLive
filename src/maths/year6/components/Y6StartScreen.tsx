@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { A11yBar } from "../../../shared/A11yBar";
+import { PageHeader } from "../../../shared/PageHeader";
 import { InstallShareRow } from "../../../shared/InstallShareRow";
 import { copyShareUrl } from "../../../shared/shareLink";
 import { TONAL_BTN_SHADOW, YEAR_THEME } from "../../../shared/yearMeta";
@@ -86,18 +86,18 @@ export function Y6StartScreen({
       className="card card--rainbow card--start start-screen blast-start-card y6-start-card"
       aria-label="Year 6 Numbers"
     >
-      <div className="hub-nav-row hub-nav-row--split">
-        {embedded && onExit ? (
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Year 6
-          </button>
-        ) : !isInstalled ? (
-          <a className="back-link" href="/maths/">← All Years</a>
-        ) : (
-          <span />
-        )}
-        <A11yBar allowReadAloud />
-      </div>
+      <PageHeader
+        left={
+          embedded && onExit ? (
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Year 6
+            </button>
+          ) : !isInstalled ? (
+            <a className="back-link" href="/maths/">← All Years</a>
+          ) : undefined
+        }
+        allowReadAloud
+      />
 
       <div className="blast-start-body blast-start-body--wide">
         <div className="blast-hero">
@@ -115,7 +115,7 @@ export function Y6StartScreen({
           </p>
         </div>
 
-        <div className={`blast-controls-col${isTest ? " blast-controls-col--wide" : ""}`}>
+        <div className="blast-controls-col blast-controls-col--wide">
           {!lockedMode && (
             <div className="mode-toggle" role="tablist" aria-label="Choose mode">
               <button
@@ -141,96 +141,98 @@ export function Y6StartScreen({
             </div>
           )}
 
-          {!isTest ? (
-            <>
-              <div className="topic-grid topic-grid--2">
-                <button
-                  type="button"
-                  className={`chip${practiceGroup === "arithmetic" ? " chip--active" : ""}`}
-                  style={
-                    practiceGroup === "arithmetic"
-                      ? { backgroundColor: y6.accent, borderColor: y6.accent, color: "#FFFFFF" }
-                      : undefined
-                  }
-                  onClick={() => {
-                    onPracticeGroupChange("arithmetic");
-                    onDomainChange("mixed");
-                  }}
-                >
-                  Arithmetic
-                </button>
-                <button
-                  type="button"
-                  className={`chip${practiceGroup === "reasoning" ? " chip--active" : ""}`}
-                  style={
-                    practiceGroup === "reasoning"
-                      ? { backgroundColor: y6.accent, borderColor: y6.accent, color: "#FFFFFF" }
-                      : undefined
-                  }
-                  onClick={() => {
-                    onPracticeGroupChange("reasoning");
-                    onDomainChange("mixed");
-                  }}
-                >
-                  Reasoning
-                </button>
-              </div>
-
-              <div
-                className={`topic-grid ${
-                  practiceGroup === "reasoning" ? "topic-grid--1-plus-4" : "topic-grid--7"
-                }`}
-                aria-label="Choose topic"
-              >
-                <button
-                  type="button"
-                  className={`chip${selectedDomain === "mixed" ? " chip--active" : ""}`}
-                  style={
-                    selectedDomain === "mixed"
-                      ? { backgroundColor: y6.accent, borderColor: y6.accent, color: "#FFFFFF" }
-                      : undefined
-                  }
-                  onClick={() => onDomainChange("mixed")}
-                >
-                  Mixed (10 Qs)
-                </button>
-                {domainList.map((d) => (
+          <div className="tab-panel-slot tab-panel-slot--lg">
+            {!isTest ? (
+              <>
+                <div className="topic-grid topic-grid--2">
                   <button
-                    key={d}
                     type="button"
-                    className={`chip${selectedDomain === d ? " chip--active" : ""}`}
+                    className={`chip${practiceGroup === "arithmetic" ? " chip--active" : ""}`}
                     style={
-                      selectedDomain === d
+                      practiceGroup === "arithmetic"
                         ? { backgroundColor: y6.accent, borderColor: y6.accent, color: "#FFFFFF" }
                         : undefined
                     }
-                    onClick={() => onDomainChange(d)}
+                    onClick={() => {
+                      onPracticeGroupChange("arithmetic");
+                      onDomainChange("mixed");
+                    }}
                   >
-                    {Y6_DOMAIN_META[d].shortLabel}
+                    Arithmetic
                   </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="y6-paper-grid" role="radiogroup" aria-label="Choose SATs paper">
-              {PAPERS.map((p) => {
-                const active = selectedPaper === p.id;
-                return (
                   <button
-                    key={p.id}
                     type="button"
-                    role="radio"
-                    aria-checked={active}
-                    className={`y6-paper-btn${active ? " y6-paper-btn--active" : ""}`}
-                    onClick={() => onPaperChange(p.id)}
+                    className={`chip${practiceGroup === "reasoning" ? " chip--active" : ""}`}
+                    style={
+                      practiceGroup === "reasoning"
+                        ? { backgroundColor: y6.accent, borderColor: y6.accent, color: "#FFFFFF" }
+                        : undefined
+                    }
+                    onClick={() => {
+                      onPracticeGroupChange("reasoning");
+                      onDomainChange("mixed");
+                    }}
                   >
-                    <span className="y6-paper-title">{p.title}</span>
-                    <span className="y6-paper-meta">{p.meta}</span>
+                    Reasoning
                   </button>
-                );
-              })}
-            </div>
-          )}
+                </div>
+
+                <div
+                  className={`topic-grid ${
+                    practiceGroup === "reasoning" ? "topic-grid--1-plus-4" : "topic-grid--7"
+                  }`}
+                  aria-label="Choose topic"
+                >
+                  <button
+                    type="button"
+                    className={`chip${selectedDomain === "mixed" ? " chip--active" : ""}`}
+                    style={
+                      selectedDomain === "mixed"
+                        ? { backgroundColor: y6.accent, borderColor: y6.accent, color: "#FFFFFF" }
+                        : undefined
+                    }
+                    onClick={() => onDomainChange("mixed")}
+                  >
+                    Mixed (10 Qs)
+                  </button>
+                  {domainList.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      className={`chip${selectedDomain === d ? " chip--active" : ""}`}
+                      style={
+                        selectedDomain === d
+                          ? { backgroundColor: y6.accent, borderColor: y6.accent, color: "#FFFFFF" }
+                          : undefined
+                      }
+                      onClick={() => onDomainChange(d)}
+                    >
+                      {Y6_DOMAIN_META[d].shortLabel}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div className="y6-paper-grid" role="radiogroup" aria-label="Choose SATs paper">
+                {PAPERS.map((p) => {
+                  const active = selectedPaper === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      className={`y6-paper-btn${active ? " y6-paper-btn--active" : ""}`}
+                      onClick={() => onPaperChange(p.id)}
+                    >
+                      <span className="y6-paper-title">{p.title}</span>
+                      <span className="y6-paper-meta">{p.meta}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           <button
             type="button"

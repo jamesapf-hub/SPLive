@@ -1,6 +1,8 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { IconTileGrid } from "../shared/IconTileGrid";
 import { InstallShareRow } from "../shared/InstallShareRow";
+import { PageHeader } from "../shared/PageHeader";
 import { registerRootServiceWorker } from "../shared/registerSw";
 import { copyShareUrl } from "../shared/shareLink";
 import { usePwa } from "../shared/usePwa";
@@ -95,57 +97,61 @@ function TvEntry() {
 
   return (
     <main className="app-shell">
-      <section className="card card--rainbow card--start start-screen" aria-label="TV Mode">
-        <div className="hub-nav-row">
-          {!isInstalled ? <a className="back-link" href="/">← Home</a> : <span />}
-        </div>
+      <section className="card card--rainbow card--wide start-screen" aria-label="TV Mode">
+        <PageHeader
+          left={!isInstalled ? <a className="back-link" href="/">← Home</a> : undefined}
+        />
         <h1 className="title">TV Mode</h1>
         <p className="subtitle">
           Run solo practice, Family Quiz Night, or Classroom Quick-Rounds on a TV, smartboard, or this screen.
         </p>
 
-        <div className="tv-entry-stack">
-          <button
-            type="button"
-            className="btn-primary"
-            autoFocus
-            onClick={() => setMode("display")}
-          >
-            Start TV Display (Get Code)
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => setMode("remote")}
-          >
-            Connect a Phone (Enter Code)
-          </button>
-
-          <div className="tv-group-divider" style={{ marginTop: 8 }}>
-            Or play on this screen (no phone)
-          </div>
-
-          <div className="tv-group-hero-grid">
-            <button
-              type="button"
-              className="hub-card hub-card--amber"
-              style={{ padding: "14px 10px" }}
-              onClick={() => setMode("local_family")}
-            >
-              <span className="hub-card-title" style={{ fontSize: "1.05rem" }}>🎉 Family Quiz</span>
-              <span className="hub-card-sub">2–8 Players • Mixed Yrs</span>
-            </button>
-            <button
-              type="button"
-              className="hub-card hub-card--mint"
-              style={{ padding: "14px 10px" }}
-              onClick={() => setMode("local_class")}
-            >
-              <span className="hub-card-title" style={{ fontSize: "1.05rem" }}>🏫 Class Round</span>
-              <span className="hub-card-sub">Whiteboard • Reveal</span>
-            </button>
-          </div>
-        </div>
+        <IconTileGrid
+          ariaLabel="Choose TV mode"
+          items={[
+            {
+              id: "display",
+              icon: "📺",
+              title: "TV Display",
+              sub: "Show questions on a TV or board (get code)",
+              accent: "#2563EB",
+              bg: "#EFF6FF",
+              border: "#BFDBFE",
+              onClick: () => setMode("display"),
+              autoFocus: true,
+            },
+            {
+              id: "remote",
+              icon: "📱",
+              title: "Phone Remote",
+              sub: "Control a TV Display from your phone",
+              accent: "#7C3AED",
+              bg: "#F5F3FF",
+              border: "#DDD6FE",
+              onClick: () => setMode("remote"),
+            },
+            {
+              id: "local_family",
+              icon: "🎉",
+              title: "Family Quiz",
+              sub: "2–8 players • mixed years on this screen",
+              accent: "#D97706",
+              bg: "#FFFBEB",
+              border: "#FDE68A",
+              onClick: () => setMode("local_family"),
+            },
+            {
+              id: "local_class",
+              icon: "🏫",
+              title: "Class Round",
+              sub: "Whole-class whiteboard quick-rounds",
+              accent: "#059669",
+              bg: "#ECFDF5",
+              border: "#A7F3D0",
+              onClick: () => setMode("local_class"),
+            },
+          ]}
+        />
 
         {!isInstalled && (
           <div className="hub-footer-controls">

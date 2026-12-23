@@ -1,6 +1,7 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { A11yBar } from "../shared/A11yBar";
+import { IconTileGrid } from "../shared/IconTileGrid";
+import { PageHeader } from "../shared/PageHeader";
 import { resolveSkillPracticeHref } from "../shared/curriculumSkills";
 import { registerRootServiceWorker } from "../shared/registerSw";
 import { isSchoolPortalHost } from "../shared/schoolSession";
@@ -49,21 +50,22 @@ function HomePage() {
   return (
     <main className="app-shell">
       <section className="card card--rainbow card--wide start-screen" aria-label="Primary Practice">
-        <div className={`hub-nav-row ${hasBrand ? "hub-nav-row--split" : "hub-nav-row--end"}`}>
-          {hasBrand && (
-            <div className="hub-school-brand">
-              {logoUrl && (
-                <img
-                  src={logoUrl}
-                  alt={schoolName ? `${schoolName} logo` : "School logo"}
-                  className="hub-school-logo"
-                />
-              )}
-              {schoolName && <span className="hub-school-name">{schoolName}</span>}
-            </div>
-          )}
-          <A11yBar allowReadAloud={false} />
-        </div>
+        <PageHeader
+          left={
+            hasBrand ? (
+              <div className="hub-school-brand">
+                {logoUrl && (
+                  <img
+                    src={logoUrl}
+                    alt={schoolName ? `${schoolName} logo` : "School logo"}
+                    className="hub-school-logo"
+                  />
+                )}
+                {schoolName && <span className="hub-school-name">{schoolName}</span>}
+              </div>
+            ) : undefined
+          }
+        />
         <h1 className="title">Primary Practice</h1>
         <p className="subtitle">Pick a 5-minute blast, numbers, or words to start.</p>
 
@@ -102,22 +104,38 @@ function HomePage() {
           </a>
         )}
 
-        <div className="hub-grid hub-grid--three">
-          <a className="hub-card hub-card--amber" href="/blast/">
-            <span className="hub-icon-box hub-icon-box--amber" aria-hidden="true">⚡</span>
-            <span className="hub-card-title">5-Min Blast</span>
-          </a>
-
-          <a className="hub-card hub-card--blue" href="/maths/">
-            <span className="hub-icon-box hub-icon-box--blue" aria-hidden="true">×</span>
-            <span className="hub-card-title">Numbers</span>
-          </a>
-
-          <a className="hub-card hub-card--mint" href="/english/">
-            <span className="hub-icon-box hub-icon-box--mint" aria-hidden="true">A</span>
-            <span className="hub-card-title">Words</span>
-          </a>
-        </div>
+        <IconTileGrid
+          ariaLabel="Choose learning area"
+          items={[
+            {
+              id: "blast",
+              href: "/blast/",
+              icon: "⚡",
+              title: "5-Min Blast",
+              accent: "#D97706",
+              bg: "#FFFBEB",
+              border: "#FDE68A",
+            },
+            {
+              id: "maths",
+              href: "/maths/",
+              icon: "×",
+              title: "Numbers",
+              accent: "#2563EB",
+              bg: "#F8FBFF",
+              border: "#BFDBFE",
+            },
+            {
+              id: "english",
+              href: "/english/",
+              icon: "A",
+              title: "Words",
+              accent: "#059669",
+              bg: "#F6FEFB",
+              border: "#A7F3D0",
+            },
+          ]}
+        />
 
         <div className="sub-actions-row">
           {isSchool && (

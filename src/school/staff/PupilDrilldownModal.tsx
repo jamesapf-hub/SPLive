@@ -44,7 +44,7 @@ export function PupilDrilldownModal({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={`Progress summary for ${displayName}`}>
-      <div className="modal-card" style={{ maxWidth: 680 }}>
+      <div className="modal-card">
         <div className="panel-header">
           <div>
             <h2 className="panel-title">{displayName}</h2>
@@ -65,11 +65,13 @@ export function PupilDrilldownModal({
           </div>
         </div>
 
-        <div className="action-group no-print">
+        <div className="action-group modal-tabs no-print" role="tablist" aria-label="Timeframe">
           {([14, 30, 90] as const).map((d) => (
             <button
               key={d}
               type="button"
+              role="tab"
+              aria-selected={days === d}
               className={`btn btn--sm ${days === d ? "btn--primary" : "btn--secondary"}`}
               onClick={() => setDays(d)}
             >
@@ -78,11 +80,12 @@ export function PupilDrilldownModal({
           ))}
         </div>
 
-        {error && <div className="banner banner--error">{error}</div>}
-        {loading || !data ? (
-          <p className="muted">Loading pupil progress…</p>
-        ) : (
-          <div className="form-stack">
+        <div className="modal-body">
+          {error && <div className="banner banner--error">{error}</div>}
+          {!data ? (
+            <p className="muted">Loading pupil progress…</p>
+          ) : (
+            <div className="form-stack" style={{ opacity: loading ? 0.6 : 1, transition: "opacity 0.15s ease" }}>
             <div className="staff-kpi-grid" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
               <div className="staff-kpi">
                 <span className="staff-kpi-label">Rounds</span>
@@ -193,7 +196,8 @@ export function PupilDrilldownModal({
               </div>
             </div>
           </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );

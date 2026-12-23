@@ -147,6 +147,7 @@ export function FarmTileOverlay({
         </div>
 
         <div className="farm-tile-popover-body">
+          <div className="farm-tile-popover-content">
           {/* Farmhouse Overlay */}
           {selectedHouse && (
             <>
@@ -557,6 +558,7 @@ export function FarmTileOverlay({
                 </>
               );
             })()}
+          </div>
         </div>
       </div>
     </div>

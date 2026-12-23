@@ -15,3 +15,9 @@ Standalone public repository for **`https://learn.splive.uk`** (Cloudflare Worke
   - Balanced 3-column `.top-bar` grid keeping `Q1/10` dead-center (`← Back` | `Q1/10` | `🔊 Aa`).
   - Fixed-width inline `EquationPrompt` slots (no expanding/shifting; resolves to correct answer in green once checked).
   - Reasoning/feedback sits underneath answer controls so buttons never jump vertically.
+
+## SPLive UI Design System
+- **Shared Header (`src/shared/PageHeader.tsx`)**: Every learner screen must use `<PageHeader>` (balanced 3-slot bar: `left | center | right`, never omitting `A11yBar`).
+- **Big Icon Tile Grids (`src/shared/IconTileGrid.tsx`)**: Every chooser/hub screen (`/`, `/tv/`, `/explore/`, `/maths/year-*`, `/words/year-*`, KS1 SATs) must use `<IconTileGrid>` — never stacked plain buttons or one-off card grids.
+- **Zero-Jump Tabbed Screens**: Never toggle `.blast-controls-col--wide` per tab; wrap tab-varying options/CTAs in `.tab-panel-slot--{sm,md,lg,cta}` and conditional bottom chip rows in `.sub-actions-slot`.
+- **Uniform Fixed-Size Overlays**: Keep peer modals/overlays locked (`600×620` pupil/farm, `420×360` farm tile popover, `480×560` / `680×680` / `820×760` staff & worksheet tiers) with `@media print` resetting dimensions and `overflow: visible`.

@@ -3,6 +3,7 @@ import { recordSkillBatch } from "../../shared/schoolSession";
 import { recordLocalMastery } from "../../shared/localMastery";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
+import { PageHeader } from "../../shared/PageHeader";
 import { WorksheetModal } from "../../shared/WorksheetModal";
 import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import {
@@ -177,12 +178,15 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
           className="card card--rainbow card--start start-screen blast-start-card"
           aria-label={`${theme.label} Numbers`}
         >
-          <div className="hub-nav-row hub-nav-row--split">
-            <button type="button" className="back-link back-link--btn" onClick={onExit}>
-              ← {theme.label}
-            </button>
-            <A11yBar allowReadAloud onPrefsChange={setA11y} />
-          </div>
+          <PageHeader
+            left={
+              <button type="button" className="back-link back-link--btn" onClick={onExit}>
+                ← {theme.label}
+              </button>
+            }
+            allowReadAloud
+            onPrefsChange={setA11y}
+          />
 
           <div className="blast-start-body">
             <div className="blast-hero">

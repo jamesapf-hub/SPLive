@@ -1,8 +1,9 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import { DailyBlastApp } from "../../daily/DailyBlastApp";
 import type { BlastYear } from "../../daily/blastBuilder";
-import { A11yBar } from "../../shared/A11yBar";
+import { IconTileGrid } from "../../shared/IconTileGrid";
 import { InstallShareRow } from "../../shared/InstallShareRow";
+import { PageHeader } from "../../shared/PageHeader";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
 import { YEAR_THEME, type SchoolYear } from "../../shared/yearMeta";
@@ -16,6 +17,7 @@ type View = "hub" | "base" | "mtc" | "sats" | "blast";
 
 interface HubTile {
   view: Exclude<View, "hub">;
+  icon: string;
   title: string;
   sub: string;
   accent: string;
@@ -29,6 +31,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
     return [
       {
         view: "base",
+        icon: "➕",
         title: "Base Learning",
         sub: "Bonds, ÷, clocks, coins & shapes",
         accent: theme.accent,
@@ -37,6 +40,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
       },
       {
         view: "mtc",
+        icon: "×",
         title: "Times Tables",
         sub: "1–12× MTC, practice & heat map",
         accent: "#0D9488",
@@ -45,6 +49,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
       },
       {
         view: "blast",
+        icon: "⚡",
         title: "5-Min Blast",
         sub: "Daily 10-question challenge",
         accent: "#D97706",
@@ -57,6 +62,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
     return [
       {
         view: "base",
+        icon: "➕",
         title: "Base Learning",
         sub: "Arithmetic & reasoning drills",
         accent: theme.accent,
@@ -65,6 +71,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
       },
       {
         view: "sats",
+        icon: "📝",
         title: "SATs Papers",
         sub: "Papers 1–3 SATs-format mocks",
         accent: "#1E293B",
@@ -73,6 +80,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
       },
       {
         view: "blast",
+        icon: "⚡",
         title: "5-Min Blast",
         sub: "Daily 10-question challenge",
         accent: "#D97706",
@@ -85,6 +93,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
     return [
       {
         view: "base",
+        icon: "➕",
         title: "Base Learning",
         sub: "Bar models, 2×/5×/10×, coins & charts",
         accent: theme.accent,
@@ -93,6 +102,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
       },
       {
         view: "sats",
+        icon: "📝",
         title: "KS1 Mocks",
         sub: "Original Y2 SATs-format mocks",
         accent: "#1E293B",
@@ -101,6 +111,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
       },
       {
         view: "blast",
+        icon: "⚡",
         title: "5-Min Blast",
         sub: "Daily 10-question challenge",
         accent: "#D97706",
@@ -119,6 +130,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
   return [
     {
       view: "base",
+      icon: "➕",
       title: "Base Learning",
       sub: baseSub[year] ?? "Quick-fire maths practice",
       accent: theme.accent,
@@ -127,6 +139,7 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
     },
     {
       view: "blast",
+      icon: "⚡",
       title: "5-Min Blast",
       sub: "Daily 10-question challenge",
       accent: "#D97706",
@@ -143,7 +156,6 @@ export function YearMathsHub({ year }: { year: SchoolYear }) {
   const yearLabel = YEAR_THEME[year].label;
 
   const tiles = getTilesForYear(year);
-  const gridCls = tiles.length === 3 ? "hub-grid hub-grid--three" : "hub-grid hub-grid--two";
 
   const handleShare = async () => {
     const ok = await copyShareUrl({});
@@ -198,40 +210,26 @@ export function YearMathsHub({ year }: { year: SchoolYear }) {
         className="card card--rainbow card--wide start-screen"
         aria-label={`${yearLabel} Numbers`}
       >
-        <div className="hub-nav-row hub-nav-row--split">
-          {!isInstalled ? <a className="back-link" href="/maths/">← All Years</a> : <span />}
-          <A11yBar allowReadAloud={false} />
-        </div>
+        <PageHeader
+          left={!isInstalled ? <a className="back-link" href="/maths/">← All Years</a> : undefined}
+        />
 
         <h1 className="title">{yearLabel} Numbers</h1>
         <p className="subtitle">Pick an activity to start.</p>
 
-        <div className={gridCls}>
-          {tiles.map((t) => {
-            const tileStyle = {
-              borderColor: t.border,
-              backgroundColor: t.bg,
-              "--blast-hover": t.accent,
-            } as CSSProperties;
-            return (
-              <button
-                key={t.view}
-                type="button"
-                className="hub-card hub-card--blast-year hub-card--btn"
-                style={tileStyle}
-                onClick={() => setView(t.view)}
-              >
-                <span
-                  className="hub-card-title hub-card-title--blast-year"
-                  style={{ color: t.accent }}
-                >
-                  {t.title}
-                </span>
-                <span className="hub-card-sub">{t.sub}</span>
-              </button>
-            );
-          })}
-        </div>
+        <IconTileGrid
+          ariaLabel={`Choose ${yearLabel} maths activity`}
+          items={tiles.map((t) => ({
+            id: t.view,
+            icon: t.icon,
+            title: t.title,
+            sub: t.sub,
+            accent: t.accent,
+            bg: t.bg,
+            border: t.border,
+            onClick: () => setView(t.view),
+          }))}
+        />
 
         {!isInstalled && (
           <div className="hub-footer-controls">

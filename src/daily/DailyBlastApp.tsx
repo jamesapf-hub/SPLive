@@ -11,6 +11,7 @@ import { diagnoseY6Mistake } from "../maths/year6/diagnostics";
 import { checkY6Answer } from "../maths/year6/marking";
 import { A11yBar } from "../shared/A11yBar";
 import { CertificateModal } from "../shared/CertificateModal";
+import { PageHeader } from "../shared/PageHeader";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { clearLocalMastery, getWeakLocalSkills, recordLocalMastery } from "../shared/localMastery";
 import { InstallShareRow } from "../shared/InstallShareRow";
@@ -461,18 +462,21 @@ export function DailyBlastApp({
             className="card card--rainbow card--start start-screen blast-start-card"
             aria-label={fixedYear !== undefined ? `${yearMeta.label} Blast` : "5-Min Blast"}
           >
-            <div className="hub-nav-row hub-nav-row--split">
-              {embedded && onExit ? (
-                <button type="button" className="back-link back-link--btn" onClick={onExit}>
-                  ← {yearMeta.label}
-                </button>
-              ) : fixedYear !== undefined ? (
-                !isInstalled ? <a className="back-link" href="/blast/">← All Years</a> : <span />
-              ) : (
-                <a className="back-link" href="/">← Home</a>
-              )}
-              <A11yBar allowReadAloud onPrefsChange={setA11y} />
-            </div>
+            <PageHeader
+              left={
+                embedded && onExit ? (
+                  <button type="button" className="back-link back-link--btn" onClick={onExit}>
+                    ← {yearMeta.label}
+                  </button>
+                ) : fixedYear !== undefined ? (
+                  !isInstalled ? <a className="back-link" href="/blast/">← All Years</a> : undefined
+                ) : (
+                  <a className="back-link" href="/">← Home</a>
+                )
+              }
+              allowReadAloud
+              onPrefsChange={setA11y}
+            />
 
             <div className="blast-start-body">
               <div className="blast-hero">
@@ -563,7 +567,7 @@ export function DailyBlastApp({
                     : `Start ${yearMeta.label} ${mode === "test" ? "Test" : "Practice"}`}
                 </button>
 
-                <div className="sub-actions-row">
+                <div className="sub-actions-row sub-actions-slot">
                   {mode === "practice" && (weakSkills.length > 0 || schoolGapsCount > 0 || smartSlots.length > 0) && (
                     <>
                       <button

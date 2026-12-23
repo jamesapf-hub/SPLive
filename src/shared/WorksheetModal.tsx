@@ -121,16 +121,20 @@ function MathsWorksheet({
       <div className="cert-modal worksheet-modal">
         <div className="worksheet-controls no-print">
           <div className="worksheet-control-group">
-            {([10, 16] as const).map((n) => (
-              <button
-                key={n}
-                type="button"
-                className={`chip${count === n ? " chip--active" : ""}`}
-                onClick={() => regenerate(n)}
-              >
-                {n} Qs
-              </button>
-            ))}
+            <div style={{ display: "inline-flex", gap: 8 }} role="tablist" aria-label="Question count">
+              {([10, 16] as const).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  role="tab"
+                  aria-selected={count === n}
+                  className={`chip${count === n ? " chip--active" : ""}`}
+                  onClick={() => regenerate(n)}
+                >
+                  {n} Qs
+                </button>
+              ))}
+            </div>
             <button type="button" className="chip" onClick={() => regenerate(count)}>
               ↻ New Questions
             </button>
@@ -152,60 +156,62 @@ function MathsWorksheet({
           </div>
         </div>
 
-        <article className="worksheet-sheet">
-          <header className="worksheet-header">
-            <div>
-              <h2 className="worksheet-title">
-                {yearLabel} Numbers — {topicLabel}
-              </h2>
-              <p className="worksheet-meta">Name: ________________________ &nbsp;&nbsp; Date: {today}</p>
-            </div>
-            <span className="worksheet-score-box">Score: &nbsp;&nbsp;&nbsp; / {items.length}</span>
-          </header>
-
-          <ol className="worksheet-grid">
-            {items.map((item, idx) => (
-              <li key={idx} className="worksheet-q-card">
-                <div className="worksheet-q-head">
-                  <span className="worksheet-q-num">{idx + 1}.</span>
-                  <span className="worksheet-q-prompt">
-                    <MathDisplay text={item.prompt} />
-                  </span>
-                </div>
-                {item.quick && hasQuickMathsVisual(item.quick) && (
-                  <div className="worksheet-q-visual">
-                    <QuickMathsVisual q={item.quick} compact />
-                  </div>
-                )}
-                {item.quick?.choices && item.quick.choices.length > 0 ? (
-                  <div className="worksheet-q-choices">
-                    {item.quick.choices.map((c) => (
-                      <span key={c} className="worksheet-choice-chip">
-                        <MathDisplay text={c} />
-                      </span>
-                    ))}
-                  </div>
-                ) : null}
-                <div className="worksheet-answer-box" aria-hidden="true">
-                  Answer:
-                </div>
-              </li>
-            ))}
-          </ol>
-
-          {showAnswers && (
-            <section className="worksheet-answers">
-              <h3 className="worksheet-answers-title">Answer Key</h3>
-              <div className="worksheet-answers-grid">
-                {items.map((item, idx) => (
-                  <div key={idx} className="worksheet-answer-item">
-                    <strong>{idx + 1}.</strong> <MathDisplay text={item.answer} />
-                  </div>
-                ))}
+        <div className="worksheet-body">
+          <article className="worksheet-sheet">
+            <header className="worksheet-header">
+              <div>
+                <h2 className="worksheet-title">
+                  {yearLabel} Numbers — {topicLabel}
+                </h2>
+                <p className="worksheet-meta">Name: ________________________ &nbsp;&nbsp; Date: {today}</p>
               </div>
-            </section>
-          )}
-        </article>
+              <span className="worksheet-score-box">Score: &nbsp;&nbsp;&nbsp; / {items.length}</span>
+            </header>
+
+            <ol className="worksheet-grid">
+              {items.map((item, idx) => (
+                <li key={idx} className="worksheet-q-card">
+                  <div className="worksheet-q-head">
+                    <span className="worksheet-q-num">{idx + 1}.</span>
+                    <span className="worksheet-q-prompt">
+                      <MathDisplay text={item.prompt} />
+                    </span>
+                  </div>
+                  {item.quick && hasQuickMathsVisual(item.quick) && (
+                    <div className="worksheet-q-visual">
+                      <QuickMathsVisual q={item.quick} compact />
+                    </div>
+                  )}
+                  {item.quick?.choices && item.quick.choices.length > 0 ? (
+                    <div className="worksheet-q-choices">
+                      {item.quick.choices.map((c) => (
+                        <span key={c} className="worksheet-choice-chip">
+                          <MathDisplay text={c} />
+                        </span>
+                      ))}
+                    </div>
+                  ) : null}
+                  <div className="worksheet-answer-box" aria-hidden="true">
+                    Answer:
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            {showAnswers && (
+              <section className="worksheet-answers">
+                <h3 className="worksheet-answers-title">Answer Key</h3>
+                <div className="worksheet-answers-grid">
+                  {items.map((item, idx) => (
+                    <div key={idx} className="worksheet-answer-item">
+                      <strong>{idx + 1}.</strong> <MathDisplay text={item.answer} />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </article>
+        </div>
       </div>
     </div>
   );
@@ -264,9 +270,15 @@ function SpellingWorksheet({
     <div className="cert-backdrop" role="dialog" aria-modal="true" aria-label="Print spelling sheet">
       <div className="cert-modal worksheet-modal">
         <div className="worksheet-controls no-print">
-          <div className="worksheet-control-group">
+          <div
+            className="worksheet-control-group"
+            role={!isCustom && missedWords.length > 0 ? "tablist" : undefined}
+            aria-label={!isCustom && missedWords.length > 0 ? "Word list source" : undefined}
+          >
             <button
               type="button"
+              role={!isCustom && missedWords.length > 0 ? "tab" : undefined}
+              aria-selected={!isCustom && missedWords.length > 0 ? source === "all" : undefined}
               className={`chip${source === "all" ? " chip--active" : ""}`}
               onClick={() => reshuffle("all")}
             >
@@ -275,6 +287,8 @@ function SpellingWorksheet({
             {!isCustom && missedWords.length > 0 && (
               <button
                 type="button"
+                role="tab"
+                aria-selected={source === "tricky"}
                 className={`chip${source === "tricky" ? " chip--active" : ""}`}
                 onClick={() => reshuffle("tricky")}
               >
@@ -292,46 +306,48 @@ function SpellingWorksheet({
           </div>
         </div>
 
-        <article className="worksheet-sheet">
-          <header className="worksheet-header">
-            <div>
-              <h2 className="worksheet-title">{heading}</h2>
-              <p className="worksheet-meta">
-                Name: ________________________ &nbsp;&nbsp; Date: {today}
-              </p>
-            </div>
-            <span className="worksheet-score-box">
-              {source === "tricky" ? "Tricky List" : `${words.length} Words`}
-            </span>
-          </header>
+        <div className="worksheet-body">
+          <article className="worksheet-sheet">
+            <header className="worksheet-header">
+              <div>
+                <h2 className="worksheet-title">{heading}</h2>
+                <p className="worksheet-meta">
+                  Name: ________________________ &nbsp;&nbsp; Date: {today}
+                </p>
+              </div>
+              <span className="worksheet-score-box">
+                {source === "tricky" ? "Tricky List" : `${words.length} Words`}
+              </span>
+            </header>
 
-          <p className="worksheet-instructions">
-            Read the word carefully, copy it once, then fold the first column back and write it twice from memory.
-          </p>
+            <p className="worksheet-instructions">
+              Read the word carefully, copy it once, then fold the first column back and write it twice from memory.
+            </p>
 
-          <table className="lcwc-table">
-            <thead>
-              <tr>
-                <th>Word</th>
-                <th>Look &amp; Copy</th>
-                <th>Cover &amp; Write 1</th>
-                <th>Cover &amp; Write 2</th>
-                <th>✓</th>
-              </tr>
-            </thead>
-            <tbody>
-              {words.map((entry) => (
-                <tr key={entry.id}>
-                  <td className="lcwc-word">{entry.word}</td>
-                  <td />
-                  <td />
-                  <td />
-                  <td className="lcwc-check" />
+            <table className="lcwc-table">
+              <thead>
+                <tr>
+                  <th>Word</th>
+                  <th>Look &amp; Copy</th>
+                  <th>Cover &amp; Write 1</th>
+                  <th>Cover &amp; Write 2</th>
+                  <th>✓</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </article>
+              </thead>
+              <tbody>
+                {words.map((entry) => (
+                  <tr key={entry.id}>
+                    <td className="lcwc-word">{entry.word}</td>
+                    <td />
+                    <td />
+                    <td />
+                    <td className="lcwc-check" />
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </article>
+        </div>
       </div>
     </div>
   );
@@ -365,45 +381,47 @@ function GenericChoiceWorksheet({
             <button type="button" className="btn-primary" onClick={() => window.print()}>🖨 Print</button>
           </div>
         </div>
-        <article className="worksheet-sheet">
-          <header className="worksheet-header">
-            <div>
-              <h2 className="worksheet-title">{title}</h2>
-              <p className="worksheet-meta">Name: ________________________ &nbsp;&nbsp; Date: {today}</p>
-            </div>
-            <span className="worksheet-score-box">Score: &nbsp;&nbsp;&nbsp; / {items.length}</span>
-          </header>
-          <ol className="worksheet-grid">
-            {items.map((item, idx) => (
-              <li key={idx} className="worksheet-q-card">
-                <div className="worksheet-q-head">
-                  <span className="worksheet-q-num">{idx + 1}.</span>
-                  <span className="worksheet-q-prompt">{item.prompt}</span>
-                </div>
-                {item.sub && <p className="worksheet-meta" style={{ margin: "4px 0" }}>{item.sub}</p>}
-                {item.visual && <div className="worksheet-q-visual">{item.visual}</div>}
-                {item.choices && item.choices.length > 0 && (
-                  <div className="worksheet-q-choices">
-                    {item.choices.map((c) => (
-                      <span key={c} className="worksheet-choice-chip">{c}</span>
-                    ))}
-                  </div>
-                )}
-                <div className="worksheet-answer-box" aria-hidden="true">Answer:</div>
-              </li>
-            ))}
-          </ol>
-          {showAnswers && (
-            <section className="worksheet-answers">
-              <h3 className="worksheet-answers-title">Answer Key</h3>
-              <div className="worksheet-answers-grid">
-                {items.map((item, idx) => (
-                  <div key={idx} className="worksheet-answer-item"><strong>{idx + 1}.</strong> {item.answer}</div>
-                ))}
+        <div className="worksheet-body">
+          <article className="worksheet-sheet">
+            <header className="worksheet-header">
+              <div>
+                <h2 className="worksheet-title">{title}</h2>
+                <p className="worksheet-meta">Name: ________________________ &nbsp;&nbsp; Date: {today}</p>
               </div>
-            </section>
-          )}
-        </article>
+              <span className="worksheet-score-box">Score: &nbsp;&nbsp;&nbsp; / {items.length}</span>
+            </header>
+            <ol className="worksheet-grid">
+              {items.map((item, idx) => (
+                <li key={idx} className="worksheet-q-card">
+                  <div className="worksheet-q-head">
+                    <span className="worksheet-q-num">{idx + 1}.</span>
+                    <span className="worksheet-q-prompt">{item.prompt}</span>
+                  </div>
+                  {item.sub && <p className="worksheet-meta" style={{ margin: "4px 0" }}>{item.sub}</p>}
+                  {item.visual && <div className="worksheet-q-visual">{item.visual}</div>}
+                  {item.choices && item.choices.length > 0 && (
+                    <div className="worksheet-q-choices">
+                      {item.choices.map((c) => (
+                        <span key={c} className="worksheet-choice-chip">{c}</span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="worksheet-answer-box" aria-hidden="true">Answer:</div>
+                </li>
+              ))}
+            </ol>
+            {showAnswers && (
+              <section className="worksheet-answers">
+                <h3 className="worksheet-answers-title">Answer Key</h3>
+                <div className="worksheet-answers-grid">
+                  {items.map((item, idx) => (
+                    <div key={idx} className="worksheet-answer-item"><strong>{idx + 1}.</strong> {item.answer}</div>
+                  ))}
+                </div>
+              </section>
+            )}
+          </article>
+        </div>
       </div>
     </div>
   );

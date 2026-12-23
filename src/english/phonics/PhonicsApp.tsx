@@ -3,6 +3,7 @@ import { recordSkillBatch } from "../../shared/schoolSession";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
 import { InstallShareRow } from "../../shared/InstallShareRow";
+import { PageHeader } from "../../shared/PageHeader";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
 import { resolveVoiceAudioUrl } from "../../shared/voice";
@@ -289,18 +290,17 @@ export function PhonicsApp({
           className="card card--rainbow card--start start-screen blast-start-card"
           aria-label={getStartTitle()}
         >
-          <div className="hub-nav-row hub-nav-row--split">
-            {embedded && onExit ? (
-              <button type="button" className="back-link back-link--btn" onClick={onExit}>
-                ← {theme.label}
-              </button>
-            ) : !isInstalled ? (
-              <a className="back-link" href="/english/">← All Years</a>
-            ) : (
-              <span />
-            )}
-            <A11yBar allowReadAloud={false} />
-          </div>
+          <PageHeader
+            left={
+              embedded && onExit ? (
+                <button type="button" className="back-link back-link--btn" onClick={onExit}>
+                  ← {theme.label}
+                </button>
+              ) : !isInstalled ? (
+                <a className="back-link" href="/english/">← All Years</a>
+              ) : undefined
+            }
+          />
 
           <div className="blast-start-body">
             <div className="blast-hero">
@@ -373,35 +373,37 @@ export function PhonicsApp({
                     </button>
                   </div>
 
-                  <div className="topic-grid topic-grid--4" role="group" aria-label="Choose Reception phase">
-                    {([
-                      ["all", "All (2–4)"],
-                      [2, "Phase 2"],
-                      [3, "Phase 3"],
-                      [4, "Phase 4"],
-                    ] as const).map(([val, label]) => (
-                      <button
-                        key={String(val)}
-                        type="button"
-                        className={`chip${recPhase === val ? " chip--active" : ""}`}
-                        style={recPhase === val ? activeChipStyle : undefined}
-                        onClick={() => setRecPhase(val)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                  <div className="tab-panel-slot tab-panel-slot--md">
+                    <div className="topic-grid topic-grid--4" role="group" aria-label="Choose Reception phase">
+                      {([
+                        ["all", "All (2–4)"],
+                        [2, "Phase 2"],
+                        [3, "Phase 3"],
+                        [4, "Phase 4"],
+                      ] as const).map(([val, label]) => (
+                        <button
+                          key={String(val)}
+                          type="button"
+                          className={`chip${recPhase === val ? " chip--active" : ""}`}
+                          style={recPhase === val ? activeChipStyle : undefined}
+                          onClick={() => setRecPhase(val)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
 
-                  {recMode === "words" && (
-                    <button
-                      type="button"
-                      className={`chip${showButtons ? " chip--active" : ""}`}
-                      style={{ alignSelf: "center" }}
-                      onClick={() => setShowButtons((b) => !b)}
-                    >
-                      Sound buttons: {showButtons ? "On" : "Off"}
-                    </button>
-                  )}
+                    {recMode === "words" && (
+                      <button
+                        type="button"
+                        className={`chip${showButtons ? " chip--active" : ""}`}
+                        style={{ alignSelf: "center" }}
+                        onClick={() => setShowButtons((b) => !b)}
+                      >
+                        Sound buttons: {showButtons ? "On" : "Off"}
+                      </button>
+                    )}
+                  </div>
                 </>
               )}
 
@@ -440,62 +442,64 @@ export function PhonicsApp({
                     </button>
                   </div>
 
-                  {y1Mode === "phase5" ? (
-                    <div className="topic-grid topic-grid--4" role="group" aria-label="Phase 5 practice">
-                      <button
-                        type="button"
-                        className={`chip${y1P5Sub === "words" ? " chip--orange" : ""}`}
-                        onClick={() => setY1P5Sub("words")}
-                      >
-                        Phase 5 Words
-                      </button>
-                      <button
-                        type="button"
-                        className={`chip${y1P5Sub === "tricky" ? " chip--orange" : ""}`}
-                        onClick={() => setY1P5Sub("tricky")}
-                      >
-                        Tricky Words
-                      </button>
-                      <button
-                        type="button"
-                        className={`chip${y1P5Sub === "cards" ? " chip--orange" : ""}`}
-                        onClick={() => setY1P5Sub("cards")}
-                      >
-                        GPC Flashcards
-                      </button>
-                      <button
-                        type="button"
-                        className={`chip${showButtons ? " chip--active" : ""}`}
-                        onClick={() => setShowButtons((b) => !b)}
-                      >
-                        Sound buttons: {showButtons ? "On" : "Off"}
-                      </button>
-                    </div>
-                  ) : (
-                    <div className="topic-grid topic-grid--3">
-                      <button
-                        type="button"
-                        className={`chip${screeningYear === 2025 ? " chip--orange" : ""}`}
-                        onClick={() => setScreeningYear(2025)}
-                      >
-                        2025 Official
-                      </button>
-                      <button
-                        type="button"
-                        className={`chip${screeningYear === 2024 ? " chip--orange" : ""}`}
-                        onClick={() => setScreeningYear(2024)}
-                      >
-                        2024 Official
-                      </button>
-                      <button
-                        type="button"
-                        className={`chip${showButtons ? " chip--active" : ""}`}
-                        onClick={() => setShowButtons((b) => !b)}
-                      >
-                        Sound buttons: {showButtons ? "On" : "Off"}
-                      </button>
-                    </div>
-                  )}
+                  <div className="tab-panel-slot tab-panel-slot--md">
+                    {y1Mode === "phase5" ? (
+                      <div className="topic-grid topic-grid--4" role="group" aria-label="Phase 5 practice">
+                        <button
+                          type="button"
+                          className={`chip${y1P5Sub === "words" ? " chip--orange" : ""}`}
+                          onClick={() => setY1P5Sub("words")}
+                        >
+                          Phase 5 Words
+                        </button>
+                        <button
+                          type="button"
+                          className={`chip${y1P5Sub === "tricky" ? " chip--orange" : ""}`}
+                          onClick={() => setY1P5Sub("tricky")}
+                        >
+                          Tricky Words
+                        </button>
+                        <button
+                          type="button"
+                          className={`chip${y1P5Sub === "cards" ? " chip--orange" : ""}`}
+                          onClick={() => setY1P5Sub("cards")}
+                        >
+                          GPC Flashcards
+                        </button>
+                        <button
+                          type="button"
+                          className={`chip${showButtons ? " chip--active" : ""}`}
+                          onClick={() => setShowButtons((b) => !b)}
+                        >
+                          Sound buttons: {showButtons ? "On" : "Off"}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="topic-grid topic-grid--3">
+                        <button
+                          type="button"
+                          className={`chip${screeningYear === 2025 ? " chip--orange" : ""}`}
+                          onClick={() => setScreeningYear(2025)}
+                        >
+                          2025 Official
+                        </button>
+                        <button
+                          type="button"
+                          className={`chip${screeningYear === 2024 ? " chip--orange" : ""}`}
+                          onClick={() => setScreeningYear(2024)}
+                        >
+                          2024 Official
+                        </button>
+                        <button
+                          type="button"
+                          className={`chip${showButtons ? " chip--active" : ""}`}
+                          onClick={() => setShowButtons((b) => !b)}
+                        >
+                          Sound buttons: {showButtons ? "On" : "Off"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </>
               )}
 
@@ -534,47 +538,55 @@ export function PhonicsApp({
                     </button>
                   </div>
 
-                  {y2Mode === "suffixes" && (
-                    <>
-                      <div className="topic-grid topic-grid--4" role="group" aria-label="Suffix group">
-                        {([
-                          ["all", "All Suffixes"],
-                          ["ed_ing", "-ed / -ing"],
-                          ["er_est", "-er / -est"],
-                          ["ful_less_ly", "-ful / -less / -ly"],
-                        ] as const).map(([val, label]) => (
-                          <button
-                            key={val}
-                            type="button"
-                            className={`chip${y2SuffixFilter === val ? " chip--active" : ""}`}
-                            style={y2SuffixFilter === val ? activeChipStyle : undefined}
-                            onClick={() => setY2SuffixFilter(val)}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
+                  <div className="tab-panel-slot tab-panel-slot--md">
+                    {y2Mode === "suffixes" && (
+                      <>
+                        <div className="topic-grid topic-grid--4" role="group" aria-label="Suffix group">
+                          {([
+                            ["all", "All Suffixes"],
+                            ["ed_ing", "-ed / -ing"],
+                            ["er_est", "-er / -est"],
+                            ["ful_less_ly", "-ful / -less / -ly"],
+                          ] as const).map(([val, label]) => (
+                            <button
+                              key={val}
+                              type="button"
+                              className={`chip${y2SuffixFilter === val ? " chip--active" : ""}`}
+                              style={y2SuffixFilter === val ? activeChipStyle : undefined}
+                              onClick={() => setY2SuffixFilter(val)}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          className={`chip${showButtons ? " chip--active" : ""}`}
+                          style={{ alignSelf: "center" }}
+                          onClick={() => setShowButtons((b) => !b)}
+                        >
+                          Breakdown: {showButtons ? "On" : "Off"}
+                        </button>
+                      </>
+                    )}
+
+                    {y2Mode === "fluency" && (
                       <button
                         type="button"
                         className={`chip${showButtons ? " chip--active" : ""}`}
                         style={{ alignSelf: "center" }}
                         onClick={() => setShowButtons((b) => !b)}
                       >
-                        Breakdown: {showButtons ? "On" : "Off"}
+                        Sound buttons: {showButtons ? "On" : "Off"}
                       </button>
-                    </>
-                  )}
+                    )}
 
-                  {y2Mode === "fluency" && (
-                    <button
-                      type="button"
-                      className={`chip${showButtons ? " chip--active" : ""}`}
-                      style={{ alignSelf: "center" }}
-                      onClick={() => setShowButtons((b) => !b)}
-                    >
-                      Sound buttons: {showButtons ? "On" : "Off"}
-                    </button>
-                  )}
+                    {y2Mode === "rules" && (
+                      <p className="tab-panel-note">
+                        Learn doubling, drop-e &amp; y-to-i suffix rules
+                      </p>
+                    )}
+                  </div>
                 </>
               )}
 

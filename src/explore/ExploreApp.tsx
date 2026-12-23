@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../shared/A11yBar";
 import { CertificateModal } from "../shared/CertificateModal";
+import { IconTileGrid } from "../shared/IconTileGrid";
+import { PageHeader } from "../shared/PageHeader";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import {
@@ -98,10 +100,11 @@ export function ExploreApp() {
     <main className="app-shell">
       {phase === "hub" && (
         <section className="card card--rainbow card--wide start-screen" aria-label="Explore Foundation Subjects">
-          <div className="hub-nav-row hub-nav-row--split">
-            <a className="back-link" href="/">← Home</a>
-            <A11yBar allowReadAloud onPrefsChange={setA11y} />
-          </div>
+          <PageHeader
+            left={<a className="back-link" href="/">← Home</a>}
+            allowReadAloud
+            onPrefsChange={setA11y}
+          />
 
           <h1 className="title">Explore Subjects</h1>
           <p className="subtitle">Bite-sized UK Primary Science, Geography, History &amp; KS2 Languages.</p>
@@ -139,30 +142,22 @@ export function ExploreApp() {
             <WorksheetModal kind="explore" subject={subject} stage={stage} language={language} onClose={() => setShowSheet(false)} />
           )}
 
-          <div className="hub-grid hub-grid--four">
-            {(Object.keys(SUBJECT_META) as ExploreSubject[]).map((key) => {
+          <IconTileGrid
+            ariaLabel="Choose subject"
+            items={(Object.keys(SUBJECT_META) as ExploreSubject[]).map((key) => {
               const m = SUBJECT_META[key];
-              const style = {
-                borderColor: m.border,
-                backgroundColor: m.bg,
-                "--blast-hover": m.accent,
-              } as CSSProperties;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  className="hub-card hub-card--blast-year hub-card--btn"
-                  style={style}
-                  onClick={() => startSubject(key)}
-                >
-                  <span className="hub-card-title hub-card-title--blast-year" style={{ color: m.accent }}>
-                    {m.emoji} {m.label}
-                  </span>
-                  <span className="hub-card-sub">{m.sub}</span>
-                </button>
-              );
+              return {
+                id: key,
+                icon: m.emoji,
+                title: m.label,
+                sub: m.sub,
+                accent: m.accent,
+                bg: m.bg,
+                border: m.border,
+                onClick: () => startSubject(key),
+              };
             })}
-          </div>
+          />
         </section>
       )}
 

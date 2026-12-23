@@ -129,7 +129,7 @@ export function PupilProfileDrawer({ onPrefsSynced, onClose }: PupilProfileDrawe
           </button>
         </div>
 
-        <div className="pupil-modal-tabs">
+        <div className="pupil-modal-tabs" role="tablist" aria-label="My Stuff sections">
           {(
             [
               ["progress", "🗺 My Progress"],
@@ -140,6 +140,8 @@ export function PupilProfileDrawer({ onPrefsSynced, onClose }: PupilProfileDrawe
             <button
               key={id}
               type="button"
+              role="tab"
+              aria-selected={tab === id}
               className="pupil-pill-switch"
               style={
                 tab === id

@@ -26,7 +26,10 @@
 }
 
 .pupil-gate-backdrop > .pupil-gate-card {
-  min-height: min(500px, 84dvh);
+  width: min(460px, calc(100vw - 32px));
+  height: min(620px, 88dvh);
+  box-sizing: border-box;
+  overflow-y: auto;
   justify-content: center;
 }
 

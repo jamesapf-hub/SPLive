@@ -7,6 +7,8 @@ import type { QuickMathsQuestion } from "../../maths/quick/generator";
 import { MathDisplay } from "../../maths/year6/components/MathDisplay";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
+import { IconTileGrid } from "../../shared/IconTileGrid";
+import { PageHeader } from "../../shared/PageHeader";
 import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import { loadA11yPrefs, speakQuestionText, type A11yPrefs } from "../../shared/a11y";
 import { recordSkillBatch } from "../../shared/schoolSession";
@@ -33,6 +35,13 @@ interface ScoreRow {
 }
 
 const PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
+
+const KS1_PAPER_STYLE: Record<Ks1PaperId, { icon: string; accent: string; bg: string; border: string }> = {
+  maths_p1: { icon: "➕", accent: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
+  maths_p2: { icon: "🧠", accent: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
+  gps: { icon: "✏️", accent: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
+  reading: { icon: "📖", accent: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
+};
 
 export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
   const theme = YEAR_THEME[2];
@@ -191,19 +200,24 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
     <main className="app-shell">
       {phase === "start" && (
         <section className="card card--rainbow card--wide start-screen" aria-label="Year 2 SATs-Format Mocks">
-          <div className="hub-nav-row hub-nav-row--split">
-            <button type="button" className="back-link back-link--btn" onClick={onExit}>
-              ← Year 2
-            </button>
-            <A11yBar allowReadAloud onPrefsChange={setA11y} />
-          </div>
+          <PageHeader
+            left={
+              <button type="button" className="back-link back-link--btn" onClick={onExit}>
+                ← Year 2
+              </button>
+            }
+            allowReadAloud
+            onPrefsChange={setA11y}
+          />
 
           <h1 className="title">Year 2 SATs-Format Mocks</h1>
           <p className="subtitle">100% original SATs-format mock papers (never real STA past papers) — calm or timed.</p>
 
-          <div className="mode-toggle" style={{ maxWidth: 320, margin: "0 auto 14px" }}>
+          <div className="mode-toggle" role="tablist" aria-label="Choose mode">
             <button
               type="button"
+              role="tab"
+              aria-selected={!timed}
               className={`mode-btn${!timed ? " mode-btn--active" : ""}`}
               style={!timed ? { background: theme.accent, color: "#fff" } : undefined}
               onClick={() => setTimed(false)}
@@ -212,6 +226,8 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={timed}
               className={`mode-btn${timed ? " mode-btn--active" : ""}`}
               style={timed ? { background: theme.accent, color: "#fff" } : undefined}
               onClick={() => setTimed(true)}
@@ -220,22 +236,22 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
             </button>
           </div>
 
-          <div className="ks1-paper-grid">
-            {KS1_SAT_PAPERS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className="ks1-paper-card"
-                onClick={() => startPaper(p.id)}
-              >
-                <span className="ks1-paper-title">{p.title}</span>
-                <span className="ks1-paper-sub">{p.sub}</span>
-                <span className="ks1-paper-meta">
-                  {timed ? `${p.minutes} mins • Exam look` : "Untimed • Year 2 colour"}
-                </span>
-              </button>
-            ))}
-          </div>
+          <IconTileGrid
+            ariaLabel="Choose KS1 SATs mock paper"
+            items={KS1_SAT_PAPERS.map((p) => {
+              const style = KS1_PAPER_STYLE[p.id];
+              return {
+                id: p.id,
+                icon: style.icon,
+                title: p.title,
+                sub: `${p.sub} • ${timed ? `${p.minutes} mins` : "Untimed"}`,
+                accent: style.accent,
+                bg: style.bg,
+                border: style.border,
+                onClick: () => startPaper(p.id),
+              };
+            })}
+          />
         </section>
       )}
 

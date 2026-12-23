@@ -65,7 +65,7 @@ export function PrintCardsModal({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Printable login cards">
-      <div className="modal-card">
+      <div className="modal-card modal-card--wide">
         <div className="panel-header no-print">
           <div>
             <h2 className="panel-title">Printable Class Login Cards ({cards.length})</h2>
@@ -83,7 +83,8 @@ export function PrintCardsModal({
           </div>
         </div>
 
-        <div className="cards-grid">
+        <div className="modal-body">
+          <div className="cards-grid">
           {cards.map((card) => (
             <div key={card.handle} className="login-card">
               <div className="login-card-info">
@@ -121,6 +122,7 @@ export function PrintCardsModal({
               )}
             </div>
           ))}
+          </div>
         </div>
       </div>
     </div>

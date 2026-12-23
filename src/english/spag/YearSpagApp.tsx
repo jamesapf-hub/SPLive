@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
+import { PageHeader } from "../../shared/PageHeader";
 import { WorksheetModal } from "../../shared/WorksheetModal";
 import { recordLocalMastery } from "../../shared/localMastery";
 import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
@@ -153,12 +154,15 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
           className="card card--rainbow card--start start-screen blast-start-card"
           aria-label={heading}
         >
-          <div className="hub-nav-row hub-nav-row--split">
-            <button type="button" className="back-link back-link--btn" onClick={onExit}>
-              ← {theme.label}
-            </button>
-            <A11yBar allowReadAloud onPrefsChange={setA11y} />
-          </div>
+          <PageHeader
+            left={
+              <button type="button" className="back-link back-link--btn" onClick={onExit}>
+                ← {theme.label}
+              </button>
+            }
+            allowReadAloud
+            onPrefsChange={setA11y}
+          />
 
           <div className="blast-start-body">
             <div className="blast-hero">

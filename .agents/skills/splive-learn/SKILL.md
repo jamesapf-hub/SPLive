@@ -46,6 +46,11 @@ Regeneration scripts in `scripts/`:
 4. **Top bar**: balanced 3-column grid when `.top-bar` has 3 children with a direct `.q-label` (`← Back` | dead-center `Q1/10` | `🔊 Aa`).
 5. **Question cards**: fixed-width inline `EquationPrompt` with `MathDisplay` stacked fractions (resolves `?` to green correct answer on check, hides keypad post-check), tactile 2×2 `.y6-choices--grid` for short choices, Option 3 two-tone `ClockSvg` (`#E6F4FE` / `#FFFFFF` wedges + subtle boundary lines + zero numeral overlap), and feedback/reasoning rendered underneath answer controls.
 6. **Words quiz**: no `Year X` pill, `Q1/10` centered with `Aa` bar, `🖼️ Picture` inside equal-size `.audio-row--grid` with the 3 audio buttons, single solid `.blank-line` (never double underscores).
+7. **SPLive UI Design System**:
+   - **Shared Header**: Use `<PageHeader>` (`src/shared/PageHeader.tsx`) on every learner screen (3-slot `left | center | right` bar; always keeps `A11yBar` + school pupil avatar slot present).
+   - **Big Icon Tile Grids**: Use `<IconTileGrid>` (`src/shared/IconTileGrid.tsx`) on every chooser/hub screen (`/`, `/tv/`, `/explore/`, `/maths/year-*`, `/words/year-*`, KS1 SATs) — never stacked buttons or bespoke card grids.
+   - **Zero-Jump Tabbed Screens**: Never toggle `.blast-controls-col--wide` per tab; keep option/CTA areas inside `.tab-panel-slot--{sm,md,lg,cta}` and conditional bottom rows inside `.sub-actions-slot`.
+   - **Uniform Fixed-Size Overlays**: Pupil/Farm modals `600×620`, Farm tile popover `420×360`, Staff/Worksheet tiers `480×560` (`--narrow`) / `680×680` (default) / `820×760` (`--wide`), all resetting to `auto` + `overflow: visible` inside `@media print`.
 
 ## Verification & Deploy
 - Run `npm run verify` synchronously (`tsc` app + worker, `vitest run`, `vite build`).

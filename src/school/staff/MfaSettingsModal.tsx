@@ -70,13 +70,14 @@ export function MfaSettingsModal({ mfaEnabled, onChanged, onClose }: MfaSettings
           </button>
         </div>
 
-        {error && (
-          <div className="banner banner--error" role="alert">
-            {error}
-          </div>
-        )}
+        <div className="modal-body">
+          {error && (
+            <div className="banner banner--error" role="alert">
+              {error}
+            </div>
+          )}
 
-        {mfaEnabled ? (
+          {mfaEnabled ? (
           <form className="form-stack" onSubmit={(e) => void handleDisable(e)}>
             <div className="banner banner--success">
               Authenticator app 2FA is enabled on your account.
@@ -137,6 +138,7 @@ export function MfaSettingsModal({ mfaEnabled, onChanged, onClose }: MfaSettings
             </button>
           </form>
         )}
+        </div>
       </div>
     </div>
   );
