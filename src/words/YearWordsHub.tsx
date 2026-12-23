@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import { DailyBlastApp } from "../daily/DailyBlastApp";
 import type { BlastYear } from "../daily/blastBuilder";
+import { ElevenPlusApp } from "../elevenplus/ElevenPlusApp";
 import { Year6GpsApp } from "../english/gps/Year6GpsApp";
 import { YearSpagApp } from "../english/spag/YearSpagApp";
 import { PhonicsApp } from "../english/phonics/PhonicsApp";
 import { ReadingApp } from "../english/reading/ReadingApp";
 import { getReadingPassagesForYear } from "../english/reading/passages";
+import { ExploreApp } from "../explore/ExploreApp";
 import { IconTileGrid } from "../shared/IconTileGrid";
 import { InstallShareRow } from "../shared/InstallShareRow";
 import { PageHeader } from "../shared/PageHeader";
@@ -23,7 +25,7 @@ import {
 } from "./lib/fridaySpellings";
 import { useOfflineAudio } from "./lib/offlineAudio";
 
-type View = "hub" | "base" | "phonics" | "spag" | "reading" | "friday" | "blast";
+type View = "hub" | "base" | "phonics" | "spag" | "reading" | "friday" | "blast" | "explore" | "elevenplus";
 
 interface HubTile {
   view: Exclude<View, "hub">;
@@ -37,6 +39,25 @@ interface HubTile {
 
 function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | null): HubTile[] {
   const theme = YEAR_THEME[year];
+  const exploreTile: HubTile = {
+    view: "explore",
+    icon: "🌍",
+    title: "Explore",
+    sub: year <= 2 ? "KS1 Science, Geography & History" : "Science, Geography, History & Languages",
+    accent: "#0284C7",
+    bg: "#F0F9FF",
+    border: "#BAE6FD",
+  };
+  const elevenPlusTile: HubTile = {
+    view: "elevenplus",
+    icon: "🧩",
+    title: "11+ Prep",
+    sub: "Non-verbal, spatial & verbal reasoning",
+    accent: "#4F46E5",
+    bg: "#EEF2FF",
+    border: "#C7D2FE",
+  };
+  const extras: HubTile[] = year >= 5 ? [exploreTile, elevenPlusTile] : [exploreTile];
   const readingCount = getReadingPassagesForYear(year).length;
   const readingSub =
     year === 0
@@ -82,6 +103,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
         bg: "#FFFBEB",
         border: "#FDE68A",
       },
+      ...extras,
     ];
   }
   if (year === 1) {
@@ -114,6 +136,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
         bg: "#FFFBEB",
         border: "#FDE68A",
       },
+      ...extras,
     ];
   }
   if (year === 2) {
@@ -146,6 +169,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
         border: "#DDD6FE",
       },
       readingTile,
+      ...extras,
     ];
   }
   if (year === 6) {
@@ -178,6 +202,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
         bg: "#FFFBEB",
         border: "#FDE68A",
       },
+      ...extras,
     ];
   }
   return [
@@ -209,6 +234,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       bg: "#FFFBEB",
       border: "#FDE68A",
     },
+    ...extras,
   ];
 }
 
@@ -258,6 +284,25 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
       <DailyBlastApp
         fixedYear={year as BlastYear}
         embedded
+        onExit={() => setView("hub")}
+      />
+    );
+  }
+
+  if (view === "explore") {
+    return (
+      <ExploreApp
+        initialStage={year <= 2 ? "ks1" : "ks2"}
+        backLabel={`← ${yearLabel}`}
+        onExit={() => setView("hub")}
+      />
+    );
+  }
+
+  if (view === "elevenplus") {
+    return (
+      <ElevenPlusApp
+        backLabel={`← ${yearLabel}`}
         onExit={() => setView("hub")}
       />
     );

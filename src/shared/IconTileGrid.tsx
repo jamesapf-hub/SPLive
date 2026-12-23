@@ -20,13 +20,17 @@ interface IconTileGridProps {
 
 export function IconTileGrid({ items, ariaLabel }: IconTileGridProps) {
   const gridCls =
-    items.length >= 4
-      ? "hub-grid hub-grid--four"
-      : items.length === 3
-        ? "hub-grid hub-grid--three"
-        : items.length === 2
-          ? "hub-grid hub-grid--two"
-          : "hub-grid hub-grid--single";
+    items.length >= 6
+      ? "hub-grid hub-grid--six"
+      : items.length === 5
+        ? "hub-grid hub-grid--five"
+        : items.length === 4
+          ? "hub-grid hub-grid--four"
+          : items.length === 3
+            ? "hub-grid hub-grid--three"
+            : items.length === 2
+              ? "hub-grid hub-grid--two"
+              : "hub-grid hub-grid--single";
 
   return (
     <div className={gridCls} aria-label={ariaLabel}>

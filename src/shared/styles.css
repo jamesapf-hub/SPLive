@@ -6624,6 +6624,44 @@ body:has(.reading-card) #seasonal-canvas {
   border-color: var(--blast-hover, var(--blue-dark)) !important;
 }
 
+.hub-grid--five {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+}
+
+.hub-grid--five > .hub-card:nth-child(5) {
+  grid-column: 1 / -1;
+}
+
+.hub-grid--five .hub-card--icon-tile,
+.hub-grid--six .hub-card--icon-tile {
+  gap: clamp(4px, 0.8dvh, 8px);
+  padding: clamp(10px, 1.6dvh, 18px) clamp(10px, 1.8vw, 18px);
+}
+
+.hub-grid--five .hub-icon-box,
+.hub-grid--six .hub-icon-box {
+  width: clamp(40px, 6.4dvh, 58px);
+  height: clamp(40px, 6.4dvh, 58px);
+  border-radius: 14px;
+  font-size: clamp(1.3rem, 2.7dvh, 1.85rem);
+}
+
+@media (min-width: 820px) {
+  .hub-grid--five {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+
+  .hub-grid--five > .hub-card:nth-child(-n + 3) {
+    grid-column: span 2;
+  }
+
+  .hub-grid--five > .hub-card:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+
 .hub-icon-box--custom {
   background-color: var(--tile-accent, #2563eb);
   background: linear-gradient(

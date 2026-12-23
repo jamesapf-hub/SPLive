@@ -23,7 +23,12 @@ import "./elevenPlus.css";
 
 const ACCENT = "#4F46E5";
 
-export function ElevenPlusApp() {
+interface ElevenPlusAppProps {
+  backLabel?: string;
+  onExit?: () => void;
+}
+
+export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
   const [phase, setPhase] = useState<"start" | "active" | "results">("start");
   const [mode, setMode] = useState<"practice" | "mock">("practice");
   const [topic, setTopic] = useState<ElevenPlusTopic>("mixed");
@@ -115,7 +120,15 @@ export function ElevenPlusApp() {
       {phase === "start" && (
         <section className="card card--rainbow card--start start-screen blast-start-card" aria-label="Free 11+ Prep">
           <PageHeader
-            left={<a className="back-link" href="/">← Home</a>}
+            left={
+              onExit ? (
+                <button type="button" className="back-link back-link--btn" onClick={onExit}>
+                  {backLabel ?? "← Back"}
+                </button>
+              ) : (
+                <a className="back-link" href="/">← Home</a>
+              )
+            }
             allowReadAloud
             onPrefsChange={setA11y}
           />

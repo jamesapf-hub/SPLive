@@ -146,12 +146,6 @@ function HomePage() {
           <a className="sub-chip tv-hub-link" href="/tv/">
             📺 TV Mode
           </a>
-          <a className="sub-chip" href="/explore/">
-            🌍 Explore
-          </a>
-          <a className="sub-chip" href="/eleven-plus/">
-            🧩 11+ Prep
-          </a>
         </div>
       </section>
     </main>

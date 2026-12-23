@@ -29,10 +29,16 @@ const SUBJECT_META: Record<
   languages: { label: "Languages", emoji: "🌍", accent: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE", sub: "KS2 French & Spanish with audio" },
 };
 
-export function ExploreApp() {
+interface ExploreAppProps {
+  initialStage?: ExploreStage | "all";
+  backLabel?: string;
+  onExit?: () => void;
+}
+
+export function ExploreApp({ initialStage = "all", backLabel, onExit }: ExploreAppProps = {}) {
   const [phase, setPhase] = useState<"hub" | "active" | "results">("hub");
   const [subject, setSubject] = useState<ExploreSubject>("science");
-  const [stage, setStage] = useState<ExploreStage | "all">("all");
+  const [stage, setStage] = useState<ExploreStage | "all">(initialStage);
   const [language, setLanguage] = useState<LanguageChoice>("french");
   const [questions, setQuestions] = useState<ExploreQuestion[]>([]);
   const [index, setIndex] = useState(0);
@@ -101,7 +107,15 @@ export function ExploreApp() {
       {phase === "hub" && (
         <section className="card card--rainbow card--wide start-screen" aria-label="Explore Foundation Subjects">
           <PageHeader
-            left={<a className="back-link" href="/">← Home</a>}
+            left={
+              onExit ? (
+                <button type="button" className="back-link back-link--btn" onClick={onExit}>
+                  {backLabel ?? "← Back"}
+                </button>
+              ) : (
+                <a className="back-link" href="/">← Home</a>
+              )
+            }
             allowReadAloud
             onPrefsChange={setA11y}
           />
