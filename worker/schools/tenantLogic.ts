@@ -18,6 +18,7 @@ import { readSchoolSettings } from "./tenantCalendar";
 import { handleFarmRequest } from "./tenantFarm";
 import { handleFocusRequest } from "./tenantFocus";
 import { handleInsightsRequest } from "./tenantInsights";
+import { handleLearningRequest } from "./tenantLearning";
 import { handlePupilRequest } from "./tenantPupil";
 import { handleRewardsRequest } from "./tenantRewards";
 import { handleRosterRequest } from "./tenantRoster";
@@ -269,6 +270,13 @@ export async function handleTenantRequest(
     ensureSchema(sql);
     const rewardsRes = await handleRewardsRequest(request, url, sql, isSecure);
     if (rewardsRes) return rewardsRes;
+  }
+
+  // --- Pupil adaptive smart-session planner (Leitner + 70/30 + anti-cheating) ---
+  if (url.pathname === "/api/school/pupil/smart-session") {
+    ensureSchema(sql);
+    const learningRes = await handleLearningRequest(request, url, sql, isSecure);
+    if (learningRes) return learningRes;
   }
 
   // --- Pupil auth & attempt ingestion ---

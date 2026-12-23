@@ -393,10 +393,29 @@ export function TimesTablesApp({ embedded = false, onExit }: TimesTablesAppProps
     [launchPracticeRound]
   );
 
+  const serverTrickyRef = useRef<Array<{ a: number; b: number; status?: "missed" | "slow" }>>([]);
+
+  useEffect(() => {
+    if (!isSchoolPortalHost()) return undefined;
+    let active = true;
+    fetch("/api/school/pupil/smart-session?summaryOnly=1", { credentials: "same-origin", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { recommendedMtcPairs?: Array<{ a: number; b: number; status: "missed" | "slow" }> } | null) => {
+        if (active && Array.isArray(data?.recommendedMtcPairs)) {
+          serverTrickyRef.current = data.recommendedMtcPairs;
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const handlePracticeTricky = useCallback(() => {
-    const tricky = getTrickyPairs(heatmapRef.current);
-    if (tricky.length === 0) return;
-    launchPracticeRound(generateTrickyQuestions(tricky), untimedRef.current);
+    const localTricky = getTrickyPairs(heatmapRef.current);
+    const merged = [...serverTrickyRef.current, ...localTricky];
+    if (merged.length === 0) return;
+    launchPracticeRound(generateTrickyQuestions(merged), untimedRef.current);
   }, [launchPracticeRound]);
 
   const handleClearHeatmap = useCallback(() => {

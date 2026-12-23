@@ -12,9 +12,18 @@ interface WeeklyFocusBanner {
   done: boolean;
 }
 
+interface SmartPracticeSummary {
+  dueReviewCount: number;
+  weakSkillCount: number;
+  freshnessCount: number;
+  hasWeeklyFocus: boolean;
+  weeklyFocusLabel: string | null;
+}
+
 function HomePage() {
   const isSchool = isSchoolPortalHost();
   const [weeklyFocus, setWeeklyFocus] = useState<WeeklyFocusBanner | null>(null);
+  const [smartSummary, setSmartSummary] = useState<SmartPracticeSummary | null>(null);
   const [schoolName, setSchoolName] = useState("");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
@@ -38,6 +47,12 @@ function HomePage() {
           if (data.hasLogo) setLogoUrl(`/api/school/logo?v=${data.logoUpdatedAt ?? 0}`);
         }
       )
+      .catch(() => undefined);
+    fetch("/api/school/pupil/smart-session?summaryOnly=1", { credentials: "same-origin", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { summary?: SmartPracticeSummary } | null) => {
+        if (active && data?.summary) setSmartSummary(data.summary);
+      })
       .catch(() => undefined);
     return () => {
       active = false;
@@ -109,6 +124,39 @@ function HomePage() {
             <span style={{ whiteSpace: "nowrap" }}>
               {weeklyFocus.done ? "✓ Done" : "Go →"}
             </span>
+          </a>
+        )}
+
+        {isSchool && (
+          <a
+            href="/blast/?mode=smart"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              width: "100%",
+              maxWidth: 640,
+              margin: "0 auto 14px",
+              padding: "12px 16px",
+              borderRadius: 16,
+              background: "#F5F3FF",
+              border: "2px solid #C4B5FD",
+              color: "#4C1D95",
+              textDecoration: "none",
+              fontWeight: 800,
+              fontSize: "0.95rem",
+            }}
+          >
+            <span>
+              🧠 My Smart Practice
+              <span style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, opacity: 0.85 }}>
+                {smartSummary && (smartSummary.dueReviewCount > 0 || smartSummary.weakSkillCount > 0)
+                  ? `${smartSummary.dueReviewCount} quick review${smartSummary.dueReviewCount === 1 ? "" : "s"} & ${smartSummary.weakSkillCount} next step${smartSummary.weakSkillCount === 1 ? "" : "s"} ready · Coins + Free Water!`
+                  : "Balanced 70/30 mix tailored to your progress · earns Coins + Free Water!"}
+              </span>
+            </span>
+            <span style={{ whiteSpace: "nowrap" }}>Start →</span>
           </a>
         )}
 

@@ -24,7 +24,7 @@ import {
 } from "../shared/a11y";
 import { copyShareUrl } from "../shared/shareLink";
 import { isSchoolPortalHost, recordSkillBatch } from "../shared/schoolSession";
-import { skillIdToBlastKey } from "../shared/curriculumSkills";
+import { skillIdToBlastKey, type ReviewOutcomeInput } from "../shared/curriculumSkills";
 import { usePwa } from "../shared/usePwa";
 import { resolveVoiceAudioUrl } from "../shared/voice";
 import { speakSentence, speakWord, stopSpeaking } from "../words/lib/speech";
@@ -36,10 +36,16 @@ import {
   buildDailyChallenge,
   formatShortDate,
   getTodayDateKey,
-  type BlastItem,
   type BlastMode,
   type BlastYear,
 } from "./blastBuilder";
+import {
+  REASON_BADGE,
+  buildSmartBlast,
+  extractReviewOutcome,
+  type SmartBlastItem,
+  type SmartSlot,
+} from "./smartSessionBuilder";
 
 const YEAR_KEY = "learn_daily_year_v1";
 const PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
@@ -68,6 +74,7 @@ function loadInitialMode(): BlastMode {
   if (typeof window === "undefined") return "daily";
   const m = new URLSearchParams(window.location.search).get("mode");
   if (m === "test" || m === "practice" || m === "daily") return m;
+  if (m === "smart") return "practice";
   return "daily";
 }
 
@@ -116,7 +123,7 @@ export function DailyBlastApp({
   const [phase, setPhase] = useState<"start" | "active" | "results">("start");
   const [year, setYear] = useState<BlastYear>(() => fixedYear ?? loadSavedYear());
   const [mode, setMode] = useState<BlastMode>(() => loadInitialMode());
-  const [items, setItems] = useState<BlastItem[]>([]);
+  const [items, setItems] = useState<SmartBlastItem[]>([]);
   const [index, setIndex] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [activeDateKey, setActiveDateKey] = useState(() => getTodayDateKey());
@@ -133,26 +140,46 @@ export function DailyBlastApp({
   const [scores, setScores] = useState<ScoreRow[]>([]);
   const [showCert, setShowCert] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
-  const [focusGaps, setFocusGaps] = useState(false);
+  const [focusGaps, setFocusGaps] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return new URLSearchParams(window.location.search).get("mode") === "smart";
+  });
   const [schoolGapKeys, setSchoolGapKeys] = useState<string[]>([]);
   const [schoolGapsCount, setSchoolGapsCount] = useState(0);
+  const [smartSlots, setSmartSlots] = useState<SmartSlot[]>([]);
+  const reviewOutcomesRef = useRef<ReviewOutcomeInput[]>([]);
+  const qStartAtRef = useRef<number>(Date.now());
   const isSchool = isSchoolPortalHost();
 
   useEffect(() => {
     if (!isSchool) return undefined;
     let active = true;
-    fetch("/api/school/pupil/gaps", { credentials: "same-origin", cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { focusSkillIds?: string[]; developingSkillIds?: string[] } | null) => {
-        if (!active || !data) return;
-        const allIds = [...(data.focusSkillIds ?? []), ...(data.developingSkillIds ?? [])];
-        setSchoolGapsCount(allIds.length);
+    Promise.all([
+      fetch("/api/school/pupil/gaps", { credentials: "same-origin", cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null),
+      fetch("/api/school/pupil/smart-session?count=10", { credentials: "same-origin", cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .catch(() => null),
+    ]).then(([gapsData, smartData]: [
+      { focusSkillIds?: string[]; developingSkillIds?: string[] } | null,
+      { slots?: SmartSlot[]; summary?: { dueReviewCount?: number; weakSkillCount?: number } } | null
+    ]) => {
+      if (!active) return;
+      if (gapsData) {
+        const allIds = [...(gapsData.focusSkillIds ?? []), ...(gapsData.developingSkillIds ?? [])];
+        setSchoolGapsCount(
+          allIds.length + (smartData?.summary?.dueReviewCount ?? 0)
+        );
         const mapped = Array.from(
           new Set(allIds.map(skillIdToBlastKey).filter((k): k is string => Boolean(k)))
         );
         setSchoolGapKeys(mapped);
-      })
-      .catch(() => undefined);
+      }
+      if (smartData?.slots && Array.isArray(smartData.slots)) {
+        setSmartSlots(smartData.slots);
+      }
+    });
     return () => {
       active = false;
     };
@@ -264,12 +291,16 @@ export function DailyBlastApp({
         ? Array.from(new Set([...schoolGapKeys, ...weakSkills.map((w) => w.key)]))
         : weakSkills.map((w) => w.key);
     const hasAdaptiveTargets = combinedGapKeys.length > 0;
-    const nextItems =
+    const nextItems: SmartBlastItem[] =
       mode === "daily"
         ? buildDailyChallenge(year, dateKey)
-        : mode === "practice" && focusGaps && hasAdaptiveTargets
-          ? buildAdaptiveBlast(year, combinedGapKeys)
-          : buildDailyBlast(year);
+        : mode === "practice" && focusGaps && isSchool && smartSlots.length > 0
+          ? buildSmartBlast(year, smartSlots, 10)
+          : mode === "practice" && focusGaps && hasAdaptiveTargets
+            ? buildAdaptiveBlast(year, combinedGapKeys)
+            : buildDailyBlast(year);
+    reviewOutcomesRef.current = [];
+    qStartAtRef.current = Date.now();
     setItems(nextItems);
     setIndex(0);
     setElapsedSec(0);
@@ -302,7 +333,12 @@ export function DailyBlastApp({
     const total = nextScores.length;
     if (total > 0) {
       const correct = nextScores.filter((s) => s.ok).length;
-      const isSchoolGapRound = isSchool && mode === "practice" && focusGaps && (schoolGapsCount > 0 || schoolGapKeys.length > 0);
+      const isSchoolGapRound =
+        isSchool &&
+        mode === "practice" &&
+        focusGaps &&
+        (smartSlots.length > 0 || schoolGapsCount > 0 || schoolGapKeys.length > 0);
+      const avgMs = total > 0 && elapsedSec > 0 ? Math.round((elapsedSec * 1000) / total) : undefined;
       recordSkillBatch({
         subject: "blast",
         yearGroup: year,
@@ -310,12 +346,18 @@ export function DailyBlastApp({
         mode: mode === "test" ? "test" : isSchoolGapRound ? "gaps" : "blast",
         correct,
         total,
+        avgMs,
+        reviewOutcomes: reviewOutcomesRef.current,
       });
     }
   };
 
   const recordAndMaybeAdvance = (row: ScoreRow) => {
+    const qElapsedMs = Date.now() - qStartAtRef.current;
+    qStartAtRef.current = Date.now();
     if (cur) {
+      const outcome = extractReviewOutcome(cur, year, row.ok, qElapsedMs);
+      if (outcome) reviewOutcomesRef.current.push(outcome);
       if (cur.kind === "times_table") {
         recordLocalMastery(year, `table_${cur.left}`, `${cur.left}× table`, row.ok);
       } else if (cur.kind === "quick_maths") {
@@ -397,6 +439,22 @@ export function DailyBlastApp({
   return (
     <main className="app-shell">
       {!isOnline && <div className="offline-pill" role="status">Offline mode • ready to play</div>}
+      {phase === "active" && cur?.slotReason && (
+        <div
+          className="smart-reason-pill"
+          style={{
+            marginBottom: 8,
+            padding: "4px 12px",
+            borderRadius: 999,
+            background: REASON_BADGE[cur.slotReason].bg,
+            color: REASON_BADGE[cur.slotReason].fg,
+            fontSize: "0.76rem",
+            fontWeight: 800,
+          }}
+        >
+          {REASON_BADGE[cur.slotReason].label}
+        </div>
+      )}
 
       {phase === "start" && (
           <section
@@ -506,20 +564,20 @@ export function DailyBlastApp({
                 </button>
 
                 <div className="sub-actions-row">
-                  {mode === "practice" && (weakSkills.length > 0 || schoolGapsCount > 0) && (
+                  {mode === "practice" && (weakSkills.length > 0 || schoolGapsCount > 0 || smartSlots.length > 0) && (
                     <>
                       <button
                         type="button"
                         className={`sub-chip${focusGaps ? " chip--purple" : ""}`}
                         onClick={() => setFocusGaps((v) => !v)}
                         title={
-                          schoolGapsCount > 0
-                            ? "Targets your class focus gaps and earns Coins + Free Water"
+                          schoolGapsCount > 0 || smartSlots.length > 0
+                            ? "70/30 Smart Practice tailored to your heatmap — earns Coins + Free Water"
                             : `Targets: ${weakSkills.map((w) => w.label).join(", ")}`
                         }
                       >
-                        {schoolGapsCount > 0
-                          ? `🎯 My Next Steps +💧 (${schoolGapsCount})`
+                        {schoolGapsCount > 0 || smartSlots.length > 0
+                          ? `🧠 My Smart Practice +💧`
                           : `🎯 Focus Gaps (${weakSkills.length})`}
                       </button>
                       <button

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BLAST_YEARS, buildAdaptiveBlast, buildDailyBlast, buildDailyChallenge, createSeededRng, formatShortDate } from "./blastBuilder";
+import { buildSmartBlast, extractReviewOutcome } from "./smartSessionBuilder";
 
 describe("5-Min Blast Reception & Years 1–6 builder", () => {
   it("builds exactly 10 valid age-appropriate questions for Reception and every year 1–6", () => {
@@ -59,5 +60,34 @@ describe("5-Min Blast Reception & Years 1–6 builder", () => {
     expect(items).toHaveLength(10);
     expect(items.some((it) => it.kind === "times_table" && it.left === 7)).toBe(true);
     expect(items.some((it) => it.kind === "quick_maths" && it.q.topic === "time")).toBe(true);
+
+    const y6Adapt = buildAdaptiveBlast(6, ["fractions", "spelling", "gps_punctuation"], createSeededRng("adapt-6"));
+    expect(y6Adapt).toHaveLength(10);
+    expect(y6Adapt.some((it) => it.kind === "y6_maths")).toBe(true);
+    expect(y6Adapt.some((it) => it.kind === "spelling")).toBe(true);
+    expect(y6Adapt.some((it) => it.kind === "y6_gps")).toBe(true);
+  });
+
+  it("builds targeted Smart Blast items for exact MTC facts, words, GPS domains & step-back warm-ups", () => {
+    const items = buildSmartBlast(
+      5,
+      [
+        { kind: "mtc_fact", key: "mtc:7x8", subject: "mtc", yearGroup: 5, reason: "review", label: "7 × 8", a: 7, b: 8 },
+        { kind: "word", key: "word:y4:bicycle", subject: "words", yearGroup: 4, reason: "review", label: "bicycle", word: "bicycle" },
+        { kind: "skill", key: "gap:maths.y5.fractions", skillId: "maths.y5.fractions", subject: "maths", yearGroup: 5, stepBackYear: 4, reason: "step_back", label: "Y5 Fractions" },
+        { kind: "skill", key: "focus:gps.y6.g5", skillId: "gps.y6.g5", subject: "gps", yearGroup: 6, reason: "focus", label: "Y6 GPS Punctuation" },
+      ],
+      10,
+      createSeededRng("smart-test")
+    );
+    expect(items).toHaveLength(10);
+    // Warm-up / step-back is placed first so pupils start gently
+    expect(items[0].slotReason).toBe("step_back");
+    const fact = items.find((it) => it.kind === "times_table" && it.left * it.right === 56);
+    expect(fact).toBeDefined();
+    expect(extractReviewOutcome(fact!, 5, true, 1800)?.itemKey).toBe("mtc:7x8");
+    const sp = items.find((it) => it.kind === "spelling" && it.entry.word.toLowerCase() === "bicycle");
+    expect(sp).toBeDefined();
+    expect(items.some((it) => it.kind === "y6_gps")).toBe(true);
   });
 });

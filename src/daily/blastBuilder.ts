@@ -210,6 +210,10 @@ export function buildAdaptiveBlast(
         { kind: "quick_maths", q: makeNumberSenseQuestion(`adapt-ns-${Math.floor(rng() * 1e6)}`, year as 0 | 1 | 2, rng) },
         { kind: "quick_maths", q: makeNumberSenseQuestion(`adapt-ns-${Math.floor(rng() * 1e6)}-b`, year as 0 | 1 | 2, rng) }
       );
+    } else if ((key === "bonds" || key === "doubles") && year <= 3) {
+      targeted.push(
+        ...generateQuickMaths(key, 2, rng).map((q) => ({ kind: "quick_maths" as const, q }))
+      );
     } else if ((key === "time" || key === "money" || key === "measures_data" || key === "geometry_roman") && year <= 5) {
       targeted.push(
         ...generateYearQuickMaths(year as 0 | 1 | 2 | 3 | 4 | 5, key, 2, rng).map((q) => ({
@@ -217,6 +221,36 @@ export function buildAdaptiveBlast(
           q,
         }))
       );
+    } else if (
+      key === "operations" ||
+      key === "fractions" ||
+      key === "decimals" ||
+      key === "percentages" ||
+      key === "bodmas_powers" ||
+      key === "place_value"
+    ) {
+      targeted.push(
+        ...generateArithmeticByDomain([key], 2, rng).map((q) => ({
+          kind: "y6_maths" as const,
+          q,
+        }))
+      );
+    } else if (key.startsWith("gps_")) {
+      const grp = key.slice(4);
+      const valid =
+        grp === "word_classes" ||
+        grp === "clauses_tenses" ||
+        grp === "punctuation" ||
+        grp === "vocabulary" ||
+        grp === "standard_english"
+          ? grp
+          : "mixed";
+      targeted.push(
+        ...generateGpsPractice(valid, 2, rng).map((q) => ({ kind: "y6_gps" as const, q }))
+      );
+    } else if (key === "spelling") {
+      const sy = Math.min(6, Math.max(2, year)) as YearLevel;
+      targeted.push(...pickSpellings(sy, 2, rng));
     } else if (key === "phonics" && year <= 2) {
       const recPool = year === 0 ? [...PHASE_2_WORDS, ...PHASE_3_WORDS, ...PHASE_4_WORDS] : [];
       if (recPool.length > 0) {

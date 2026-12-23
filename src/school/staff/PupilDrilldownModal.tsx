@@ -106,6 +106,43 @@ export function PupilDrilldownModal({
               </div>
             </div>
 
+            {data.homeSchoolDivergence && (
+              <div
+                className="banner"
+                style={{
+                  background: "#EFF6FF",
+                  borderColor: "#93C5FD",
+                  color: "#1E3A8A",
+                  fontSize: "0.86rem",
+                  fontWeight: 700,
+                }}
+              >
+                ℹ️ Home ({data.homePct}%) vs School ({data.schoolPct}%) gap — likely receiving helpful support at home. Smart Practice prioritises in-school results.
+              </div>
+            )}
+
+            {typeof data.dueReviewCount === "number" && (
+              <div className="staff-ov-pane" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <span className="staff-ov-subhead" style={{ margin: 0 }}>
+                  🧠 Smart Practice Queue: {data.dueReviewCount} item{data.dueReviewCount === 1 ? "" : "s"} due for review
+                </span>
+                {data.dueReviewItems && data.dueReviewItems.length > 0 && (
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {data.dueReviewItems.map((it) => (
+                      <span
+                        key={it.itemKey}
+                        className="chip"
+                        style={{ fontSize: "0.75rem", padding: "2px 8px" }}
+                        title={`Leitner Box ${it.box} · missed ${it.wrongCount}×`}
+                      >
+                        {it.label} (B{it.box})
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {data.dailyTrend.length > 0 && (
               <div className="staff-ov-pane">
                 <span className="staff-ov-subhead">Daily Activity Trend (Last {data.days} days)</span>

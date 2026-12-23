@@ -251,6 +251,18 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (pupil_id, fact_a, fact_b)
   )`,
+  `CREATE TABLE IF NOT EXISTS pupil_review_items (
+    pupil_id TEXT NOT NULL,
+    item_key TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    year_group INTEGER NOT NULL,
+    box INTEGER NOT NULL DEFAULT 1,
+    due_at INTEGER NOT NULL,
+    wrong_count INTEGER NOT NULL DEFAULT 0,
+    streak INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (pupil_id, item_key)
+  )`,
 ];
 
 export function ensureSchema(sql: SqlAdapter): void {

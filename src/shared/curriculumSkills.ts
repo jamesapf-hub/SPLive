@@ -21,6 +21,14 @@ export interface MtcFactAttempt {
   totalMs: number;
 }
 
+export interface ReviewOutcomeInput {
+  itemKey: string;
+  subject: SkillSubject;
+  yearGroup: number;
+  correct: boolean;
+  elapsedMs?: number;
+}
+
 export interface SkillAttemptInput {
   subject: SkillSubject;
   yearGroup: number;
@@ -31,6 +39,7 @@ export interface SkillAttemptInput {
   avgMs?: number;
   context?: AttemptContext;
   mtcFacts?: MtcFactAttempt[];
+  reviewOutcomes?: ReviewOutcomeInput[];
 }
 
 export interface QueuedSkillBatch extends SkillAttemptInput {
@@ -145,27 +154,60 @@ export function resolveSkillPracticeHref(skillId: string): string {
   return "/blast/";
 }
 
+const KNOWN_MATHS_BLAST_TOPICS = new Set([
+  "bonds",
+  "doubles",
+  "halves",
+  "number_sense",
+  "time",
+  "money",
+  "measures_data",
+  "geometry_roman",
+  "operations",
+  "fractions",
+  "decimals",
+  "percentages",
+  "bodmas_powers",
+  "place_value",
+  "algebra_ratio",
+  "geometry_measure",
+  "reasoning_word",
+  "statistics",
+]);
+
+const GPS_DOMAIN_TO_GROUP: Readonly<Record<string, string>> = {
+  g1: "gps_word_classes",
+  word_classes: "gps_word_classes",
+  g2: "gps_clauses_tenses",
+  g3: "gps_clauses_tenses",
+  g4: "gps_clauses_tenses",
+  clauses_tenses: "gps_clauses_tenses",
+  g5: "gps_punctuation",
+  punctuation: "gps_punctuation",
+  g6: "gps_vocabulary",
+  vocabulary: "gps_vocabulary",
+  g7: "gps_standard_english",
+  standard_english: "gps_standard_english",
+};
+
 /**
- * Maps a school heatmap skill ID (e.g. `mtc.table.7`, `maths.y4.time`) to a local
- * blast generator key used by `buildAdaptiveBlast`.
+ * Maps a school heatmap skill ID (e.g. `mtc.table.7`, `maths.y5.fractions`, `gps.y6.g5`)
+ * to a canonical blast generator key used by `buildAdaptiveBlast` and `buildSmartBlast`.
  */
 export function skillIdToBlastKey(skillId: string): string | null {
-  const mtcMatch = /^mtc\.table\.(\d{1,2})$/.exec(skillId);
+  const lower = skillId.trim().toLowerCase();
+  const mtcMatch = /^mtc\.table\.(\d{1,2})$/.exec(lower);
   if (mtcMatch) return `table_${mtcMatch[1]}`;
-  if (skillId.startsWith("phonics.")) return "phonics";
-  if (skillId.startsWith("words.")) return "spelling";
-  const parts = skillId.split(".");
+  if (lower.startsWith("phonics.")) return "phonics";
+  if (lower.startsWith("words.")) return "spelling";
+  const parts = lower.split(".");
   if (parts.length === 3 && parts[0] === "maths") {
     const topic = parts[2];
-    if (
-      topic === "time" ||
-      topic === "money" ||
-      topic === "number_sense" ||
-      topic === "measures_data" ||
-      topic === "geometry_roman"
-    ) {
-      return topic;
-    }
+    if (KNOWN_MATHS_BLAST_TOPICS.has(topic)) return topic;
+  }
+  if (parts.length >= 2 && parts[0] === "gps") {
+    const domain = parts[parts.length - 1];
+    return GPS_DOMAIN_TO_GROUP[domain] ?? "gps_mixed";
   }
   return null;
 }

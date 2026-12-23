@@ -1,3 +1,4 @@
+import { computeHomeSchoolDivergence, formatReviewItemLabel } from "./tenantLearning";
 import {
   canAccessClass,
   noStoreJson,
@@ -216,6 +217,27 @@ export async function handleInsightsRequest(
       createdAt: Number(b.created_at),
     }));
 
+    const now = Date.now();
+    const div = computeHomeSchoolDivergence(sql, pupilId, sinceMs);
+    const dueCntRow = sql
+      .exec<{ cnt: number }>(
+        "SELECT COUNT(*) AS cnt FROM pupil_review_items WHERE pupil_id = ? AND due_at <= ?",
+        pupilId,
+        now
+      )
+      .toArray()[0];
+    const dueRows = sql
+      .exec<{ item_key: string; box: number; wrong_count: number }>(
+        `SELECT item_key, box, wrong_count
+         FROM pupil_review_items
+         WHERE pupil_id = ? AND due_at <= ?
+         ORDER BY box ASC, wrong_count DESC, due_at ASC
+         LIMIT 5`,
+        pupilId,
+        now
+      )
+      .toArray();
+
     return noStoreJson({
       pupil: {
         id: pRow.id,
@@ -230,6 +252,16 @@ export async function handleInsightsRequest(
       overallPct: totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : null,
       schoolRounds,
       homeRounds,
+      schoolPct: div.schoolPct,
+      homePct: div.homePct,
+      homeSchoolDivergence: div.homeSchoolDivergence,
+      dueReviewCount: Number(dueCntRow?.cnt ?? 0),
+      dueReviewItems: dueRows.map((r) => ({
+        itemKey: r.item_key,
+        label: formatReviewItemLabel(r.item_key),
+        box: Number(r.box),
+        wrongCount: Number(r.wrong_count),
+      })),
       dailyTrend,
       strongestSkills,
       focusSkills,

@@ -578,6 +578,7 @@ export async function handleAnalyticsRequest(
         sql.exec("DELETE FROM pupil_farm_zones WHERE pupil_id = ?", leaver.id);
         sql.exec("DELETE FROM pupil_prefs WHERE pupil_id = ?", leaver.id);
         sql.exec("DELETE FROM pupil_mtc_facts WHERE pupil_id = ?", leaver.id);
+        sql.exec("DELETE FROM pupil_review_items WHERE pupil_id = ?", leaver.id);
         sql.exec("DELETE FROM pupils WHERE id = ?", leaver.id);
       }
     } else if (y6Pupils.length > 0) {

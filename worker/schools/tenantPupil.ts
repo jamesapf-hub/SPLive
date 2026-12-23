@@ -8,6 +8,11 @@ import {
 } from "./tenantCalendar";
 import { getSchoolLogoMeta } from "./tenantSettings";
 import {
+  syncMtcFactsToReview,
+  upsertReviewOutcomes,
+  type ReviewOutcomeInput,
+} from "./tenantLearning";
+import {
   PUPIL_SESSION_COOKIE,
   SESSION_TTL_MS,
   buildPupilSessionCookie,
@@ -859,6 +864,7 @@ export async function handlePupilRequest(
       }
 
       // Optional per-fact 12x12 MTC speed & accuracy stats (#12)
+      const validMtcFacts: Array<{ a: number; b: number; correct: number; total: number; totalMs: number }> = [];
       if (Array.isArray(item.mtcFacts)) {
         for (const rawFact of item.mtcFacts.slice(0, 144)) {
           if (!rawFact || typeof rawFact !== "object" || Array.isArray(rawFact)) continue;
@@ -877,6 +883,8 @@ export async function handlePupilRequest(
           ) {
             continue;
           }
+          const roundedMs = Math.round(fms);
+          validMtcFacts.push({ a, b, correct: fc, total: ft, totalMs: roundedMs });
           sql.exec(
             `INSERT INTO pupil_mtc_facts (pupil_id, fact_a, fact_b, attempts, correct, total_ms, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -890,7 +898,48 @@ export async function handlePupilRequest(
             b,
             ft,
             fc,
-            Math.round(fms),
+            roundedMs,
+            now
+          );
+        }
+      }
+      if (validMtcFacts.length > 0) {
+        syncMtcFactsToReview(
+          sql,
+          auth.pupil.id,
+          validMtcFacts,
+          yearGroup,
+          authoritativeContext,
+          roundedAvgMs,
+          now
+        );
+      }
+
+      // Optional item-level spaced-repetition outcomes (Leitner queue)
+      if (Array.isArray(item.reviewOutcomes)) {
+        const parsedOutcomes: ReviewOutcomeInput[] = [];
+        for (const rawOut of item.reviewOutcomes.slice(0, 60)) {
+          if (!rawOut || typeof rawOut !== "object" || Array.isArray(rawOut)) continue;
+          const o = rawOut as Record<string, unknown>;
+          if (typeof o.itemKey !== "string" || typeof o.correct !== "boolean") continue;
+          parsedOutcomes.push({
+            itemKey: o.itemKey,
+            subject: typeof o.subject === "string" ? o.subject : subject,
+            yearGroup: Number.isFinite(Number(o.yearGroup)) ? Number(o.yearGroup) : yearGroup,
+            correct: o.correct,
+            elapsedMs:
+              typeof o.elapsedMs === "number" && Number.isFinite(o.elapsedMs)
+                ? o.elapsedMs
+                : undefined,
+          });
+        }
+        if (parsedOutcomes.length > 0) {
+          upsertReviewOutcomes(
+            sql,
+            auth.pupil.id,
+            parsedOutcomes,
+            authoritativeContext,
+            roundedAvgMs,
             now
           );
         }

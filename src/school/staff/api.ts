@@ -296,6 +296,11 @@ export interface PupilDrilldownResponse {
   overallPct: number | null;
   schoolRounds: number;
   homeRounds: number;
+  schoolPct?: number | null;
+  homePct?: number | null;
+  homeSchoolDivergence?: boolean;
+  dueReviewCount?: number;
+  dueReviewItems?: Array<{ itemKey: string; label: string; box: number; wrongCount: number }>;
   dailyTrend: Array<{ day: string; rounds: number; pct: number }>;
   strongestSkills: Array<{ skillId: string; attempts: number; pct: number }>;
   focusSkills: Array<{ skillId: string; attempts: number; pct: number }>;
