@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export interface SubitiseSpec {
   count: number;
   layout?: "dice" | "pair" | "scatter";
@@ -323,8 +325,12 @@ export function BarModelSvg({
   parts,
   compact = false,
 }: BarModelSpec & { compact?: boolean }) {
+  const clipId = `bar-clip-${useId().replace(/:/g, "")}`;
   const x0 = 20;
+  const y0 = 18;
   const totalW = 280;
+  const halfH = 42;
+  const totalH = halfH * 2;
   const numericSum = parts.reduce<number>((acc, p) => acc + (typeof p === "number" ? p : 0), 0);
   const wholeNum = typeof whole === "number" ? whole : numericSum;
   const unknownCount = parts.filter((p) => p === "?").length;
@@ -335,6 +341,15 @@ export function BarModelSvg({
   const weightTotal = weights.reduce((a, b) => a + b, 0);
 
   let cursor = x0;
+  const partBoxes = parts.map((p, idx) => {
+    const w = (weights[idx] / weightTotal) * totalW;
+    const px = cursor;
+    cursor += w;
+    return { p, idx, px, w };
+  });
+
+  const palette = ["#DCFCE7", "#EDE9FE", "#FFE4E6", "#E0F2FE"];
+
   return (
     <svg
       viewBox="0 0 320 120"
@@ -342,61 +357,89 @@ export function BarModelSvg({
       role="img"
       aria-label={`Bar model with total ${whole}`}
     >
+      <defs>
+        <clipPath id={clipId}>
+          <rect x={x0} y={y0} width={totalW} height={totalH} rx={8} />
+        </clipPath>
+      </defs>
+
+      <g clipPath={`url(#${clipId})`}>
+        <rect
+          x={x0}
+          y={y0}
+          width={totalW}
+          height={halfH}
+          fill={whole === "?" ? "#FEF3C7" : "#DBEAFE"}
+        />
+        {partBoxes.map(({ p, idx, px, w }) => (
+          <rect
+            key={idx}
+            x={px}
+            y={y0 + halfH}
+            width={w}
+            height={halfH}
+            fill={p === "?" ? "#FEF3C7" : palette[idx % palette.length]}
+          />
+        ))}
+      </g>
+
+      <line
+        x1={x0}
+        y1={y0 + halfH}
+        x2={x0 + totalW}
+        y2={y0 + halfH}
+        stroke="#334155"
+        strokeWidth={2.2}
+      />
+      {partBoxes.slice(1).map(({ idx, px }) => (
+        <line
+          key={`div-${idx}`}
+          x1={px}
+          y1={y0 + halfH}
+          x2={px}
+          y2={y0 + totalH}
+          stroke="#334155"
+          strokeWidth={2.2}
+        />
+      ))}
+
       <rect
         x={x0}
-        y={16}
+        y={y0}
         width={totalW}
-        height={38}
-        rx={6}
-        fill={whole === "?" ? "#FEF3C7" : "#DBEAFE"}
-        stroke={whole === "?" ? "#D97706" : "#2563EB"}
+        height={totalH}
+        rx={8}
+        fill="none"
+        stroke="#334155"
         strokeWidth={2.5}
       />
+
       <text
         x={x0 + totalW / 2}
-        y={35}
+        y={y0 + halfH / 2}
         textAnchor="middle"
         dominantBaseline="central"
-        fontSize={18}
+        fontSize={19}
         fontWeight={800}
         fill={whole === "?" ? "#92400E" : "#1E3A8A"}
       >
         {String(whole)}
       </text>
 
-      {parts.map((p, idx) => {
-        const w = (weights[idx] / weightTotal) * totalW;
-        const px = cursor;
-        cursor += w;
-        const isUnknown = p === "?";
-        const palette = ["#DCFCE7", "#EDE9FE", "#FFE4E6", "#E0F2FE"];
-        const borders = ["#16A34A", "#7C3AED", "#E11D48", "#0284C7"];
-        return (
-          <g key={idx}>
-            <rect
-              x={px}
-              y={60}
-              width={w}
-              height={42}
-              rx={5}
-              fill={isUnknown ? "#FEF3C7" : palette[idx % palette.length]}
-              stroke={isUnknown ? "#D97706" : borders[idx % borders.length]}
-              strokeWidth={2.5}
-            />
-            <text
-              x={px + w / 2}
-              y={81}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={17}
-              fontWeight={800}
-              fill={isUnknown ? "#92400E" : "#0F172A"}
-            >
-              {String(p)}
-            </text>
-          </g>
-        );
-      })}
+      {partBoxes.map(({ p, idx, px, w }) => (
+        <text
+          key={`txt-${idx}`}
+          x={px + w / 2}
+          y={y0 + halfH + halfH / 2}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={18}
+          fontWeight={800}
+          fill={p === "?" ? "#92400E" : "#0F172A"}
+        >
+          {String(p)}
+        </text>
+      ))}
     </svg>
   );
 }

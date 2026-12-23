@@ -117,10 +117,10 @@ export function makeNumberSenseQuestion(
     };
   }
 
-  // Bar model (Year 2)
+  // Bar model (Year 2: clean tens 20–100 and bonds within 20)
   const isTen = rng() < 0.5;
-  const whole = isTen ? randInt(rng, 3, 10) * 10 : randInt(rng, 15, 50);
-  const left = isTen ? randInt(rng, 1, whole / 10 - 1) * 10 : randInt(rng, 5, whole - 5);
+  const whole = isTen ? randInt(rng, 2, 10) * 10 : randInt(rng, 10, 20);
+  const left = isTen ? randInt(rng, 1, whole / 10 - 1) * 10 : randInt(rng, 2, whole - 2);
   const right = whole - left;
   const hideWhole = rng() < 0.4;
   return {
