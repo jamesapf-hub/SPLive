@@ -321,121 +321,125 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
 
           <div className="y6-q-body">
             <div className="y6-q-left">
-              <div
-                className={`y6-prompt-box${
-                  hasQuickMathsVisual(qQuick) ? " y6-prompt-box--compact" : " y6-prompt-box--equation"
-                }`}
-              >
-                <EquationPrompt
-                  prompt={qQuick.prompt}
-                  answer={input}
-                  correctAnswer={qQuick.answer}
-                  state={checked ? (checked.ok ? "ok" : "bad") : "idle"}
-                  showSlot={qQuick.inputType === "number"}
-                />
-              </div>
-
-              {hasQuickMathsVisual(qQuick) && (
-                <div className="y6-diagram-box">
-                  <QuickMathsVisual q={qQuick} />
+              <div className="y6-question-panel">
+                <div
+                  className={`y6-panel-prompt${
+                    hasQuickMathsVisual(qQuick) ? "" : " y6-panel-prompt--equation"
+                  }`}
+                >
+                  <EquationPrompt
+                    prompt={qQuick.prompt}
+                    answer={input}
+                    correctAnswer={qQuick.answer}
+                    state={checked ? (checked.ok ? "ok" : "bad") : "idle"}
+                    showSlot={qQuick.inputType === "number"}
+                  />
                 </div>
-              )}
+
+                {hasQuickMathsVisual(qQuick) && (
+                  <div className="y6-panel-visual">
+                    <QuickMathsVisual q={qQuick} />
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="y6-q-right">
-              {qQuick.inputType === "choice" && qQuick.choices ? (
-                <div className="y6-choices y6-choices--grid">
-                  {qQuick.choices.map((c) => {
-                    const picked = input === c;
-                    const showOk = checked !== null && c === qQuick.answer;
-                    const showBad = checked !== null && picked && c !== qQuick.answer;
-                    return (
+              <div className="y6-answer-panel">
+                {qQuick.inputType === "choice" && qQuick.choices ? (
+                  <div className="y6-choices y6-choices--grid">
+                    {qQuick.choices.map((c) => {
+                      const picked = input === c;
+                      const showOk = checked !== null && c === qQuick.answer;
+                      const showBad = checked !== null && picked && c !== qQuick.answer;
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          disabled={checked !== null}
+                          className={`y6-choice-btn y6-choice-btn--center${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                          onClick={() => submitQuick(c)}
+                        >
+                          {showOk && <span className="y6-choice-check">✓</span>}
+                          {showBad && <span className="y6-choice-check">✗</span>}
+                          <MathDisplay text={c} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  checked === null && (
+                    <div className="y6-keypad" role="group" aria-label="Number keypad">
+                      {PAD.map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          className="key-btn y6-key"
+                          onClick={() => setInput((v) => (v.length < 4 ? v + d : v))}
+                        >
+                          {d}
+                        </button>
+                      ))}
                       <button
-                        key={c}
                         type="button"
-                        disabled={checked !== null}
-                        className={`y6-choice-btn y6-choice-btn--center${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
-                        onClick={() => submitQuick(c)}
+                        className="key-btn key-btn--back y6-key"
+                        onClick={() => setInput((v) => v.slice(0, -1))}
                       >
-                        {showOk && <span className="y6-choice-check">✓</span>}
-                        {showBad && <span className="y6-choice-check">✗</span>}
-                        <MathDisplay text={c} />
+                        ⌫
                       </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                checked === null && (
-                  <div className="y6-keypad" role="group" aria-label="Number keypad">
-                    {PAD.map((d) => (
                       <button
-                        key={d}
                         type="button"
                         className="key-btn y6-key"
-                        onClick={() => setInput((v) => (v.length < 4 ? v + d : v))}
+                        onClick={() => setInput((v) => (v.length < 4 ? v + "0" : v))}
                       >
-                        {d}
+                        0
                       </button>
-                    ))}
-                    <button
-                      type="button"
-                      className="key-btn key-btn--back y6-key"
-                      onClick={() => setInput((v) => v.slice(0, -1))}
-                    >
-                      ⌫
-                    </button>
-                    <button
-                      type="button"
-                      className="key-btn y6-key"
-                      onClick={() => setInput((v) => (v.length < 4 ? v + "0" : v))}
-                    >
-                      0
-                    </button>
-                    <button
-                      type="button"
-                      className="key-btn key-btn--enter y6-key"
-                      disabled={!input.trim()}
-                      onClick={() => submitQuick(input)}
-                    >
-                      ✓
-                    </button>
-                  </div>
-                )
-              )}
-
-              <div
-                className={
-                  qQuick.inputType === "choice" && qQuick.choices
-                    ? "y6-feedback-slot y6-feedback-slot--choice"
-                    : "y6-feedback-slot"
-                }
-              >
-                {checked !== null && (
-                  <div
-                    className={`feedback ${checked.ok ? "feedback--correct" : "feedback--wrong"}`}
-                    role="status"
-                  >
-                    <div className="feedback-head">
-                      <span className={`feedback-badge${checked.ok ? "" : " feedback-badge--wrong"}`}>
-                        {checked.ok ? "Correct!" : `Answer: ${qQuick.answer}`}
-                      </span>
+                      <button
+                        type="button"
+                        className="key-btn key-btn--enter y6-key"
+                        disabled={!input.trim()}
+                        onClick={() => submitQuick(input)}
+                      >
+                        ✓
+                      </button>
                     </div>
-                    <p className="y6-explanation">{checked.hint}</p>
-                  </div>
+                  )
                 )}
 
-                {checked !== null && (
-                  <div className="y6-q-actions">
-                    <button
-                      type="button"
-                      className="btn-primary blast-start-btn"
-                      style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
-                      onClick={next}
+                <div
+                  className={
+                    qQuick.inputType === "choice" && qQuick.choices
+                      ? "y6-feedback-slot y6-feedback-slot--choice"
+                      : "y6-feedback-slot y6-feedback-slot--keypad"
+                  }
+                >
+                  {checked !== null && (
+                    <div
+                      className={`feedback ${checked.ok ? "feedback--correct" : "feedback--wrong"}`}
+                      role="status"
                     >
-                      {isLast ? "See Results →" : "Next Question →"}
-                    </button>
-                  </div>
-                )}
+                      <div className="feedback-head">
+                        <span className={`feedback-badge${checked.ok ? "" : " feedback-badge--wrong"}`}>
+                          {checked.ok ? "Correct!" : `Answer: ${qQuick.answer}`}
+                        </span>
+                      </div>
+                      <p className="y6-explanation">{checked.hint}</p>
+                    </div>
+                  )}
+
+                  {checked !== null && (
+                    <div className="y6-q-actions">
+                      <button
+                        type="button"
+                        className="btn-primary blast-start-btn"
+                        style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
+                        onClick={next}
+                      >
+                        {isLast ? "See Results →" : "Next Question →"}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>

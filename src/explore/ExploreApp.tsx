@@ -229,7 +229,6 @@ export function ExploreApp({
       )}
 
       {phase === "active" && q && (() => {
-        const hasExtraLeft = Boolean(q.visual || (q.speakText && q.speakLang));
         const shortChoices = q.choices.every((c) => c.length <= 24);
         const isCorrect = picked !== null && picked === q.answer;
         return (
@@ -251,16 +250,14 @@ export function ExploreApp({
 
             <div className="y6-q-body">
               <div className="y6-q-left">
-                <div className={`y6-prompt-box${hasExtraLeft ? " y6-prompt-box--compact" : ""}`}>
-                  {q.prompt}
-                </div>
-                {q.visual && (
-                  <div className="y6-diagram-box">
-                    <ExploreVisualSvg spec={q.visual} />
-                  </div>
-                )}
-                {q.speakText && q.speakLang && (
-                  <div style={{ display: "flex", justifyContent: "center" }}>
+                <div className="y6-question-panel">
+                  <div className="y6-panel-prompt">{q.prompt}</div>
+                  {q.visual && (
+                    <div className="y6-panel-visual">
+                      <ExploreVisualSvg spec={q.visual} />
+                    </div>
+                  )}
+                  {q.speakText && q.speakLang && (
                     <button
                       type="button"
                       className="sub-chip"
@@ -268,57 +265,59 @@ export function ExploreApp({
                     >
                       🔊 Listen: {q.speakText}
                     </button>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
 
               <div className="y6-q-right">
-                <div className={shortChoices ? "y6-choices y6-choices--grid" : "y6-choices y6-choices--stack"}>
-                  {q.choices.map((c) => {
-                    const showOk = picked !== null && c === q.answer;
-                    const showBad = picked !== null && c === picked && c !== q.answer;
-                    return (
-                      <button
-                        key={c}
-                        type="button"
-                        disabled={picked !== null}
-                        className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
-                        onClick={() => choose(c)}
-                      >
-                        {showOk && <span className="y6-choice-check">✓</span>}
-                        {showBad && <span className="y6-choice-check">✗</span>}
-                        <span>{c}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <div className="y6-answer-panel">
+                  <div className={shortChoices ? "y6-choices y6-choices--grid" : "y6-choices y6-choices--stack"}>
+                    {q.choices.map((c) => {
+                      const showOk = picked !== null && c === q.answer;
+                      const showBad = picked !== null && c === picked && c !== q.answer;
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          disabled={picked !== null}
+                          className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                          onClick={() => choose(c)}
+                        >
+                          {showOk && <span className="y6-choice-check">✓</span>}
+                          {showBad && <span className="y6-choice-check">✗</span>}
+                          <span>{c}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-                <div className="y6-feedback-slot y6-feedback-slot--choice">
-                  {picked !== null && (
-                    <div
-                      className={`feedback ${isCorrect ? "feedback--correct" : "feedback--wrong"}`}
-                      role="status"
-                    >
-                      <div className="feedback-head">
-                        <span className={`feedback-badge${isCorrect ? "" : " feedback-badge--wrong"}`}>
-                          {isCorrect ? "Correct!" : `Answer: ${q.answer}`}
-                        </span>
-                      </div>
-                      <p className="y6-explanation">{q.explanation}</p>
-                    </div>
-                  )}
-                  {picked !== null && (
-                    <div className="y6-q-actions">
-                      <button
-                        type="button"
-                        className="btn-primary"
-                        style={{ background: meta.accent, boxShadow: TONAL_BTN_SHADOW }}
-                        onClick={next}
+                  <div className="y6-feedback-slot y6-feedback-slot--choice">
+                    {picked !== null && (
+                      <div
+                        className={`feedback ${isCorrect ? "feedback--correct" : "feedback--wrong"}`}
+                        role="status"
                       >
-                        {isLast ? "See Results →" : "Next →"}
-                      </button>
-                    </div>
-                  )}
+                        <div className="feedback-head">
+                          <span className={`feedback-badge${isCorrect ? "" : " feedback-badge--wrong"}`}>
+                            {isCorrect ? "Correct!" : `Answer: ${q.answer}`}
+                          </span>
+                        </div>
+                        <p className="y6-explanation">{q.explanation}</p>
+                      </div>
+                    )}
+                    {picked !== null && (
+                      <div className="y6-q-actions">
+                        <button
+                          type="button"
+                          className="btn-primary"
+                          style={{ background: meta.accent, boxShadow: TONAL_BTN_SHADOW }}
+                          onClick={next}
+                        >
+                          {isLast ? "See Results →" : "Next →"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
