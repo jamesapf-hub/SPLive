@@ -16,6 +16,8 @@ import { VaultGateCard, type UnlockedVaultState } from "./VaultGateCard";
 
 interface PupilRosterTabProps {
   schoolCode: string;
+  schoolName?: string;
+  logoUrl?: string | null;
   role: StaffRole;
   classes: ClassRecord[];
   onClassesChanged: () => Promise<void>;
@@ -28,6 +30,8 @@ interface PupilRosterTabProps {
 
 export function PupilRosterTab({
   schoolCode,
+  schoolName,
+  logoUrl,
   role,
   classes,
   onClassesChanged,
@@ -445,6 +449,8 @@ export function PupilRosterTab({
       {printCards && (
         <PrintCardsModal
           schoolCode={schoolCode}
+          schoolName={schoolName}
+          logoUrl={logoUrl}
           cards={printCards}
           onClose={() => setPrintCards(null)}
         />

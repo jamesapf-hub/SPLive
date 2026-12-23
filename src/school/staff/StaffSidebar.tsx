@@ -1,6 +1,6 @@
 import { useEffect, useState, type MouseEvent } from "react";
 
-export type StaffTab = "overview" | "heatmap" | "pupils" | "staff" | "rollover";
+export type StaffTab = "overview" | "heatmap" | "pupils" | "spellings" | "staff" | "rollover";
 export type StaffThemePreference = "light" | "dark" | "system";
 
 interface StaffSidebarProps {
@@ -9,6 +9,8 @@ interface StaffSidebarProps {
   onNavigate: (tab: StaffTab) => void;
   isAdmin: boolean;
   isSupport: boolean;
+  schoolName?: string;
+  logoUrl?: string | null;
   classesCount: number;
   email: string;
   vaultStatus: "unlocked" | "locked" | "unset";
@@ -94,6 +96,15 @@ function PupilsIcon() {
   );
 }
 
+function SpellingsIcon() {
+  return (
+    <svg className="staff-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+      <path d="m9 10 2 2 4-4" />
+    </svg>
+  );
+}
+
 function ShieldIcon() {
   return (
     <svg className="staff-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -172,6 +183,8 @@ export function StaffSidebar({
   onNavigate,
   isAdmin,
   isSupport,
+  schoolName,
+  logoUrl,
   classesCount,
   email,
   vaultStatus,
@@ -241,13 +254,27 @@ export function StaffSidebar({
             onClick={(e) => handleNavClick(e, "overview")}
             title="SPLive Staff Portal"
           >
-            <span className="staff-brand-mark" aria-hidden="true">
-              SP
+            <span
+              className="staff-brand-mark"
+              aria-hidden="true"
+              style={logoUrl ? { background: "#ffffff", border: "1px solid var(--hairline)" } : undefined}
+            >
+              {logoUrl ? (
+                <img
+                  src={logoUrl}
+                  alt=""
+                  style={{ width: "100%", height: "100%", objectFit: "contain", padding: 3 }}
+                />
+              ) : (
+                "SP"
+              )}
             </span>
             {!collapsed && (
               <span className="staff-brand-meta">
                 <span className="staff-brand-row">
-                  <span className="staff-brand-word">SPLive</span>
+                  <span className="staff-brand-word" title={schoolName || "SPLive"}>
+                    {schoolName || "SPLive"}
+                  </span>
                   <span className="staff-brand-clock">{formatTimeOnly(now)}</span>
                 </span>
                 <span className="staff-brand-greeting">{greetingLabel}</span>
@@ -293,6 +320,17 @@ export function StaffSidebar({
                 <span className="staff-nav-count">{classesCount}</span>
               </>
             )}
+          </a>
+
+          <a
+            href={buildTabHref("spellings")}
+            className={`staff-nav-item${activeTab === "spellings" ? " staff-nav-item--active" : ""}`}
+            aria-current={activeTab === "spellings" ? "page" : undefined}
+            onClick={(e) => handleNavClick(e, "spellings")}
+            title={collapsed ? "Spellings" : undefined}
+          >
+            <SpellingsIcon />
+            {!collapsed && <span className="staff-nav-label">Spellings</span>}
           </a>
 
           {isAdmin && (

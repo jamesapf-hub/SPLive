@@ -7,6 +7,14 @@ import {
 import { PICTURE_PIN_ICONS, normalizePupilHandle } from "../handleGenerator";
 import "./pupilGate.css";
 
+interface PupilWalletSummary {
+  pocketCoins: number;
+  savingsCoins: number;
+  waterDrops: number;
+  lifetimeCoins: number;
+  lifetimeHarvests: number;
+}
+
 interface PupilProfile {
   id: string;
   handle: string;
@@ -27,8 +35,13 @@ function formatHandleLabel(handle: string): string {
 export function PupilGateOverlay() {
   const [checking, setChecking] = useState(true);
   const [pupil, setPupil] = useState<PupilProfile | null>(null);
+  const [wallet, setWallet] = useState<PupilWalletSummary | null>(null);
+  const [bonusActive, setBonusActive] = useState(false);
   const [idleMins, setIdleMins] = useState(20);
   const [pendingCount, setPendingCount] = useState(0);
+  const [rewardPulse, setRewardPulse] = useState(false);
+  const [schoolName, setSchoolName] = useState("");
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
   // Login step state
   const [step, setStep] = useState<"handle" | "pin">("handle");
@@ -44,6 +57,8 @@ export function PupilGateOverlay() {
 
   const resetToHandle = useCallback((message = "") => {
     setPupil(null);
+    setWallet(null);
+    setBonusActive(false);
     setStep("handle");
     setLookupHandle("");
     setSelectedIcons([]);
@@ -85,9 +100,18 @@ export function PupilGateOverlay() {
     }
   }, []);
 
-  // Bootstrap pupil session (or QR `?h=` auto-lookup).
+  // Bootstrap pupil session (or QR `?h=` auto-lookup) and school branding.
   useEffect(() => {
     let active = true;
+    fetch("/api/school/status", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((status: { schoolName?: string; hasLogo?: boolean; logoUpdatedAt?: number | null } | null) => {
+        if (!active || !status) return;
+        if (typeof status.schoolName === "string") setSchoolName(status.schoolName);
+        if (status.hasLogo) setLogoUrl(`/api/school/logo?v=${status.logoUpdatedAt ?? 0}`);
+      })
+      .catch(() => undefined);
+
     async function init() {
       try {
         const res = await fetch("/api/school/pupil/me", {
@@ -98,9 +122,13 @@ export function PupilGateOverlay() {
           const data = (await res.json()) as {
             pupil: PupilProfile;
             inactivityLogoutMins?: number;
+            wallet?: PupilWalletSummary;
+            bonusWindow?: { active?: boolean };
           };
           if (!active) return;
           setPupil(data.pupil);
+          if (data.wallet) setWallet(data.wallet);
+          setBonusActive(Boolean(data.bonusWindow?.active));
           setIdleMins(data.inactivityLogoutMins ?? 20);
           lastActivityRef.current = Date.now();
           bindOnlineFlush();
@@ -136,7 +164,25 @@ export function PupilGateOverlay() {
       }
     };
     window.addEventListener("splive-queue-change", onQueueChange);
-    return () => window.removeEventListener("splive-queue-change", onQueueChange);
+    const onWalletUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<{
+        coinsEarned?: number;
+        waterEarned?: number;
+        wallet?: PupilWalletSummary;
+      }>).detail;
+      if (detail?.wallet) {
+        setWallet(detail.wallet);
+        if ((detail.coinsEarned ?? 0) > 0 || (detail.waterEarned ?? 0) > 0) {
+          setRewardPulse(true);
+          window.setTimeout(() => setRewardPulse(false), 900);
+        }
+      }
+    };
+    window.addEventListener("splive-wallet-updated", onWalletUpdate);
+    return () => {
+      window.removeEventListener("splive-queue-change", onQueueChange);
+      window.removeEventListener("splive-wallet-updated", onWalletUpdate);
+    };
   }, []);
 
   // Shared-iPad 20-minute inactivity auto-logout.
@@ -186,6 +232,7 @@ export function PupilGateOverlay() {
       const data = (await res.json()) as {
         pupil?: PupilProfile;
         inactivityLogoutMins?: number;
+        wallet?: PupilWalletSummary;
         error?: string;
       };
       if (!res.ok || !data.pupil) {
@@ -195,11 +242,20 @@ export function PupilGateOverlay() {
         return;
       }
       setPupil(data.pupil);
+      if (data.wallet) setWallet(data.wallet);
       setIdleMins(data.inactivityLogoutMins ?? 20);
       lastActivityRef.current = Date.now();
       bindOnlineFlush();
       void flushQueuedBatches();
       setPendingCount(await getPendingBatchCount());
+      // Fetch full /me metadata (bonus window, etc.) non-blockingly.
+      void fetch("/api/school/pupil/me", { credentials: "same-origin", cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((me: { wallet?: PupilWalletSummary; bonusWindow?: { active?: boolean } } | null) => {
+          if (me?.wallet) setWallet(me.wallet);
+          if (me?.bonusWindow) setBonusActive(Boolean(me.bonusWindow.active));
+        })
+        .catch(() => undefined);
     } catch {
       setError("Unable to sign in right now. Check Wi-Fi and try again.");
       setSelectedIcons([]);
@@ -242,7 +298,30 @@ export function PupilGateOverlay() {
   if (pupil) {
     return (
       <div id="splive-pupil-pill">
+        {logoUrl && (
+          <img
+            src={logoUrl}
+            alt=""
+            className="pupil-pill-logo"
+          />
+        )}
         <span>{formatHandleLabel(pupil.handle)}</span>
+        <span className={`pupil-pill-rewards${rewardPulse ? " pupil-pill-rewards--pulse" : ""}`}>
+          <span className="pupil-pill-coin" title="Pocket Coins">
+            🪙 {wallet?.pocketCoins ?? 0}
+          </span>
+          <span className="pupil-pill-water" title="Free Water Drops">
+            💧 {wallet?.waterDrops ?? 0}
+          </span>
+          {bonusActive && (
+            <span className="pupil-pill-bonus" title="Extra Coins bonus active!">
+              ⚡ Bonus
+            </span>
+          )}
+          <a className="pupil-pill-farm" href="/farm/">
+            🌱 Farm
+          </a>
+        </span>
         {pendingCount > 0 && (
           <span className="pupil-pill-pending" title="Waiting for Wi-Fi to save progress">
             Syncing {pendingCount}
@@ -262,6 +341,18 @@ export function PupilGateOverlay() {
   return (
     <div className="pupil-gate-backdrop" role="dialog" aria-modal="true" aria-label="Pupil Sign In">
       <div className="pupil-gate-card">
+        {(logoUrl || schoolName) && (
+          <div className="pupil-gate-brand">
+            {logoUrl && (
+              <img
+                src={logoUrl}
+                alt={schoolName ? `${schoolName} logo` : "School logo"}
+                className="pupil-gate-logo"
+              />
+            )}
+            {schoolName && <div className="pupil-gate-school">{schoolName}</div>}
+          </div>
+        )}
         <h1 className="pupil-gate-title">
           {step === "handle" ? "Who's practising today?" : `Hi, ${formatHandleLabel(lookupHandle)}!`}
         </h1>

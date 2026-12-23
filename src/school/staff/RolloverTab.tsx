@@ -47,6 +47,7 @@ export function RolloverTab({
 }: RolloverTabProps) {
   const [newAcademicYear, setNewAcademicYear] = useState(() => suggestNextAcademicYear());
   const [deleteLeaverData, setDeleteLeaverData] = useState(true);
+  const [carrySpellingSchedules, setCarrySpellingSchedules] = useState(true);
   const [classRenames, setClassRenames] = useState<Record<string, string>>({});
   const [rollingOver, setRollingOver] = useState(false);
   const [error, setError] = useState("");
@@ -117,6 +118,7 @@ export function RolloverTab({
         newAcademicYear: newAcademicYear.trim(),
         deleteLeaverData,
         classRenames,
+        carrySpellingSchedules,
       });
 
       let vaultNote = "";
@@ -149,7 +151,7 @@ export function RolloverTab({
 
       await onClassesChanged();
       setNotice(
-        `Rollover complete for ${res.newAcademicYear}: promoted ${res.promotedClasses} classes (${res.promotedPupils} pupils), archived ${res.archivedClasses} Year 6 classes, handled ${res.removedLeavers} leavers.${vaultNote}`
+        `Rollover complete for ${res.newAcademicYear}: promoted ${res.promotedClasses} classes (${res.promotedPupils} pupils — Coins, Water & Farmyard preserved), archived ${res.archivedClasses} Year 6 classes, handled ${res.removedLeavers} leavers${res.shiftedSpellings ? `, carried ${res.shiftedSpellings} spelling schedule(s) forward` : ""}.${vaultNote}`
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Rollover failed.");
@@ -273,6 +275,17 @@ export function RolloverTab({
             <span>
               Permanently delete Year 6 leaver accounts, attempts, and rollups (recommended for UK
               GDPR data minimisation)
+            </span>
+          </label>
+
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={carrySpellingSchedules}
+              onChange={(e) => setCarrySpellingSchedules(e.target.checked)}
+            />
+            <span>
+              Carry scheduled weekly spelling lists forward to next academic year (+52 weeks, aligned to Monday)
             </span>
           </label>
 

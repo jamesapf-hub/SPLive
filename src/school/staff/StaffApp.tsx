@@ -6,7 +6,9 @@ import { HeatmapTab } from "./HeatmapTab";
 import { MfaSettingsModal } from "./MfaSettingsModal";
 import { PupilRosterTab } from "./PupilRosterTab";
 import { RolloverTab } from "./RolloverTab";
+import { SchoolSettingsModal } from "./SchoolSettingsModal";
 import { SetupOnboardingView } from "./SetupOnboardingView";
+import { SpellingsTab } from "./SpellingsTab";
 import { StaffLoginView } from "./StaffLoginView";
 import { StaffOverviewTab } from "./StaffOverviewTab";
 import { StaffSidebar, type StaffTab, type StaffThemePreference } from "./StaffSidebar";
@@ -20,13 +22,14 @@ const TAB_TITLES: Record<StaffTab, string> = {
   overview: "Overview",
   heatmap: "Heatmaps",
   pupils: "Classes & Pupils",
+  spellings: "Spellings",
   staff: "Staff & Access",
   rollover: "Rollover & Data",
 };
 
 function readInitialTab(): StaffTab {
   const raw = new URLSearchParams(window.location.search).get("tab");
-  if (raw === "heatmap" || raw === "pupils" || raw === "staff" || raw === "rollover") return raw;
+  if (raw === "heatmap" || raw === "pupils" || raw === "spellings" || raw === "staff" || raw === "rollover") return raw;
   return "overview";
 }
 
@@ -78,7 +81,13 @@ export function StaffApp() {
   const [loading, setLoading] = useState(true);
   const [staff, setStaff] = useState<StaffProfile | null>(null);
   const [school, setSchool] = useState<SchoolContext | null>(null);
-  const [loginStatus, setLoginStatus] = useState<{ code: string; authModes: StaffAuthMode[] }>({
+  const [loginStatus, setLoginStatus] = useState<{
+    code: string;
+    schoolName?: string;
+    hasLogo?: boolean;
+    logoUpdatedAt?: number | null;
+    authModes: StaffAuthMode[];
+  }>({
     code: "",
     authModes: ["local"],
   });
@@ -94,6 +103,7 @@ export function StaffApp() {
   // Decrypted names & CryptoKey live strictly in React memory (wiped on sign-out / tab close).
   const [unlockedVault, setUnlockedVault] = useState<UnlockedVaultState | null>(null);
   const [showMfaModal, setShowMfaModal] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
 
   useEffect(() => {
     const media = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -132,7 +142,8 @@ export function StaffApp() {
 
   useEffect(() => {
     if (school) {
-      document.title = `${TAB_TITLES[activeTab]} — School ${school.code}`;
+      const label = school.schoolName || `School ${school.code}`;
+      document.title = `${TAB_TITLES[activeTab]} — ${label}`;
     } else {
       document.title = "Staff Portal — SPLive";
     }
@@ -170,7 +181,13 @@ export function StaffApp() {
       setUnlockedVault(null);
       try {
         const status = await staffApi.getSchoolStatus();
-        setLoginStatus({ code: status.code, authModes: status.authModes });
+        setLoginStatus({
+          code: status.code,
+          schoolName: status.schoolName,
+          hasLogo: status.hasLogo,
+          logoUpdatedAt: status.logoUpdatedAt,
+          authModes: status.authModes,
+        });
       } catch {
         // Keep safe default.
       }
@@ -234,6 +251,8 @@ export function StaffApp() {
         <div className="staff-ambient-bottom no-print" aria-hidden="true" />
         <StaffLoginView
           schoolCode={loginStatus.code}
+          schoolName={loginStatus.schoolName}
+          logoUrl={loginStatus.hasLogo ? `/api/school/logo?v=${loginStatus.logoUpdatedAt ?? 0}` : null}
           authModes={loginStatus.authModes}
           onSignedIn={() => void bootstrap()}
         />
@@ -242,6 +261,16 @@ export function StaffApp() {
   }
 
   const vaultStatus = unlockedVault ? "unlocked" : vaultPayload ? "locked" : "unset";
+  const schoolLogoUrl = school.hasLogo ? `/api/school/logo?v=${school.logoUpdatedAt ?? 0}` : null;
+  const schoolLabel = school.schoolName || `School ${school.code}`;
+  const refreshBranding = async () => {
+    try {
+      const me = await staffApi.getMe();
+      setSchool(me.school);
+    } catch {
+      // Ignore refresh error.
+    }
+  };
   const resolvedTab: StaffTab =
     staff.role !== "admin" && (activeTab === "staff" || activeTab === "rollover")
       ? "overview"
@@ -255,6 +284,8 @@ export function StaffApp() {
         onNavigate={navigateTab}
         isAdmin={staff.role === "admin"}
         isSupport={Boolean(staff.isSupport)}
+        schoolName={school.schoolName}
+        logoUrl={schoolLogoUrl}
         classesCount={classes.length}
         email={staff.email}
         vaultStatus={vaultStatus}
@@ -284,11 +315,18 @@ export function StaffApp() {
               <MenuIcon />
             </button>
             <h1 className="staff-topbar-title">{TAB_TITLES[resolvedTab]}</h1>
-            <span className="staff-topbar-pill">School {school.code}</span>
+            <span className="staff-topbar-pill">{schoolLabel}</span>
             <span className="badge badge--role">{staff.role}</span>
           </div>
 
           <div className="staff-topbar-right">
+            <button
+              type="button"
+              className="btn btn--secondary btn--sm"
+              onClick={() => setShowSettingsModal(true)}
+            >
+              Settings
+            </button>
             {unlockedVault && (
               <button
                 type="button"
@@ -359,6 +397,8 @@ export function StaffApp() {
           ) : resolvedTab === "pupils" ? (
             <PupilRosterTab
               schoolCode={school.code}
+              schoolName={school.schoolName}
+              logoUrl={schoolLogoUrl}
               role={staff.role}
               classes={classes}
               onClassesChanged={loadClasses}
@@ -370,6 +410,12 @@ export function StaffApp() {
                 setVaultVersion(version);
                 setVaultPayload(payload);
               }}
+            />
+          ) : resolvedTab === "spellings" ? (
+            <SpellingsTab
+              classes={classes}
+              role={staff.role}
+              onOpenSettings={() => setShowSettingsModal(true)}
             />
           ) : resolvedTab === "staff" ? (
             <StaffUsersTab authModes={school.authModes} classes={classes} />
@@ -403,6 +449,13 @@ export function StaffApp() {
               setStaff((prev) => (prev ? { ...prev, mfaEnabled: enabled } : prev))
             }
             onClose={() => setShowMfaModal(false)}
+          />
+        )}
+
+        {showSettingsModal && (
+          <SchoolSettingsModal
+            onClose={() => setShowSettingsModal(false)}
+            onBrandingChanged={() => void refreshBranding()}
           />
         )}
       </div>

@@ -89,6 +89,8 @@ export default {
     if (
       url.pathname === "/staff" ||
       url.pathname.startsWith("/staff/") ||
+      url.pathname === "/farm" ||
+      url.pathname.startsWith("/farm/") ||
       url.pathname.startsWith("/api/school/")
     ) {
       return new Response("Not found", {

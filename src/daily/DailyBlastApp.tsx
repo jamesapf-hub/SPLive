@@ -23,7 +23,8 @@ import {
   type A11yPrefs,
 } from "../shared/a11y";
 import { copyShareUrl } from "../shared/shareLink";
-import { recordSkillBatch } from "../shared/schoolSession";
+import { isSchoolPortalHost, recordSkillBatch } from "../shared/schoolSession";
+import { skillIdToBlastKey } from "../shared/curriculumSkills";
 import { usePwa } from "../shared/usePwa";
 import { resolveVoiceAudioUrl } from "../shared/voice";
 import { speakSentence, speakWord, stopSpeaking } from "../words/lib/speech";
@@ -133,6 +134,29 @@ export function DailyBlastApp({
   const [showCert, setShowCert] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
   const [focusGaps, setFocusGaps] = useState(false);
+  const [schoolGapKeys, setSchoolGapKeys] = useState<string[]>([]);
+  const [schoolGapsCount, setSchoolGapsCount] = useState(0);
+  const isSchool = isSchoolPortalHost();
+
+  useEffect(() => {
+    if (!isSchool) return undefined;
+    let active = true;
+    fetch("/api/school/pupil/gaps", { credentials: "same-origin", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { focusSkillIds?: string[]; developingSkillIds?: string[] } | null) => {
+        if (!active || !data) return;
+        const allIds = [...(data.focusSkillIds ?? []), ...(data.developingSkillIds ?? [])];
+        setSchoolGapsCount(allIds.length);
+        const mapped = Array.from(
+          new Set(allIds.map(skillIdToBlastKey).filter((k): k is string => Boolean(k)))
+        );
+        setSchoolGapKeys(mapped);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isSchool]);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
   const phonicsAudioRef = useRef<HTMLAudioElement | null>(null);
   const weakSkills = getWeakLocalSkills(year, 3);
@@ -235,11 +259,16 @@ export function DailyBlastApp({
   const start = () => {
     const dateKey = getTodayDateKey();
     setActiveDateKey(dateKey);
+    const combinedGapKeys =
+      schoolGapKeys.length > 0
+        ? Array.from(new Set([...schoolGapKeys, ...weakSkills.map((w) => w.key)]))
+        : weakSkills.map((w) => w.key);
+    const hasAdaptiveTargets = combinedGapKeys.length > 0;
     const nextItems =
       mode === "daily"
         ? buildDailyChallenge(year, dateKey)
-        : mode === "practice" && focusGaps && weakSkills.length > 0
-          ? buildAdaptiveBlast(year, weakSkills.map((w) => w.key))
+        : mode === "practice" && focusGaps && hasAdaptiveTargets
+          ? buildAdaptiveBlast(year, combinedGapKeys)
           : buildDailyBlast(year);
     setItems(nextItems);
     setIndex(0);
@@ -273,11 +302,12 @@ export function DailyBlastApp({
     const total = nextScores.length;
     if (total > 0) {
       const correct = nextScores.filter((s) => s.ok).length;
+      const isSchoolGapRound = isSchool && mode === "practice" && focusGaps && (schoolGapsCount > 0 || schoolGapKeys.length > 0);
       recordSkillBatch({
         subject: "blast",
         yearGroup: year,
         skillId: `blast.y${year}.${mode}`,
-        mode: mode === "test" ? "test" : "blast",
+        mode: mode === "test" ? "test" : isSchoolGapRound ? "gaps" : "blast",
         correct,
         total,
       });
@@ -476,15 +506,21 @@ export function DailyBlastApp({
                 </button>
 
                 <div className="sub-actions-row">
-                  {mode === "practice" && weakSkills.length > 0 && (
+                  {mode === "practice" && (weakSkills.length > 0 || schoolGapsCount > 0) && (
                     <>
                       <button
                         type="button"
                         className={`sub-chip${focusGaps ? " chip--purple" : ""}`}
                         onClick={() => setFocusGaps((v) => !v)}
-                        title={`Targets: ${weakSkills.map((w) => w.label).join(", ")}`}
+                        title={
+                          schoolGapsCount > 0
+                            ? "Targets your class focus gaps and earns Coins + Free Water"
+                            : `Targets: ${weakSkills.map((w) => w.label).join(", ")}`
+                        }
                       >
-                        🎯 Focus Gaps ({weakSkills.length})
+                        {schoolGapsCount > 0
+                          ? `🎯 My Next Steps +💧 (${schoolGapsCount})`
+                          : `🎯 Focus Gaps (${weakSkills.length})`}
                       </button>
                       <button
                         type="button"

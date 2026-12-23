@@ -1,6 +1,13 @@
 import { normalizePicturePin, normalizePupilHandle } from "../../src/school/handleGenerator";
 import { randomTokenHex, sha256Hex, verifySecret } from "./crypto";
 import {
+  getLondonParts,
+  inferTenantAttemptContext,
+  isBonusWindowActive,
+  readSchoolSettings,
+} from "./tenantCalendar";
+import { getSchoolLogoMeta } from "./tenantSettings";
+import {
   PUPIL_SESSION_COOKIE,
   SESSION_TTL_MS,
   buildPupilSessionCookie,
@@ -16,9 +23,10 @@ const MAX_FAILED_ATTEMPTS = 5;
 const LOCKOUT_MS = 120_000;
 const MAX_ATTEMPTS_PER_REQUEST = 50;
 const MAX_RECENT_ENTRIES = 10;
+const MIN_ATTEMPTS_FOR_GAP = 5;
 
-const VALID_SUBJECTS = new Set(["maths", "words", "phonics", "gps", "reading", "mtc", "blast", "elevenplus", "explore"]);
-const VALID_MODES = new Set(["practice", "check", "blast", "test"]);
+const VALID_SUBJECTS = new Set(["maths", "words", "phonics", "gps", "reading", "mtc", "blast"]);
+const VALID_MODES = new Set(["practice", "check", "blast", "test", "gaps"]);
 const SKILL_ID_RE = /^[a-z0-9._-]{2,64}$/;
 
 export interface AuthenticatedPupil {
@@ -27,6 +35,19 @@ export interface AuthenticatedPupil {
   classId: string;
   yearGroup: number;
   pinType: "picture" | "word";
+}
+
+export interface PupilWallet {
+  pocketCoins: number;
+  savingsCoins: number;
+  waterDrops: number;
+  lifetimeCoins: number;
+  lifetimeHarvests: number;
+  pinnedGoalId: string | null;
+  coopLastWeekIso: string | null;
+  farmMinutesToday: number;
+  farmDayIso: string | null;
+  grownupExtendedIso: string | null;
 }
 
 interface RollupRecentEntry {
@@ -42,7 +63,7 @@ function getInactivityLogoutMins(sql: SqlAdapter): number {
   return Number.isFinite(raw) && raw >= 5 && raw <= 240 ? Math.trunc(raw) : 20;
 }
 
-async function authenticatePupil(
+export async function authenticatePupil(
   request: Request,
   sql: SqlAdapter
 ): Promise<
@@ -99,15 +120,122 @@ async function authenticatePupil(
   };
 }
 
-function normalizeSubmittedPin(raw: unknown): string | null {
-  if (Array.isArray(raw)) {
-    return normalizePicturePin(raw as string[]);
+export function loadPupilWallet(sql: SqlAdapter, pupilId: string, now = Date.now()): PupilWallet {
+  const london = getLondonParts(now);
+  const row = sql
+    .exec<{
+      pocket_coins: number;
+      savings_coins: number;
+      water_drops: number;
+      lifetime_coins: number;
+      lifetime_harvests: number;
+      pinned_goal_id: string | null;
+      coop_last_week_iso: string | null;
+      farm_minutes_today: number;
+      farm_day_iso: string | null;
+      grownup_extended_iso: string | null;
+    }>("SELECT * FROM pupil_wallet WHERE pupil_id = ?", pupilId)
+    .toArray()[0];
+
+  if (!row) {
+    return {
+      pocketCoins: 0,
+      savingsCoins: 0,
+      waterDrops: 0,
+      lifetimeCoins: 0,
+      lifetimeHarvests: 0,
+      pinnedGoalId: null,
+      coopLastWeekIso: null,
+      farmMinutesToday: 0,
+      farmDayIso: london.dateIso,
+      grownupExtendedIso: null,
+    };
   }
-  if (typeof raw === "string") {
-    const trimmed = raw.trim().toLowerCase();
-    return trimmed.length >= 2 && trimmed.length <= 40 ? trimmed : null;
+
+  const sameDay = row.farm_day_iso === london.dateIso;
+  return {
+    pocketCoins: Number(row.pocket_coins),
+    savingsCoins: Number(row.savings_coins),
+    waterDrops: Number(row.water_drops),
+    lifetimeCoins: Number(row.lifetime_coins),
+    lifetimeHarvests: Number(row.lifetime_harvests),
+    pinnedGoalId: row.pinned_goal_id,
+    coopLastWeekIso: row.coop_last_week_iso,
+    farmMinutesToday: sameDay ? Number(row.farm_minutes_today) : 0,
+    farmDayIso: row.farm_day_iso,
+    grownupExtendedIso: row.grownup_extended_iso,
+  };
+}
+
+export function countPupilRoundsToday(sql: SqlAdapter, pupilId: string, now = Date.now()): number {
+  const london = getLondonParts(now);
+  // Look at batches created in the last 36 hours and filter by Europe/London dateIso.
+  const rows = sql
+    .exec<{ created_at: number }>(
+      "SELECT created_at FROM attempt_batches WHERE pupil_id = ? AND created_at >= ?",
+      pupilId,
+      now - 36 * 60 * 60_000
+    )
+    .toArray();
+  let count = 0;
+  for (const r of rows) {
+    if (getLondonParts(Number(r.created_at)).dateIso === london.dateIso) {
+      count += 1;
+    }
   }
-  return null;
+  return count;
+}
+
+function countPupilBoostedToday(sql: SqlAdapter, pupilId: string, now = Date.now()): number {
+  const london = getLondonParts(now);
+  const rows = sql
+    .exec<{ created_at: number }>(
+      "SELECT created_at FROM pupil_reward_events WHERE pupil_id = ? AND boosted = 1 AND created_at >= ?",
+      pupilId,
+      now - 36 * 60 * 60_000
+    )
+    .toArray();
+  let count = 0;
+  for (const r of rows) {
+    if (getLondonParts(Number(r.created_at)).dateIso === london.dateIso) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+function loadClassFocusRow(sql: SqlAdapter, classId: string) {
+  return sql
+    .exec<{
+      focus_skill_id: string | null;
+      focus_label: string | null;
+      focus_starts_at: number | null;
+      boost_until: number | null;
+    }>(
+      "SELECT focus_skill_id, focus_label, focus_starts_at, boost_until FROM class_focus WHERE class_id = ?",
+      classId
+    )
+    .toArray()[0];
+}
+
+function resolveActiveSpellingForPupil(sql: SqlAdapter, pupil: AuthenticatedPupil, mondayIso: string) {
+  const classOverride = sql
+    .exec<{ id: string; week_start_iso: string; title: string; items_json: string; scope_type: string }>(
+      "SELECT id, week_start_iso, title, items_json, scope_type FROM spelling_schedules WHERE scope_type = 'class' AND class_id = ? AND week_start_iso = ? AND archived = 0 LIMIT 1",
+      pupil.classId,
+      mondayIso
+    )
+    .toArray()[0];
+  if (classOverride) return classOverride;
+  return (
+    sql
+      .exec<{ id: string; week_start_iso: string; title: string; items_json: string; scope_type: string }>(
+        "SELECT id, week_start_iso, title, items_json, scope_type FROM spelling_schedules WHERE scope_type = 'year' AND year_group = ? AND week_start_iso = ? AND archived = 0 LIMIT 1",
+        pupil.yearGroup,
+        mondayIso
+      )
+      .toArray()[0] ?? null
+  );
 }
 
 function parseRecentJson(raw: string): RollupRecentEntry[] {
@@ -117,6 +245,17 @@ function parseRecentJson(raw: string): RollupRecentEntry[] {
   } catch {
     return [];
   }
+}
+
+function normalizeSubmittedPin(raw: unknown): string | null {
+  if (Array.isArray(raw)) {
+    return normalizePicturePin(raw as string[]);
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim().toLowerCase();
+    return trimmed.length >= 2 && trimmed.length <= 40 ? trimmed : null;
+  }
+  return null;
 }
 
 export async function handlePupilRequest(
@@ -183,7 +322,6 @@ export async function handlePupilRequest(
     }
 
     const pupil = rows[0];
-    // Per-handle rate limiting (never IP-only because school iPads share 1 NAT IP).
     if (Number(pupil.locked_until) > now) {
       const retryAfterSec = Math.max(1, Math.ceil((Number(pupil.locked_until) - now) / 1000));
       return noStoreJson(
@@ -225,6 +363,7 @@ export async function handlePupilRequest(
     );
 
     const inactivityLogoutMins = getInactivityLogoutMins(sql);
+    const wallet = loadPupilWallet(sql, pupil.id, now);
     return noStoreJson(
       {
         pupil: {
@@ -235,6 +374,7 @@ export async function handlePupilRequest(
           pinType: pupil.pin_type === "word" ? "word" : "picture",
         },
         inactivityLogoutMins,
+        wallet,
       },
       200,
       { "Set-Cookie": buildPupilSessionCookie(token, isSecure) }
@@ -262,10 +402,227 @@ export async function handlePupilRequest(
     if (auth.status === "missing") {
       return noStoreJson({ error: "Not signed in." }, 401);
     }
+
+    const now = Date.now();
+    const settings = readSchoolSettings(sql);
+    const london = getLondonParts(now);
+    const context = inferTenantAttemptContext(now, settings);
+    const wallet = loadPupilWallet(sql, auth.pupil.id, now);
+    const focusRow = loadClassFocusRow(sql, auth.pupil.classId);
+    const boostUntil =
+      focusRow?.boost_until && Number(focusRow.boost_until) > now
+        ? Number(focusRow.boost_until)
+        : null;
+    const bonusWindow = isBonusWindowActive(now, settings, boostUntil);
+
+    let weeklyFocus: { skillId: string; label: string; done: boolean } | null = null;
+    if (focusRow?.focus_skill_id && focusRow.focus_starts_at) {
+      const doneRow = sql
+        .exec<{ cnt: number }>(
+          "SELECT COUNT(*) AS cnt FROM attempt_batches WHERE pupil_id = ? AND skill_id = ? AND created_at >= ?",
+          auth.pupil.id,
+          focusRow.focus_skill_id,
+          Number(focusRow.focus_starts_at)
+        )
+        .toArray()[0];
+      weeklyFocus = {
+        skillId: focusRow.focus_skill_id,
+        label: focusRow.focus_label ?? focusRow.focus_skill_id,
+        done: Number(doneRow?.cnt ?? 0) > 0,
+      };
+    }
+
+    const activeRaw = resolveActiveSpellingForPupil(sql, auth.pupil, london.mondayIso);
+    let activeSpelling: { id: string; weekStartIso: string; title: string; wordCount: number } | null = null;
+    if (activeRaw) {
+      let wordCount = 0;
+      try {
+        const arr = JSON.parse(activeRaw.items_json) as unknown;
+        if (Array.isArray(arr)) wordCount = arr.length;
+      } catch {
+        wordCount = 0;
+      }
+      activeSpelling = {
+        id: activeRaw.id,
+        weekStartIso: activeRaw.week_start_iso,
+        title: activeRaw.title,
+        wordCount,
+      };
+    }
+
+    const roundsToday = countPupilRoundsToday(sql, auth.pupil.id, now);
+    const quietModeActive =
+      settings.farm.quietModeEnabled &&
+      context === "school" &&
+      roundsToday < settings.farm.quietModeUnlockAfterRounds;
+
+    const logoMeta = getSchoolLogoMeta(sql);
     return noStoreJson({
       pupil: auth.pupil,
       schoolCode: getMeta(sql, "code") ?? request.headers.get("X-School-Code") ?? "",
+      schoolName: settings.schoolName,
+      ...logoMeta,
       inactivityLogoutMins: auth.inactivityLogoutMins,
+      wallet,
+      weeklyFocus,
+      activeSpelling,
+      bonusWindow: {
+        ...bonusWindow,
+        dailyBoostCap: settings.bonusWindow.dailyBoostCap,
+        boostedToday: countPupilBoostedToday(sql, auth.pupil.id, now),
+        windowStartMins: settings.bonusWindow.startMins,
+        windowEndMins: settings.bonusWindow.endMins,
+      },
+      farmPolicy: {
+        context,
+        quietModeActive,
+        quietModeEnabled: settings.farm.quietModeEnabled,
+        quietModeUnlockAfterRounds: settings.farm.quietModeUnlockAfterRounds,
+        roundsToday,
+        dailyCapMins: settings.farm.farmDailyCapMins,
+        allowGrownupExtension: settings.farm.allowGrownupExtension,
+      },
+    });
+  }
+
+  if (url.pathname === "/api/school/pupil/gaps" && request.method === "GET") {
+    const auth = await authenticatePupil(request, sql);
+    if (auth.status === "timed_out") {
+      return noStoreJson(
+        { error: "Session timed out. Please sign in again.", idleTimeout: true },
+        401,
+        { "Set-Cookie": clearPupilSessionCookie(isSecure) }
+      );
+    }
+    if (auth.status === "missing") {
+      return noStoreJson({ error: "Not signed in." }, 401);
+    }
+
+    const rows = sql
+      .exec<{
+        skill_id: string;
+        total_attempts: number;
+        total_correct: number;
+        recent_json: string;
+      }>(
+        "SELECT skill_id, total_attempts, total_correct, recent_json FROM pupil_skill_rollup WHERE pupil_id = ?",
+        auth.pupil.id
+      )
+      .toArray();
+
+    const focusSkills: Array<{ skillId: string; pct: number }> = [];
+    const developingSkills: Array<{ skillId: string; pct: number }> = [];
+    let totalAssessedSkills = 0;
+
+    for (const row of rows) {
+      const totalAttempts = Number(row.total_attempts);
+      if (totalAttempts < MIN_ATTEMPTS_FOR_GAP) continue;
+      totalAssessedSkills += 1;
+
+      const recent = parseRecentJson(row.recent_json);
+      let pct = 0;
+      if (recent.length > 0) {
+        let weightedCorrect = 0;
+        let weightedTotal = 0;
+        for (let i = 0; i < recent.length; i += 1) {
+          const w = 1 + i * 0.25;
+          weightedCorrect += Number(recent[i].c) * w;
+          weightedTotal += Number(recent[i].t) * w;
+        }
+        pct = weightedTotal > 0 ? Math.round((weightedCorrect / weightedTotal) * 100) : 0;
+      } else {
+        pct = Math.round((Number(row.total_correct) / totalAttempts) * 100);
+      }
+
+      if (pct < 55) {
+        focusSkills.push({ skillId: row.skill_id, pct });
+      } else if (pct < 80) {
+        developingSkills.push({ skillId: row.skill_id, pct });
+      }
+    }
+
+    focusSkills.sort((a, b) => a.pct - b.pct);
+    developingSkills.sort((a, b) => a.pct - b.pct);
+
+    return noStoreJson({
+      focusSkillIds: focusSkills.map((s) => s.skillId),
+      developingSkillIds: developingSkills.map((s) => s.skillId),
+      totalAssessedSkills,
+    });
+  }
+
+  if (url.pathname === "/api/school/pupil/spellings" && request.method === "GET") {
+    const auth = await authenticatePupil(request, sql);
+    if (auth.status === "timed_out") {
+      return noStoreJson(
+        { error: "Session timed out. Please sign in again.", idleTimeout: true },
+        401,
+        { "Set-Cookie": clearPupilSessionCookie(isSecure) }
+      );
+    }
+    if (auth.status === "missing") {
+      return noStoreJson({ error: "Not signed in." }, 401);
+    }
+
+    const london = getLondonParts(Date.now());
+    const activeRaw = resolveActiveSpellingForPupil(sql, auth.pupil, london.mondayIso);
+    const parseSchedule = (r: {
+      id: string;
+      week_start_iso: string;
+      title: string;
+      items_json: string;
+      scope_type: string;
+    }) => {
+      let items: unknown[] = [];
+      try {
+        const parsed = JSON.parse(r.items_json) as unknown;
+        if (Array.isArray(parsed)) items = parsed;
+      } catch {
+        items = [];
+      }
+      return {
+        id: r.id,
+        weekStartIso: r.week_start_iso,
+        title: r.title,
+        scopeType: r.scope_type === "class" ? "class" : "year",
+        items,
+      };
+    };
+
+    const recentRows = sql
+      .exec<{
+        id: string;
+        week_start_iso: string;
+        title: string;
+        items_json: string;
+        scope_type: string;
+      }>(
+        `SELECT id, week_start_iso, title, items_json, scope_type
+         FROM spelling_schedules
+         WHERE archived = 0 AND week_start_iso < ?
+           AND ((scope_type = 'class' AND class_id = ?) OR (scope_type = 'year' AND year_group = ?))
+         ORDER BY week_start_iso DESC, scope_type DESC
+         LIMIT 12`,
+        london.mondayIso,
+        auth.pupil.classId,
+        auth.pupil.yearGroup
+      )
+      .toArray();
+
+    // Deduplicate by weekStartIso (class override wins over year schedule).
+    const seenWeeks = new Set<string>();
+    const recentWeeks = [];
+    for (const r of recentRows) {
+      if (seenWeeks.has(r.week_start_iso)) continue;
+      seenWeeks.add(r.week_start_iso);
+      recentWeeks.push(parseSchedule(r));
+      if (recentWeeks.length >= 4) break;
+    }
+
+    return noStoreJson({
+      mondayIso: london.mondayIso,
+      active: activeRaw ? parseSchedule(activeRaw) : null,
+      recent: recentWeeks,
     });
   }
 
@@ -294,8 +651,23 @@ export async function handlePupilRequest(
     }
 
     const now = Date.now();
+    const settings = readSchoolSettings(sql);
+    const london = getLondonParts(now);
+    const authoritativeContext = inferTenantAttemptContext(now, settings);
+    const focusRow = loadClassFocusRow(sql, auth.pupil.classId);
+    const boostUntil =
+      focusRow?.boost_until && Number(focusRow.boost_until) > now
+        ? Number(focusRow.boost_until)
+        : null;
+    const bonusWindow = isBonusWindowActive(now, settings, boostUntil);
+    let boostedToday = countPupilBoostedToday(sql, auth.pupil.id, now);
+
     let accepted = 0;
     let duplicates = 0;
+    let coinsEarned = 0;
+    let waterEarned = 0;
+    let anyBoosted = false;
+    let weeklyFocusDone = false;
 
     for (const raw of body.batches) {
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
@@ -312,7 +684,6 @@ export async function handlePupilRequest(
       const correct = Number(item.correct);
       const avgMs =
         item.avgMs === undefined || item.avgMs === null ? null : Number(item.avgMs);
-      const context = item.context === "home" ? "home" : "school";
 
       if (idempotencyKey.length < 4 || idempotencyKey.length > 80) {
         return noStoreJson({ error: "Invalid idempotencyKey." }, 400);
@@ -362,7 +733,7 @@ export async function handlePupilRequest(
         correct,
         total,
         roundedAvgMs,
-        context,
+        authoritativeContext,
         now
       );
 
@@ -377,7 +748,7 @@ export async function handlePupilRequest(
       const prevAttempts = prevRollup.length > 0 ? Number(prevRollup[0].total_attempts) : 0;
       const prevCorrect = prevRollup.length > 0 ? Number(prevRollup[0].total_correct) : 0;
       const recent = prevRollup.length > 0 ? parseRecentJson(prevRollup[0].recent_json) : [];
-      recent.push({ c: correct, t: total, at: now, m: mode, ctx: context });
+      recent.push({ c: correct, t: total, at: now, m: mode, ctx: authoritativeContext });
       const trimmedRecent = recent.slice(-MAX_RECENT_ENTRIES);
 
       sql.exec(
@@ -397,10 +768,81 @@ export async function handlePupilRequest(
         JSON.stringify(trimmedRecent),
         now
       );
+
+      // Server-side Coins & Free-Water payout (>= 50% accuracy gate).
+      const accuracy = correct / total;
+      const isFocusMatch = Boolean(
+        focusRow?.focus_skill_id && focusRow.focus_skill_id === skillId
+      );
+      if (isFocusMatch) weeklyFocusDone = true;
+
+      let batchCoins = 0;
+      let batchWater = 0;
+      let batchBoosted = 0;
+      let reason = "attempt_below_threshold";
+
+      if (accuracy >= 0.5) {
+        batchCoins = Math.min(25, Math.max(1, correct));
+        if (bonusWindow.active && boostedToday < settings.bonusWindow.dailyBoostCap) {
+          batchCoins += accuracy >= 0.8 ? 5 : 3;
+          batchBoosted = 1;
+          boostedToday += 1;
+          anyBoosted = true;
+        }
+        const isGapRound = mode === "gaps";
+        if (isGapRound || isFocusMatch) {
+          batchWater = correct === total ? 2 : 1;
+          reason = isFocusMatch ? "focus_bonus" : "gaps_bonus";
+        } else {
+          reason = "attempt";
+        }
+      }
+
+      sql.exec(
+        "INSERT OR IGNORE INTO pupil_reward_events (idempotency_key, pupil_id, class_id, month_key, coins, water_drops, harvest_count, boosted, reason, created_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)",
+        idempotencyKey,
+        auth.pupil.id,
+        auth.pupil.classId,
+        london.monthKey,
+        batchCoins,
+        batchWater,
+        batchBoosted,
+        reason,
+        now
+      );
+
+      if (batchCoins > 0 || batchWater > 0) {
+        sql.exec(
+          `INSERT INTO pupil_wallet (pupil_id, pocket_coins, savings_coins, water_drops, lifetime_coins, lifetime_harvests, updated_at)
+           VALUES (?, ?, 0, ?, ?, 0, ?)
+           ON CONFLICT(pupil_id) DO UPDATE SET
+             pocket_coins = pocket_coins + excluded.pocket_coins,
+             water_drops = water_drops + excluded.water_drops,
+             lifetime_coins = lifetime_coins + excluded.lifetime_coins,
+             updated_at = excluded.updated_at`,
+          auth.pupil.id,
+          batchCoins,
+          batchWater,
+          batchCoins,
+          now
+        );
+        coinsEarned += batchCoins;
+        waterEarned += batchWater;
+      }
+
       accepted += 1;
     }
 
-    return noStoreJson({ accepted, duplicates });
+    const wallet = loadPupilWallet(sql, auth.pupil.id, now);
+    return noStoreJson({
+      accepted,
+      duplicates,
+      coinsEarned,
+      waterEarned,
+      boosted: anyBoosted,
+      weeklyFocusDone,
+      wallet,
+    });
   }
 
   return noStoreJson({ error: "Not found" }, 404);

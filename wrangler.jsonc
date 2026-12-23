@@ -19,7 +19,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "run_worker_first": ["/api/tv/*", "/ws/tv/*", "/api/public/*", "/staff", "/staff/*", "/api/school/*"]
+    "run_worker_first": ["/api/tv/*", "/ws/tv/*", "/api/public/*", "/staff", "/staff/*", "/farm", "/farm/*", "/api/school/*"]
   },
   "durable_objects": {
     "bindings": [

@@ -4,11 +4,19 @@ import { staffApi } from "./api";
 
 interface StaffLoginViewProps {
   schoolCode: string;
+  schoolName?: string;
+  logoUrl?: string | null;
   authModes: StaffAuthMode[];
   onSignedIn: () => void;
 }
 
-export function StaffLoginView({ schoolCode, authModes, onSignedIn }: StaffLoginViewProps) {
+export function StaffLoginView({
+  schoolCode,
+  schoolName,
+  logoUrl,
+  authModes,
+  onSignedIn,
+}: StaffLoginViewProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
@@ -91,8 +99,22 @@ export function StaffLoginView({ schoolCode, authModes, onSignedIn }: StaffLogin
     <div className="staff-center">
       <div className="auth-card">
         <div>
-          <h1>Staff Portal Sign In</h1>
+          {logoUrl && (
+            <img
+              src={logoUrl}
+              alt={schoolName ? `${schoolName} logo` : "School logo"}
+              style={{
+                maxHeight: 52,
+                maxWidth: 180,
+                objectFit: "contain",
+                marginBottom: 8,
+                display: "block",
+              }}
+            />
+          )}
+          <h1>{schoolName ? schoolName : "Staff Portal Sign In"}</h1>
           <p>
+            {schoolName ? "Staff Portal Sign In · " : ""}
             {schoolCode ? `School ${schoolCode}` : "School Portal"} · Dedicated isolated staff access
           </p>
         </div>

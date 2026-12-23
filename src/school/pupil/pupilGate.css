@@ -214,6 +214,89 @@
   font-size: 0.72rem;
 }
 
+.pupil-gate-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.pupil-gate-logo {
+  max-height: 56px;
+  max-width: 180px;
+  object-fit: contain;
+}
+
+.pupil-gate-school {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #334155;
+}
+
+.pupil-pill-logo {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #ffffff;
+}
+
+.pupil-pill-rewards {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.2s ease;
+}
+
+.pupil-pill-rewards--pulse {
+  transform: scale(1.08);
+}
+
+.pupil-pill-coin,
+.pupil-pill-water,
+.pupil-pill-bonus {
+  border-radius: 999px;
+  padding: 2px 7px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pupil-pill-coin {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.pupil-pill-water {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.pupil-pill-bonus {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.pupil-pill-farm {
+  text-decoration: none;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  padding: 2px 8px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pupil-pill-farm:hover {
+  background: #d1fae5;
+}
+
+body.exam-body .pupil-pill-rewards {
+  display: none !important;
+}
+
 .pupil-pill-switch {
   border: none;
   border-radius: 999px;

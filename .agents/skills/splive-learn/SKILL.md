@@ -7,9 +7,16 @@ description: Architecture, conventions, audio generation, UI parity rules, verif
 
 ## Hosting & Worker Topology
 - **Public repo**: `https://github.com/jamesapf-hub/SPLive.git` (`main`)
-- **Cloudflare Worker**: `splive-learn` (`"name": "splive-learn"` in `wrangler.jsonc`, custom domain `learn.splive.uk`, SQLite Durable Object `TvRelayDO`)
-- **Custom domain**: `learn.splive.uk` (zone `splive.uk`)
-- **Bindings**: `env.ASSETS` (`./dist`, `html_handling: "auto-trailing-slash"`, `run_worker_first: ["/api/tv/*", "/ws/tv/*"]`) and `env.TV_ROOMS` (`TvRelayDO`, SQLite Durable Object)
+- **Cloudflare Workers (3 workers, single repo)**:
+  1. `splive-learn` (`wrangler.jsonc`, custom domain `learn.splive.uk`, SQLite DOs `TvRelayDO` + `PublicMetricsDO`): public zero-login site.
+     - Bindings: `env.ASSETS` (`./dist`, `html_handling: "auto-trailing-slash"`, `run_worker_first: ["/api/tv/*", "/ws/tv/*", "/api/public/*", "/staff", "/staff/*", "/farm", "/farm/*", "/api/school/*"]`), `env.TV_ROOMS` (`TvRelayDO`), `env.PUBLIC_METRICS` (`PublicMetricsDO`).
+  2. `splive-schools` (`wrangler.schools.jsonc`, wildcard route `*.splive.uk/*`, EU-jurisdiction SQLite DO `SchoolTenantDO`): multi-tenant school portals (`learn-<code>.splive.uk`) + SSO broker (`auth.splive.uk`).
+     - Bindings: `env.ASSETS` (`./dist`, `run_worker_first: true`), `env.SCHOOLS_REGISTRY` (D1 `splive-schools-registry`, migrations in `migrations/schools-registry/`), `env.SCHOOL_TENANTS` (`SchoolTenantDO`).
+     - Zero plaintext pupil PII on server; real names live strictly inside client-side E2EE `EncryptedRosterVault`.
+     - Includes Pilot Demo Seeder (`POST /internal/seed-demo`, `worker/schools/tenantDemoSeed.ts`).
+  3. `splive-admin` (`wrangler.admin.jsonc`, custom domain `learn-admin.splive.uk`): Operator Console (built via `npm run build:admin` → `./dist-admin`).
+     - Bindings: `env.ASSETS` (`./dist-admin`), `env.SCHOOLS_REGISTRY` (D1), `env.SCHOOL_TENANTS` (`script_name: "splive-schools"`), `env.PUBLIC_METRICS` (`script_name: "splive-learn"`).
+     - Supports Entra SSO + non-Entra break-glass login (`worker/admin/breakglass.ts`) and persisted Demo tab (`src/admin/AdminDemoView.tsx`).
 
 ## Route & PWA Map
 - `/` — 3-tile hub (`5-Min Blast`, `Numbers`, `Words`) + `TV Mode`

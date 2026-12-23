@@ -203,6 +203,26 @@ export async function flushQueuedBatches(
       });
 
       if (res.ok) {
+        try {
+          const payload = (await res.json()) as {
+            coinsEarned?: number;
+            waterEarned?: number;
+            boosted?: boolean;
+            weeklyFocusDone?: boolean;
+            wallet?: {
+              pocketCoins: number;
+              savingsCoins: number;
+              waterDrops: number;
+              lifetimeCoins: number;
+              lifetimeHarvests: number;
+            };
+          };
+          if (typeof window !== "undefined" && payload && payload.wallet) {
+            window.dispatchEvent(new CustomEvent("splive-wallet-updated", { detail: payload }));
+          }
+        } catch {
+          // Ignore non-JSON body in simple test mocks.
+        }
         await deleteBatches(slice.map((b) => b.idempotencyKey));
         const remaining = (await readAllBatches()).length;
         emitQueueChange(remaining);

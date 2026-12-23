@@ -209,7 +209,13 @@ describe("pupil auth, per-handle lockout, idle timeout & idempotent rollup", () 
         FAST
       );
       expect(firstSync.status).toBe(200);
-      expect(await firstSync.json()).toEqual({ accepted: 1, duplicates: 0 });
+      const firstBody = (await firstSync.json()) as {
+        accepted: number;
+        duplicates: number;
+        coinsEarned: number;
+      };
+      expect(firstBody).toMatchObject({ accepted: 1, duplicates: 0 });
+      expect(firstBody.coinsEarned).toBeGreaterThanOrEqual(4);
 
       const retrySync = await handleTenantRequest(
         req("/api/school/pupil/attempts", {
@@ -221,7 +227,12 @@ describe("pupil auth, per-handle lockout, idle timeout & idempotent rollup", () 
         FAST
       );
       expect(retrySync.status).toBe(200);
-      expect(await retrySync.json()).toEqual({ accepted: 0, duplicates: 1 });
+      const retryBody = (await retrySync.json()) as {
+        accepted: number;
+        duplicates: number;
+        coinsEarned: number;
+      };
+      expect(retryBody).toMatchObject({ accepted: 0, duplicates: 1, coinsEarned: 0 });
 
       const rollup = db
         .prepare("SELECT total_attempts, total_correct FROM pupil_skill_rollup WHERE pupil_id = ?")

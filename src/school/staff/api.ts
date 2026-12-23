@@ -71,6 +71,9 @@ export interface SchoolAuditEntry {
 
 export interface SchoolContext {
   code: string;
+  schoolName?: string;
+  hasLogo?: boolean;
+  logoUpdatedAt?: number | null;
   dpaAccepted: boolean;
   dpaVersion: string;
   authModes: StaffAuthMode[];
@@ -184,6 +187,79 @@ export interface RolloverResponse {
   removedLeavers: number;
   removedLeaverHandles: string[];
   deletedLeaverData: boolean;
+  shiftedSpellings?: number;
+}
+
+export interface HolidayBlock {
+  id: string;
+  label: string;
+  startIso: string;
+  endIso: string;
+}
+
+export interface SchoolSettings {
+  timezone: "Europe/London";
+  schoolName: string;
+  schoolStartMins: number;
+  schoolEndMins: number;
+  holidays: HolidayBlock[];
+  bonusWindow: {
+    enabled: boolean;
+    startMins: number;
+    endMins: number;
+    dailyBoostCap: number;
+    firstWeekendEnabled: boolean;
+  };
+  farm: {
+    quietModeEnabled: boolean;
+    quietModeUnlockAfterRounds: number;
+    farmDailyCapMins: number;
+    allowGrownupExtension: boolean;
+  };
+}
+
+export interface SchoolSettingsResponse {
+  settings: SchoolSettings;
+  canEdit: boolean;
+  londonTodayIso: string;
+  londonMondayIso: string;
+  hasLogo: boolean;
+  logoUpdatedAt: number | null;
+}
+
+export interface SpellingScheduleItem {
+  word: string;
+  sentence?: string;
+}
+
+export interface SpellingScheduleRecord {
+  id: string;
+  scopeType: "year" | "class";
+  yearGroup: number;
+  classId: string | null;
+  weekStartIso: string;
+  title: string;
+  items: SpellingScheduleItem[];
+  sortOrder: number;
+  archived: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface ClassFocusState {
+  classId: string;
+  monthlyTarget: number;
+  currentMonthKey: string;
+  monthRounds: number;
+  monthHarvests: number;
+  monthTotal: number;
+  weeklyFocus: {
+    skillId: string;
+    label: string;
+    startsAt: number;
+  } | null;
+  boostUntil: number | null;
+  pupilCompletion: Record<string, boolean>;
 }
 
 async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -216,9 +292,15 @@ async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
 
 export const staffApi = {
   getSchoolStatus: () =>
-    apiJson<{ code: string; initialized: boolean; dpaAccepted: boolean; authModes: StaffAuthMode[] }>(
-      "/api/school/status"
-    ),
+    apiJson<{
+      code: string;
+      schoolName?: string;
+      hasLogo?: boolean;
+      logoUpdatedAt?: number | null;
+      initialized: boolean;
+      dpaAccepted: boolean;
+      authModes: StaffAuthMode[];
+    }>("/api/school/status"),
   getMe: () => apiJson<{ staff: StaffProfile; school: SchoolContext }>("/api/school/staff/me"),
   getInvite: (token: string) =>
     apiJson<InviteInfo>(`/api/school/staff/invite?token=${encodeURIComponent(token)}`),
@@ -310,9 +392,96 @@ export const staffApi = {
     newAcademicYear: string;
     deleteLeaverData: boolean;
     classRenames: Record<string, string>;
+    carrySpellingSchedules?: boolean;
   }) =>
     apiJson<RolloverResponse>("/api/school/staff/rollover", {
       method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getSettings: () => apiJson<SchoolSettingsResponse>("/api/school/staff/settings"),
+  putSettings: (settings: SchoolSettings) =>
+    apiJson<SchoolSettingsResponse>("/api/school/staff/settings", {
+      method: "PUT",
+      body: JSON.stringify(settings),
+    }),
+  uploadLogo: (dataUrl: string) =>
+    apiJson<{ hasLogo: boolean; logoUpdatedAt: number | null }>("/api/school/staff/logo", {
+      method: "PUT",
+      body: JSON.stringify({ dataUrl }),
+    }),
+  deleteLogo: () =>
+    apiJson<{ hasLogo: boolean; logoUpdatedAt: number | null }>("/api/school/staff/logo", {
+      method: "DELETE",
+    }),
+  listSpellings: (params: { yearGroup?: number; classId?: string; includeArchived?: boolean } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.yearGroup !== undefined) qs.set("yearGroup", String(params.yearGroup));
+    if (params.classId) qs.set("classId", params.classId);
+    if (params.includeArchived) qs.set("includeArchived", "1");
+    const suffix = qs.toString();
+    return apiJson<{ schedules: SpellingScheduleRecord[]; londonMondayIso: string }>(
+      `/api/school/staff/spellings${suffix ? `?${suffix}` : ""}`
+    );
+  },
+  saveSpelling: (body: {
+    id?: string;
+    scopeType: "year" | "class";
+    yearGroup: number;
+    classId?: string | null;
+    weekStartIso: string;
+    title: string;
+    items: SpellingScheduleItem[];
+    sortOrder?: number;
+  }) =>
+    body.id
+      ? apiJson<{ schedule: SpellingScheduleRecord }>(
+          `/api/school/staff/spellings/${encodeURIComponent(body.id)}`,
+          { method: "PUT", body: JSON.stringify(body) }
+        )
+      : apiJson<{ schedule: SpellingScheduleRecord }>("/api/school/staff/spellings", {
+          method: "POST",
+          body: JSON.stringify(body),
+        }),
+  deleteSpelling: (id: string, hard = false) =>
+    apiJson<{ ok: boolean; id: string; hard: boolean }>(
+      `/api/school/staff/spellings/${encodeURIComponent(id)}${hard ? "?hard=1" : ""}`,
+      { method: "DELETE" }
+    ),
+  bulkImportSpellings: (body: {
+    scopeType: "year" | "class";
+    yearGroup: number;
+    classId?: string | null;
+    startWeekIso: string;
+    weeks: Array<{ title: string; items: SpellingScheduleItem[] }>;
+  }) =>
+    apiJson<{ imported: number; ids: string[] }>("/api/school/staff/spellings/bulk-import", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  shiftSpellings: (body: {
+    scopeType: "year" | "class";
+    yearGroup: number;
+    classId?: string | null;
+    fromWeekIso: string;
+    delta: 1 | -1;
+  }) =>
+    apiJson<{ shifted: number; delta: number }>("/api/school/staff/spellings/shift", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  getFocus: (classId: string) =>
+    apiJson<ClassFocusState>(`/api/school/staff/focus?classId=${encodeURIComponent(classId)}`),
+  putFocus: (body: {
+    classId: string;
+    monthlyTarget?: number;
+    focusSkillId?: string;
+    focusLabel?: string;
+    clearFocus?: boolean;
+    activateClassBoost?: boolean;
+    clearBoost?: boolean;
+  }) =>
+    apiJson<ClassFocusState>("/api/school/staff/focus", {
+      method: "PUT",
       body: JSON.stringify(body),
     }),
   gdprWipe: (confirmCode: string) =>

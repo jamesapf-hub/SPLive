@@ -9,7 +9,7 @@ export type SkillSubject =
   | "elevenplus"
   | "explore";
 
-export type SkillMode = "practice" | "check" | "blast" | "test";
+export type SkillMode = "practice" | "check" | "blast" | "test" | "gaps";
 
 export type AttemptContext = "school" | "home";
 
@@ -97,4 +97,66 @@ export function formatSkillLabel(skillId: string): string {
     return `Explore ${titleCaseToken(parts.slice(1).join(" "))}`;
   }
   return titleCaseToken(parts.join(" "));
+}
+
+/**
+ * Resolves a canonical skill ID to its exact SPLive practice route for Weekly Focus
+ * banners and teacher intervention links.
+ */
+export function resolveSkillPracticeHref(skillId: string): string {
+  const mtcMatch = /^mtc\.table\.(\d{1,2})$/.exec(skillId);
+  if (mtcMatch) {
+    return `/maths/times-tables/?tables=${encodeURIComponent(mtcMatch[1])}`;
+  }
+
+  const parts = skillId.split(".");
+  if (parts.length === 3 && /^y[0-6]$/.test(parts[1])) {
+    const yrSlug = parts[1] === "y0" ? "reception" : `year-${parts[1].slice(1)}`;
+    if (parts[0] === "maths") {
+      return `/maths/${yrSlug}/?topic=${encodeURIComponent(parts[2])}`;
+    }
+    if (parts[0] === "words") {
+      if (parts[2].startsWith("friday")) return `/words/${yrSlug}/?mode=friday`;
+      return `/words/${yrSlug}/`;
+    }
+    if (parts[0] === "blast") {
+      return `/blast/${yrSlug}/`;
+    }
+    if (parts[0] === "gps" && parts[1] === "y6") {
+      return `/english/year-6-gps/`;
+    }
+  }
+
+  if (parts[0] === "phonics") return "/english/phonics/";
+  if (parts[0] === "reading") return "/english/reading/";
+  if (parts[0] === "gps") return "/english/year-6-gps/";
+  if (parts[0] === "mtc") return "/maths/times-tables/";
+  if (parts[0] === "elevenplus") return "/eleven-plus/";
+  if (parts[0] === "explore") return "/explore/";
+  return "/blast/";
+}
+
+/**
+ * Maps a school heatmap skill ID (e.g. `mtc.table.7`, `maths.y4.time`) to a local
+ * blast generator key used by `buildAdaptiveBlast`.
+ */
+export function skillIdToBlastKey(skillId: string): string | null {
+  const mtcMatch = /^mtc\.table\.(\d{1,2})$/.exec(skillId);
+  if (mtcMatch) return `table_${mtcMatch[1]}`;
+  if (skillId.startsWith("phonics.")) return "phonics";
+  if (skillId.startsWith("words.")) return "spelling";
+  const parts = skillId.split(".");
+  if (parts.length === 3 && parts[0] === "maths") {
+    const topic = parts[2];
+    if (
+      topic === "time" ||
+      topic === "money" ||
+      topic === "number_sense" ||
+      topic === "measures_data" ||
+      topic === "geometry_roman"
+    ) {
+      return topic;
+    }
+  }
+  return null;
 }

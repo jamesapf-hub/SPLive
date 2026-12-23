@@ -1,18 +1,116 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { A11yBar } from "../shared/A11yBar";
+import { resolveSkillPracticeHref } from "../shared/curriculumSkills";
 import { registerRootServiceWorker } from "../shared/registerSw";
+import { isSchoolPortalHost } from "../shared/schoolSession";
 import "../shared/styles.css";
 
+interface WeeklyFocusBanner {
+  skillId: string;
+  label: string;
+  done: boolean;
+}
+
 function HomePage() {
+  const isSchool = isSchoolPortalHost();
+  const [weeklyFocus, setWeeklyFocus] = useState<WeeklyFocusBanner | null>(null);
+  const [schoolName, setSchoolName] = useState("");
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isSchool) return undefined;
+    let active = true;
+    fetch("/api/school/pupil/me", { credentials: "same-origin", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            weeklyFocus?: WeeklyFocusBanner | null;
+            schoolName?: string;
+            hasLogo?: boolean;
+            logoUpdatedAt?: number | null;
+          } | null
+        ) => {
+          if (!active || !data) return;
+          if (data.weeklyFocus) setWeeklyFocus(data.weeklyFocus);
+          if (typeof data.schoolName === "string") setSchoolName(data.schoolName);
+          if (data.hasLogo) setLogoUrl(`/api/school/logo?v=${data.logoUpdatedAt ?? 0}`);
+        }
+      )
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isSchool]);
+
   return (
     <main className="app-shell">
       <section className="card card--rainbow card--wide start-screen" aria-label="Primary Practice">
         <div className="hub-nav-row hub-nav-row--end">
           <A11yBar allowReadAloud={false} />
         </div>
+        {isSchool && (logoUrl || schoolName) && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: 10,
+              marginBottom: 4,
+            }}
+          >
+            {logoUrl && (
+              <img
+                src={logoUrl}
+                alt={schoolName ? `${schoolName} logo` : "School logo"}
+                style={{ maxHeight: 40, maxWidth: 140, objectFit: "contain" }}
+              />
+            )}
+            {schoolName && (
+              <span style={{ fontSize: "0.95rem", fontWeight: 800, color: "#334155" }}>
+                {schoolName}
+              </span>
+            )}
+          </div>
+        )}
         <h1 className="title">Primary Practice</h1>
         <p className="subtitle">Pick a 5-minute blast, numbers, or words to start.</p>
+
+        {isSchool && weeklyFocus && (
+          <a
+            href={resolveSkillPracticeHref(weeklyFocus.skillId)}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 12,
+              width: "100%",
+              maxWidth: 640,
+              margin: "0 auto 14px",
+              padding: "12px 16px",
+              borderRadius: 16,
+              background: weeklyFocus.done ? "#ECFDF5" : "#EFF6FF",
+              border: `2px solid ${weeklyFocus.done ? "#6EE7B7" : "#93C5FD"}`,
+              color: weeklyFocus.done ? "#065F46" : "#1E3A8A",
+              textDecoration: "none",
+              fontWeight: 800,
+              fontSize: "0.95rem",
+            }}
+          >
+            <span>
+              🎯 This Week&apos;s Focus: {weeklyFocus.label}
+              <span style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, opacity: 0.85 }}>
+                {weeklyFocus.done
+                  ? "Done! Practise again for more Coins + Free Water."
+                  : "Complete a round to earn Coins + Free Water!"}
+              </span>
+            </span>
+            <span style={{ whiteSpace: "nowrap" }}>
+              {weeklyFocus.done ? "✓ Done" : "Go →"}
+            </span>
+          </a>
+        )}
 
         <div className="hub-grid hub-grid--three">
           <a className="hub-card hub-card--amber" href="/blast/">
@@ -32,6 +130,11 @@ function HomePage() {
         </div>
 
         <div className="sub-actions-row">
+          {isSchool && (
+            <a className="sub-chip" href="/farm/">
+              🌱 My Farm
+            </a>
+          )}
           <a className="sub-chip tv-hub-link" href="/tv/">
             📺 TV Mode
           </a>

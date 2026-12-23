@@ -12,6 +12,8 @@ export interface PrintablePupilCard {
 
 interface PrintCardsModalProps {
   schoolCode: string;
+  schoolName?: string;
+  logoUrl?: string | null;
   cards: PrintablePupilCard[];
   onClose: () => void;
 }
@@ -31,7 +33,13 @@ function formatPinDisplay(pinType: "picture" | "word", pin?: string): string {
   return `PIN: ${labels}`;
 }
 
-export function PrintCardsModal({ schoolCode, cards, onClose }: PrintCardsModalProps) {
+export function PrintCardsModal({
+  schoolCode,
+  schoolName,
+  logoUrl,
+  cards,
+  onClose,
+}: PrintCardsModalProps) {
   const [qrUrls, setQrUrls] = useState<Record<string, string>>({});
   const host = schoolCode ? `learn-${schoolCode}.splive.uk` : window.location.host;
 
@@ -79,6 +87,22 @@ export function PrintCardsModal({ schoolCode, cards, onClose }: PrintCardsModalP
           {cards.map((card) => (
             <div key={card.handle} className="login-card">
               <div className="login-card-info">
+                {(logoUrl || schoolName) && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                    {logoUrl && (
+                      <img
+                        src={logoUrl}
+                        alt=""
+                        style={{ width: 20, height: 20, objectFit: "contain", borderRadius: 4 }}
+                      />
+                    )}
+                    {schoolName && (
+                      <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#334155" }}>
+                        {schoolName}
+                      </span>
+                    )}
+                  </div>
+                )}
                 <div className="login-card-name">{card.displayName}</div>
                 <div className="login-card-url">
                   {host} · {card.classLabel}

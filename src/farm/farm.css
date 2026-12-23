@@ -1,0 +1,217 @@
+.farm-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.farm-hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.farm-hud-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.farm-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  border: 2px solid transparent;
+}
+
+.farm-stat-pill--coin {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.farm-stat-pill--jar {
+  background: #ede9fe;
+  color: #5b21b6;
+  border-color: #ddd6fe;
+}
+
+.farm-stat-pill--water {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+
+.farm-stat-pill--time {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #a7f3d0;
+}
+
+.farm-goal-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fffbeb;
+  border: 2px solid #fde68a;
+}
+
+.farm-goal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #92400e;
+}
+
+.farm-progress-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #fef3c7;
+  overflow: hidden;
+}
+
+.farm-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #f59e0b;
+  transition: width 0.25s ease;
+}
+
+.farm-meadow-wrap {
+  width: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 3px solid #86efac;
+  background: #eaf5e8;
+}
+
+.farm-meadow-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.farm-tile-hit {
+  cursor: pointer;
+}
+
+.farm-tile-hit:focus-visible {
+  outline: 3px solid #2563eb;
+}
+
+.farm-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #f8fafc;
+  border: 2px solid #e2e8f0;
+}
+
+.farm-action-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.farm-rest-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 24px 18px;
+  border-radius: 20px;
+  background: #eff6ff;
+  border: 2px solid #bfdbfe;
+}
+
+.farm-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9800;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.farm-modal-card {
+  width: 100%;
+  max-width: 560px;
+  max-height: 88dvh;
+  overflow-y: auto;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 2px solid #dbeafe;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 20px 45px rgba(15, 23, 42, 0.2);
+}
+
+.farm-goals-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+
+.farm-goal-card {
+  border-radius: 14px;
+  padding: 12px;
+  border: 2px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.farm-goal-card--pinned {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.farm-goal-card--unlocked {
+  border-color: #86efac;
+  background: #ecfdf5;
+}
+
+.farm-hold-btn {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.farm-hold-progress {
+  position: absolute;
+  inset: 0;
+  right: auto;
+  background: rgba(255, 255, 255, 0.35);
+  pointer-events: none;
+}
+
+@media print {
+  .farm-modal-backdrop {
+    display: none !important;
+  }
+}

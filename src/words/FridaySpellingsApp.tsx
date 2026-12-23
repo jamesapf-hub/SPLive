@@ -3,6 +3,8 @@ import { A11yBar } from "../shared/A11yBar";
 import { CertificateModal } from "../shared/CertificateModal";
 import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import { WorksheetModal } from "../shared/WorksheetModal";
+import { sanitizeSkillId } from "../shared/curriculumSkills";
+import { isSchoolPortalHost, recordSkillBatch } from "../shared/schoolSession";
 import { TONAL_BTN_SHADOW, YEAR_THEME, type SchoolYear } from "../shared/yearMeta";
 import { PracticeCard, type CardFeedback } from "./components/PracticeCard";
 import { TestCard } from "./components/TestCard";
@@ -97,6 +99,57 @@ export function FridaySpellingsApp({
   const [isDictating, setIsDictating] = useState(false);
   const [showCert, setShowCert] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
+
+  // School portal scheduled weekly lists (strictly skipped on public learn.splive.uk).
+  interface SchoolSpellingWeek {
+    id: string;
+    weekStartIso: string;
+    title: string;
+    scopeType: "year" | "class";
+    items: FridaySpellingList["items"];
+  }
+  const isSchool = isSchoolPortalHost();
+  const [schoolWeeks, setSchoolWeeks] = useState<SchoolSpellingWeek[]>([]);
+  const [activeSchoolWeekId, setActiveSchoolWeekId] = useState<string | null>(null);
+  const activeSchoolWeek = useMemo(
+    () => schoolWeeks.find((w) => w.id === activeSchoolWeekId) ?? null,
+    [schoolWeeks, activeSchoolWeekId]
+  );
+
+  useEffect(() => {
+    if (!isSchool) return undefined;
+    let active = true;
+    fetch("/api/school/pupil/spellings", { credentials: "same-origin", cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { active?: SchoolSpellingWeek | null; recent?: SchoolSpellingWeek[] } | null) => {
+        if (!active || !data) return;
+        const weeks: SchoolSpellingWeek[] = [];
+        if (data.active) weeks.push(data.active);
+        if (Array.isArray(data.recent)) weeks.push(...data.recent);
+        if (weeks.length === 0) return;
+        setSchoolWeeks(weeks);
+        const first = data.active ?? weeks[0];
+        setActiveSchoolWeekId(first.id);
+        setSavedList({
+          title: first.title,
+          items: first.items,
+          updatedAt: Date.now(),
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isSchool]);
+
+  const selectSchoolWeek = (week: SchoolSpellingWeek) => {
+    setActiveSchoolWeekId(week.id);
+    setSavedList({
+      title: week.title,
+      items: week.items,
+      updatedAt: Date.now(),
+    });
+  };
 
   const currentEntry = roundEntries[currentIndex];
   const currentBankMatch = currentEntry ? bankMatchById[currentEntry.id] : undefined;
@@ -215,9 +268,29 @@ export function FridaySpellingsApp({
     }
   };
 
+  const reportFridayResult = useCallback(
+    (rows: AttemptRow[]) => {
+      if (rows.length === 0) return;
+      const okCount = rows.filter((r) => r.correct).length;
+      const skillId = activeSchoolWeek
+        ? sanitizeSkillId(`words.y${year}.friday_${activeSchoolWeek.weekStartIso}`)
+        : `words.y${year}.friday`;
+      recordSkillBatch({
+        subject: "words",
+        yearGroup: year,
+        skillId,
+        mode: sessionMode === "test" ? "test" : "practice",
+        correct: okCount,
+        total: rows.length,
+      });
+    },
+    [activeSchoolWeek, sessionMode, year]
+  );
+
   const handleNext = useCallback(() => {
     stopFridaySpeech();
     if (currentIndex + 1 >= roundEntries.length) {
+      reportFridayResult(attempts);
       setPhase("results");
       return;
     }
@@ -227,7 +300,7 @@ export function FridaySpellingsApp({
     setFeedback({ state: "typing" });
     setRecordedCurrent(false);
     setShowPicture(false);
-  }, [currentIndex, roundEntries.length]);
+  }, [attempts, currentIndex, reportFridayResult, roundEntries.length]);
 
   const handleSubmitTestWord = () => {
     if (!currentEntry) return;
@@ -237,6 +310,7 @@ export function FridaySpellingsApp({
     stopFridaySpeech();
     setIsDictating(false);
     if (currentIndex + 1 >= roundEntries.length) {
+      reportFridayResult(nextAttempts);
       setPhase("results");
       return;
     }
@@ -400,6 +474,26 @@ export function FridaySpellingsApp({
                       Friday Test
                     </button>
                   </div>
+
+                  {isSchool && schoolWeeks.length > 0 && (
+                    <div className="sub-actions-row" role="group" aria-label="School weekly spelling lists">
+                      {schoolWeeks.map((week, idx) => (
+                        <button
+                          key={week.id}
+                          type="button"
+                          className={`sub-chip${activeSchoolWeekId === week.id ? " chip--active" : ""}`}
+                          style={
+                            activeSchoolWeekId === week.id
+                              ? { backgroundColor: theme.accent, borderColor: theme.accent, color: "#FFFFFF" }
+                              : undefined
+                          }
+                          onClick={() => selectSchoolWeek(week)}
+                        >
+                          {idx === 0 ? `This Week: ${week.title}` : week.weekStartIso}
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   <div className="friday-preview-box" aria-label="Saved words">
                     <div className="friday-word-chips">

@@ -14,8 +14,17 @@ import {
 } from "./crypto";
 import { handleAnalyticsRequest } from "./tenantAnalytics";
 import { handleSeedDemoRequest } from "./tenantDemoSeed";
+import { readSchoolSettings } from "./tenantCalendar";
+import { handleFarmRequest } from "./tenantFarm";
+import { handleFocusRequest } from "./tenantFocus";
 import { handlePupilRequest } from "./tenantPupil";
 import { handleRosterRequest } from "./tenantRoster";
+import {
+  getSchoolLogoMeta,
+  handleSchoolLogoGet,
+  handleSettingsRequest,
+} from "./tenantSettings";
+import { handleSpellingsRequest } from "./tenantSpellings";
 import {
   handleTenantSupportInternal,
   handleTenantSupportPublic,
@@ -225,12 +234,28 @@ export async function handleTenantRequest(
 
   if (url.pathname === "/api/school/status" && request.method === "GET") {
     ensureSchema(sql);
+    const settings = readSchoolSettings(sql);
+    const logoMeta = getSchoolLogoMeta(sql);
     return noStoreJson({
       code: getMeta(sql, "code") ?? schoolCodeHeader ?? "",
       initialized: getMeta(sql, "initialized_at") !== null,
       dpaAccepted: getMeta(sql, "dpa_accepted_at") !== null,
       authModes: readAuthModes(sql, authModesHeader),
+      schoolName: settings.schoolName,
+      ...logoMeta,
     });
+  }
+
+  if (url.pathname === "/api/school/logo" && request.method === "GET") {
+    ensureSchema(sql);
+    return handleSchoolLogoGet(sql);
+  }
+
+  // --- Pupil farmyard (strictly school-tenant only) ---
+  if (url.pathname.startsWith("/api/school/pupil/farm")) {
+    ensureSchema(sql);
+    const farmRes = await handleFarmRequest(request, url, sql, isSecure);
+    if (farmRes) return farmRes;
   }
 
   // --- Pupil auth & attempt ingestion ---
@@ -468,10 +493,14 @@ export async function handleTenantRequest(
     }
 
     if (url.pathname === "/api/school/staff/me" && request.method === "GET") {
+      const settings = readSchoolSettings(sql);
+      const logoMeta = getSchoolLogoMeta(sql);
       return noStoreJson({
         staff,
         school: {
           code: getMeta(sql, "code") ?? schoolCodeHeader ?? "",
+          schoolName: settings.schoolName,
+          ...logoMeta,
           dpaAccepted: getMeta(sql, "dpa_accepted_at") !== null,
           dpaVersion: getMeta(sql, "dpa_version") ?? DPA_CURRENT_VERSION,
           authModes: readAuthModes(sql, authModesHeader),
@@ -733,6 +762,15 @@ export async function handleTenantRequest(
 
     const rosterRes = await handleRosterRequest(request, url, sql, staff, iterations);
     if (rosterRes) return rosterRes;
+
+    const settingsRes = await handleSettingsRequest(request, url, sql, staff);
+    if (settingsRes) return settingsRes;
+
+    const spellingsRes = await handleSpellingsRequest(request, url, sql, staff);
+    if (spellingsRes) return spellingsRes;
+
+    const focusRes = await handleFocusRequest(request, url, sql, staff);
+    if (focusRes) return focusRes;
 
     const analyticsRes = await handleAnalyticsRequest(request, url, sql, staff, isSecure);
     if (analyticsRes) return analyticsRes;

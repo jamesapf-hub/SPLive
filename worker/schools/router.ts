@@ -130,6 +130,12 @@ export async function handleSchoolsRequest(
     });
   }
 
+  if (url.pathname === "/api/school/logo" && request.method === "GET") {
+    const stub = env.getTenantStub(row.code);
+    const tenantRes = await stub.fetch("https://tenant/api/school/logo");
+    return withSchoolHeaders(tenantRes, row.code);
+  }
+
   const ssoRes = await handleSsoRequest(request, url, row.code, authModes, env);
   if (ssoRes) return ssoRes;
 
@@ -217,6 +223,15 @@ export async function handleSchoolsRequest(
       headers: request.headers,
     });
     const assetRes = await env.ASSETS.fetch(staffAssetReq);
+    return withSchoolHeaders(assetRes, row.code);
+  }
+
+  if (url.pathname === "/farm" || url.pathname === "/farm/") {
+    const farmAssetReq = new Request(new URL("/farm/index.html", url.origin), {
+      method: request.method,
+      headers: request.headers,
+    });
+    const assetRes = await env.ASSETS.fetch(farmAssetReq);
     return withSchoolHeaders(assetRes, row.code);
   }
 

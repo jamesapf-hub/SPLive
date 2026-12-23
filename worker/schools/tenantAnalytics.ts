@@ -1,3 +1,4 @@
+import { addDaysIso } from "./tenantCalendar";
 import {
   canAccessClass,
   clearSessionCookie,
@@ -542,6 +543,7 @@ export async function handleAnalyticsRequest(
       newAcademicYear?: unknown;
       deleteLeaverData?: unknown;
       classRenames?: unknown;
+      carrySpellingSchedules?: unknown;
     }>(request);
 
     const newAcademicYear =
@@ -553,6 +555,7 @@ export async function handleAnalyticsRequest(
     }
 
     const deleteLeaverData = body?.deleteLeaverData !== false;
+    const carrySpellingSchedules = body?.carrySpellingSchedules !== false;
     const classRenames =
       body?.classRenames && typeof body.classRenames === "object" && !Array.isArray(body.classRenames)
         ? (body.classRenames as Record<string, unknown>)
@@ -569,10 +572,37 @@ export async function handleAnalyticsRequest(
       for (const leaver of y6Pupils) {
         sql.exec("DELETE FROM attempt_batches WHERE pupil_id = ?", leaver.id);
         sql.exec("DELETE FROM pupil_skill_rollup WHERE pupil_id = ?", leaver.id);
+        sql.exec("DELETE FROM pupil_reward_events WHERE pupil_id = ?", leaver.id);
+        sql.exec("DELETE FROM pupil_wallet WHERE pupil_id = ?", leaver.id);
+        sql.exec("DELETE FROM pupil_farm WHERE pupil_id = ?", leaver.id);
         sql.exec("DELETE FROM pupils WHERE id = ?", leaver.id);
       }
     } else if (y6Pupils.length > 0) {
       sql.exec("UPDATE pupils SET active = 0 WHERE year_group = 6");
+    }
+
+    // Clear stale weekly focus pins & boosts for the new year while keeping monthly targets.
+    sql.exec(
+      "UPDATE class_focus SET focus_skill_id = NULL, focus_label = NULL, focus_starts_at = NULL, boost_until = NULL"
+    );
+
+    let shiftedSpellings = 0;
+    if (carrySpellingSchedules) {
+      const schedRows = sql
+        .exec<{ id: string; week_start_iso: string }>(
+          "SELECT id, week_start_iso FROM spelling_schedules WHERE archived = 0"
+        )
+        .toArray();
+      const now = Date.now();
+      for (const sr of schedRows) {
+        sql.exec(
+          "UPDATE spelling_schedules SET week_start_iso = ?, updated_at = ? WHERE id = ?",
+          addDaysIso(sr.week_start_iso, 364),
+          now,
+          sr.id
+        );
+        shiftedSpellings += 1;
+      }
     }
 
     const y6Classes = sql
@@ -617,6 +647,7 @@ export async function handleAnalyticsRequest(
       removedLeavers: y6Pupils.length,
       removedLeaverHandles: y6Pupils.map((p) => p.handle),
       deletedLeaverData: deleteLeaverData,
+      shiftedSpellings,
     });
   }
 

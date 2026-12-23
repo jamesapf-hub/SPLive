@@ -167,6 +167,62 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     details_json TEXT,
     created_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS pupil_wallet (
+    pupil_id TEXT PRIMARY KEY,
+    pocket_coins INTEGER NOT NULL DEFAULT 0,
+    savings_coins INTEGER NOT NULL DEFAULT 0,
+    water_drops INTEGER NOT NULL DEFAULT 0,
+    lifetime_coins INTEGER NOT NULL DEFAULT 0,
+    lifetime_harvests INTEGER NOT NULL DEFAULT 0,
+    pinned_goal_id TEXT,
+    coop_last_week_iso TEXT,
+    farm_minutes_today INTEGER NOT NULL DEFAULT 0,
+    farm_day_iso TEXT,
+    grownup_extended_iso TEXT,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS pupil_reward_events (
+    idempotency_key TEXT PRIMARY KEY,
+    pupil_id TEXT NOT NULL,
+    class_id TEXT NOT NULL,
+    month_key TEXT NOT NULL,
+    coins INTEGER NOT NULL DEFAULT 0,
+    water_drops INTEGER NOT NULL DEFAULT 0,
+    harvest_count INTEGER NOT NULL DEFAULT 0,
+    boosted INTEGER NOT NULL DEFAULT 0,
+    reason TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS class_focus (
+    class_id TEXT PRIMARY KEY,
+    monthly_target INTEGER NOT NULL DEFAULT 250,
+    focus_skill_id TEXT,
+    focus_label TEXT,
+    focus_starts_at INTEGER,
+    boost_until INTEGER,
+    updated_by TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS spelling_schedules (
+    id TEXT PRIMARY KEY,
+    scope_type TEXT NOT NULL CHECK (scope_type IN ('year','class')),
+    year_group INTEGER NOT NULL,
+    class_id TEXT,
+    week_start_iso TEXT NOT NULL,
+    title TEXT NOT NULL,
+    items_json TEXT NOT NULL,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    archived INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS pupil_farm (
+    pupil_id TEXT PRIMARY KEY,
+    plot_size INTEGER NOT NULL DEFAULT 4,
+    tiles_json TEXT NOT NULL,
+    unlocks_json TEXT NOT NULL DEFAULT '[]',
+    updated_at INTEGER NOT NULL
+  )`,
 ];
 
 export function ensureSchema(sql: SqlAdapter): void {
