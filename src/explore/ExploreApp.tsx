@@ -228,78 +228,103 @@ export function ExploreApp({
         </section>
       )}
 
-      {phase === "active" && q && (
-        <section className="card card--rainbow card--wide" aria-label={meta.label}>
-          <div className="top-bar">
-            <button type="button" className="back-link back-link--btn" onClick={() => setPhase("hub")}>
-              ← Subjects
-            </button>
-            <span className="q-label">
-              Q{index + 1}/{questions.length}
-            </span>
-            <A11yBar allowReadAloud onPrefsChange={setA11y} />
-          </div>
-
-          <h2 className="question-prompt">{q.prompt}</h2>
-          {q.visual && (
-            <div className="qm-visual-wrap">
-              <ExploreVisualSvg spec={q.visual} />
-            </div>
-          )}
-          {q.speakText && q.speakLang && (
-            <div style={{ marginBottom: 12 }}>
-              <button
-                type="button"
-                className="sub-chip"
-                onClick={() => speakForeignPhrase(q.speakText!, q.speakLang!)}
-              >
-                🔊 Listen: {q.speakText}
+      {phase === "active" && q && (() => {
+        const hasExtraLeft = Boolean(q.visual || (q.speakText && q.speakLang));
+        const shortChoices = q.choices.every((c) => c.length <= 24);
+        const isCorrect = picked !== null && picked === q.answer;
+        return (
+          <section
+            className={`card card--rainbow y6-q-card${
+              picked !== null ? (isCorrect ? " card--answer-correct" : " card--answer-wrong") : ""
+            }`}
+            aria-label={meta.label}
+          >
+            <div className="top-bar">
+              <button type="button" className="btn-ghost" onClick={() => setPhase("hub")}>
+                ← Back
               </button>
+              <span className="q-label">
+                Q{index + 1}/{questions.length}
+              </span>
+              <A11yBar allowReadAloud onPrefsChange={setA11y} />
             </div>
-          )}
 
-          <div className="y6-choices y6-choices--grid">
-            {q.choices.map((c) => {
-              let cls = "y6-choice-btn";
-              if (picked !== null) {
-                if (c === q.answer) cls += " y6-choice-btn--correct";
-                else if (c === picked) cls += " y6-choice-btn--wrong";
-              }
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  className={cls}
-                  disabled={picked !== null}
-                  onClick={() => choose(c)}
-                >
-                  {c}
-                </button>
-              );
-            })}
-          </div>
+            <div className="y6-q-body">
+              <div className="y6-q-left">
+                <div className={`y6-prompt-box${hasExtraLeft ? " y6-prompt-box--compact" : ""}`}>
+                  {q.prompt}
+                </div>
+                {q.visual && (
+                  <div className="y6-diagram-box">
+                    <ExploreVisualSvg spec={q.visual} />
+                  </div>
+                )}
+                {q.speakText && q.speakLang && (
+                  <div style={{ display: "flex", justifyContent: "center" }}>
+                    <button
+                      type="button"
+                      className="sub-chip"
+                      onClick={() => speakForeignPhrase(q.speakText!, q.speakLang!)}
+                    >
+                      🔊 Listen: {q.speakText}
+                    </button>
+                  </div>
+                )}
+              </div>
 
-          {picked !== null && (
-            <div
-              className={`feedback-box ${picked === q.answer ? "feedback-box--ok" : "feedback-box--wrong"}`}
-              role="status"
-            >
-              <p className="feedback-title">
-                {picked === q.answer ? "✓ Brilliant!" : `✕ Answer: ${q.answer}`}
-              </p>
-              <p className="feedback-hint">{q.explanation}</p>
-              <button
-                type="button"
-                className="btn-primary"
-                style={{ background: meta.accent, boxShadow: TONAL_BTN_SHADOW }}
-                onClick={next}
-              >
-                {isLast ? "See Results" : "Next →"}
-              </button>
+              <div className="y6-q-right">
+                <div className={shortChoices ? "y6-choices y6-choices--grid" : "y6-choices y6-choices--stack"}>
+                  {q.choices.map((c) => {
+                    const showOk = picked !== null && c === q.answer;
+                    const showBad = picked !== null && c === picked && c !== q.answer;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        disabled={picked !== null}
+                        className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                        onClick={() => choose(c)}
+                      >
+                        {showOk && <span className="y6-choice-check">✓</span>}
+                        {showBad && <span className="y6-choice-check">✗</span>}
+                        <span>{c}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="y6-feedback-slot y6-feedback-slot--choice">
+                  {picked !== null && (
+                    <div
+                      className={`feedback ${isCorrect ? "feedback--correct" : "feedback--wrong"}`}
+                      role="status"
+                    >
+                      <div className="feedback-head">
+                        <span className={`feedback-badge${isCorrect ? "" : " feedback-badge--wrong"}`}>
+                          {isCorrect ? "Correct!" : `Answer: ${q.answer}`}
+                        </span>
+                      </div>
+                      <p className="y6-explanation">{q.explanation}</p>
+                    </div>
+                  )}
+                  {picked !== null && (
+                    <div className="y6-q-actions">
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        style={{ background: meta.accent, boxShadow: TONAL_BTN_SHADOW }}
+                        onClick={next}
+                      >
+                        {isLast ? "See Results →" : "Next →"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          )}
-        </section>
-      )}
+          </section>
+        );
+      })()}
 
       {phase === "results" && (
         <QuizResultsView

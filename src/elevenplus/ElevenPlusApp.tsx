@@ -211,89 +211,118 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
         </section>
       )}
 
-      {phase === "active" && q && (
-        <section className={`card card--wide${isExamActive ? " card--exam" : " card--rainbow"}`} aria-label="11+ Question">
-          <div className="top-bar">
-            <button type="button" className="back-link back-link--btn" onClick={() => setPhase("start")}>
-              ← Back
-            </button>
-            <span className="q-label">
-              Q{index + 1}/{questions.length}
-              {isExamActive ? ` • ${fmtClock(remainingSec)}` : ""}
-            </span>
-            <A11yBar allowReadAloud onPrefsChange={setA11y} />
-          </div>
-
-          <h2 className="question-prompt">{q.prompt}</h2>
-          {q.clue && <p className="ep-clue-box">{q.clue}</p>}
-          {q.diagram && <NvrDiagram spec={q.diagram} uid={q.id} />}
-
-          {q.choiceTiles ? (
-            <div className="nvr-choice-grid">
-              {q.choiceTiles.map((tile, ci) => {
-                let cls = "nvr-choice-btn";
-                if (picked !== null) {
-                  if (ci === q.answerIndex) cls += " nvr-choice-btn--correct";
-                  else if (ci === picked) cls += " nvr-choice-btn--wrong";
-                }
-                return (
-                  <button
-                    key={ci}
-                    type="button"
-                    className={cls}
-                    disabled={picked !== null}
-                    onClick={() => choose(ci)}
-                    aria-label={`Option ${ci + 1}`}
-                  >
-                    <NvrTileSvg tile={tile} size={82} uid={`${q.id}-c${ci}`} />
-                  </button>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="y6-choices y6-choices--grid">
-              {q.choices?.map((c, ci) => {
-                let cls = "y6-choice-btn";
-                if (picked !== null) {
-                  if (ci === q.answerIndex) cls += " y6-choice-btn--correct";
-                  else if (ci === picked) cls += " y6-choice-btn--wrong";
-                }
-                return (
-                  <button
-                    key={c}
-                    type="button"
-                    className={cls}
-                    disabled={picked !== null}
-                    onClick={() => choose(ci)}
-                  >
-                    {c}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-
-          {picked !== null && (
-            <div
-              className={`feedback-box ${picked === q.answerIndex ? "feedback-box--ok" : "feedback-box--wrong"}`}
-              role="status"
-            >
-              <p className="feedback-title">
-                {picked === q.answerIndex ? "✓ Correct reasoning!" : "✕ Not quite"}
-              </p>
-              <p className="feedback-hint">{q.explanation}</p>
-              <button
-                type="button"
-                className="btn-primary"
-                style={!isExamActive ? { background: ACCENT, boxShadow: TONAL_BTN_SHADOW } : undefined}
-                onClick={next}
-              >
-                {isLast ? "See Results" : "Next Puzzle →"}
+      {phase === "active" && q && (() => {
+        const hasExtraLeft = Boolean(q.clue || q.diagram);
+        const shortChoices = Boolean(q.choices?.every((c) => c.length <= 24));
+        const isCorrect = picked !== null && picked === q.answerIndex;
+        return (
+          <section
+            className={`card ${isExamActive ? "card--exam" : "card--rainbow"} y6-q-card${
+              picked !== null ? (isCorrect ? " card--answer-correct" : " card--answer-wrong") : ""
+            }`}
+            aria-label="11+ Question"
+          >
+            <div className="top-bar">
+              <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>
+                ← Back
               </button>
+              <span className="q-label">
+                Q{index + 1}/{questions.length}
+                {isExamActive ? ` • ${fmtClock(remainingSec)}` : ""}
+              </span>
+              <A11yBar allowReadAloud onPrefsChange={setA11y} />
             </div>
-          )}
-        </section>
-      )}
+
+            <div className="y6-q-body">
+              <div className="y6-q-left">
+                <div className={`y6-prompt-box${hasExtraLeft ? " y6-prompt-box--compact" : ""}`}>
+                  {q.prompt}
+                </div>
+                {q.clue && <div className="y6-sentence-card">{q.clue}</div>}
+                {q.diagram && (
+                  <div className="y6-diagram-box">
+                    <NvrDiagram spec={q.diagram} uid={q.id} />
+                  </div>
+                )}
+              </div>
+
+              <div className="y6-q-right">
+                {q.choiceTiles ? (
+                  <div className="nvr-choice-grid">
+                    {q.choiceTiles.map((tile, ci) => {
+                      let cls = "nvr-choice-btn";
+                      if (picked !== null) {
+                        if (ci === q.answerIndex) cls += " nvr-choice-btn--correct";
+                        else if (ci === picked) cls += " nvr-choice-btn--wrong";
+                      }
+                      return (
+                        <button
+                          key={ci}
+                          type="button"
+                          className={cls}
+                          disabled={picked !== null}
+                          onClick={() => choose(ci)}
+                          aria-label={`Option ${ci + 1}`}
+                        >
+                          <NvrTileSvg tile={tile} size={82} uid={`${q.id}-c${ci}`} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className={shortChoices ? "y6-choices y6-choices--grid" : "y6-choices y6-choices--stack"}>
+                    {q.choices?.map((c, ci) => {
+                      const showOk = picked !== null && ci === q.answerIndex;
+                      const showBad = picked !== null && ci === picked && ci !== q.answerIndex;
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          disabled={picked !== null}
+                          className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                          onClick={() => choose(ci)}
+                        >
+                          {showOk && <span className="y6-choice-check">✓</span>}
+                          {showBad && <span className="y6-choice-check">✗</span>}
+                          <span>{c}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="y6-feedback-slot y6-feedback-slot--choice">
+                  {picked !== null && (
+                    <div
+                      className={`feedback ${isCorrect ? "feedback--correct" : "feedback--wrong"}`}
+                      role="status"
+                    >
+                      <div className="feedback-head">
+                        <span className={`feedback-badge${isCorrect ? "" : " feedback-badge--wrong"}`}>
+                          {isCorrect ? "Correct!" : "Not quite"}
+                        </span>
+                      </div>
+                      <p className="y6-explanation">{q.explanation}</p>
+                    </div>
+                  )}
+                  {picked !== null && (
+                    <div className="y6-q-actions">
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        style={!isExamActive ? { background: ACCENT, boxShadow: TONAL_BTN_SHADOW } : undefined}
+                        onClick={next}
+                      >
+                        {isLast ? "See Results →" : "Next Puzzle →"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {phase === "results" && (
         <QuizResultsView

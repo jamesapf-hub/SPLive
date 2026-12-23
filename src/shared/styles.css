@@ -151,6 +151,7 @@ body.exam-body {
 
 .card--answer-correct .y6-prompt-box,
 .card--answer-correct .y6-diagram-box,
+.card--answer-correct .y6-sentence-card,
 .card--answer-correct .gps-context-box,
 .card--answer-correct .word-input {
   background: #ffffff;
@@ -169,6 +170,7 @@ body.exam-body {
 
 .card--answer-wrong .y6-prompt-box,
 .card--answer-wrong .y6-diagram-box,
+.card--answer-wrong .y6-sentence-card,
 .card--answer-wrong .gps-context-box,
 .card--answer-wrong .word-input {
   background: #ffffff;
@@ -3678,6 +3680,51 @@ body.exam-body {
   box-shadow: 0 3px 0 #ef4444;
 }
 
+.y6-choices--stack {
+  flex: 0 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overflow: visible;
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  padding-bottom: 4px;
+}
+
+.y6-choice-btn--sentence {
+  padding: clamp(11px, 1.8dvh, 16px) 16px;
+  font-size: clamp(0.92rem, 1.85dvh, 1.06rem);
+  font-weight: 700;
+  line-height: 1.35;
+  box-shadow: 0 3px 0 var(--border);
+}
+
+.y6-choice-btn--sentence:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--border);
+}
+
+.y6-choice-btn--sentence.gps-choice-btn--ok {
+  box-shadow: 0 3px 0 #10b981;
+}
+
+.y6-choice-btn--sentence.gps-choice-btn--bad {
+  box-shadow: 0 3px 0 #ef4444;
+}
+
+.y6-sentence-card {
+  width: 100%;
+  background: #ffffff;
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: clamp(12px, 2dvh, 20px) clamp(14px, 2vw, 22px);
+  font-size: clamp(0.98rem, 2dvh, 1.18rem);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink);
+  text-align: center;
+}
+
 .y6-textarea {
   width: 100%;
   min-height: 74px;
@@ -4550,7 +4597,8 @@ body.exam-body {
 
   .y6-q-left > .y6-q-badges,
   .y6-q-left > .y6-prompt-box,
-  .y6-q-left > .y6-diagram-box {
+  .y6-q-left > .y6-diagram-box,
+  .y6-q-left > .y6-sentence-card {
     width: 100%;
     max-width: 540px;
     margin-left: auto;

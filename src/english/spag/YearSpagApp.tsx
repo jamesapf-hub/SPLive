@@ -256,92 +256,105 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
         </section>
       )}
 
-      {phase === "active" && q && (
-        <section
-          className={`card card--wide${isExamActive ? " card--exam" : " card--rainbow"}`}
-          aria-label={heading}
-        >
-          <div className="top-bar">
-            <button type="button" className="back-link back-link--btn" onClick={() => setPhase("start")}>
-              ← Back
-            </button>
-            <span className="q-label">
-              Q{index + 1}/{questions.length}
-              {isExamActive ? ` • ${formatClock(remainingSec)}` : ""}
-            </span>
-            <div className="top-bar-right">
-              <button
-                type="button"
-                className="sub-chip"
-                onClick={() =>
-                  speakQuestionText(
-                    q.audioText ?? (q.sentence ? `${q.prompt} ${q.sentence}` : q.prompt),
-                    index + 1,
-                    a11y.readSpeed
-                  )
-                }
-                aria-label="Read question aloud"
-              >
-                🔊
+      {phase === "active" && q && (() => {
+        const shortChoices = q.choices.every((c) => c.length <= 24);
+        return (
+          <section
+            className={`card ${isExamActive ? "card--exam" : "card--rainbow"} y6-q-card${
+              checked !== null ? (checked ? " card--answer-correct" : " card--answer-wrong") : ""
+            }`}
+            aria-label={heading}
+          >
+            <div className="top-bar">
+              <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>
+                ← Back
               </button>
-              <A11yBar allowReadAloud onPrefsChange={setA11y} />
-            </div>
-          </div>
-
-          <div className="progress-track" aria-hidden="true">
-            <div
-              className="progress-fill"
-              style={{
-                width: `${((index + (checked !== null ? 1 : 0)) / questions.length) * 100}%`,
-                background: isExamActive ? "#1e293b" : theme.accent,
-              }}
-            />
-          </div>
-
-          <h2 className="question-prompt">{q.prompt}</h2>
-          {q.sentence && <p className="sentence-box">{q.sentence}</p>}
-
-          <div className="y6-choices y6-choices--grid">
-            {q.choices.map((c) => {
-              const isPick = selected === c;
-              const isAns = c === q.answer;
-              let cls = "y6-choice-btn";
-              if (checked !== null) {
-                if (isAns) cls += " y6-choice-btn--correct";
-                else if (isPick) cls += " y6-choice-btn--wrong";
-              }
-              return (
+              <span className="q-label">
+                Q{index + 1}/{questions.length}
+                {isExamActive ? ` • ${formatClock(remainingSec)}` : ""}
+              </span>
+              <div className="top-right">
                 <button
-                  key={c}
                   type="button"
-                  className={cls}
-                  disabled={checked !== null}
-                  onClick={() => handleChoose(c)}
+                  className="sub-chip"
+                  onClick={() =>
+                    speakQuestionText(
+                      q.audioText ?? (q.sentence ? `${q.prompt} ${q.sentence}` : q.prompt),
+                      index + 1,
+                      a11y.readSpeed
+                    )
+                  }
+                  aria-label="Read question aloud"
                 >
-                  {c}
+                  🔊
                 </button>
-              );
-            })}
-          </div>
-
-          {checked !== null && (
-            <div className={`feedback-box ${checked ? "feedback-box--ok" : "feedback-box--wrong"}`} role="status">
-              <p className="feedback-title">
-                {checked ? "✓ Spot on!" : `✕ Answer: ${q.answer}`}
-              </p>
-              <p className="feedback-hint">{q.explanation}</p>
-              <button
-                type="button"
-                className="btn-primary"
-                style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
-                onClick={next}
-              >
-                {isLast ? "See Results" : "Next Question →"}
-              </button>
+                <A11yBar allowReadAloud onPrefsChange={setA11y} />
+              </div>
             </div>
-          )}
-        </section>
-      )}
+
+            <div className="y6-q-body">
+              <div className="y6-q-left">
+                <div className={`y6-prompt-box${q.sentence ? " y6-prompt-box--compact" : ""}`}>
+                  {q.prompt}
+                </div>
+                {q.sentence && <div className="y6-sentence-card">{q.sentence}</div>}
+              </div>
+
+              <div className="y6-q-right">
+                <div className={shortChoices ? "y6-choices y6-choices--grid" : "y6-choices y6-choices--stack"}>
+                  {q.choices.map((c) => {
+                    const isPick = selected === c;
+                    const isAns = c === q.answer;
+                    const showOk = checked !== null && isAns;
+                    const showBad = checked !== null && isPick && !isAns;
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        disabled={checked !== null}
+                        className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                        onClick={() => handleChoose(c)}
+                      >
+                        {showOk && <span className="y6-choice-check">✓</span>}
+                        {showBad && <span className="y6-choice-check">✗</span>}
+                        <span>{c}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="y6-feedback-slot y6-feedback-slot--choice">
+                  {checked !== null && (
+                    <div
+                      className={`feedback ${checked ? "feedback--correct" : "feedback--wrong"}`}
+                      role="status"
+                    >
+                      <div className="feedback-head">
+                        <span className={`feedback-badge${checked ? "" : " feedback-badge--wrong"}`}>
+                          {checked ? "Correct!" : `Answer: ${q.answer}`}
+                        </span>
+                      </div>
+                      <p className="y6-explanation">{q.explanation}</p>
+                    </div>
+                  )}
+                  {checked !== null && (
+                    <div className="y6-q-actions">
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
+                        onClick={next}
+                      >
+                        {isLast ? "See Results →" : "Next Question →"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {phase === "results" && (
         <QuizResultsView
