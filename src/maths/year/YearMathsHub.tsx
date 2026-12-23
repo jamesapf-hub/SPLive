@@ -3,9 +3,11 @@ import { DailyBlastApp } from "../../daily/DailyBlastApp";
 import type { BlastYear } from "../../daily/blastBuilder";
 import { ElevenPlusApp } from "../../elevenplus/ElevenPlusApp";
 import { ExploreApp } from "../../explore/ExploreApp";
+import type { YearCurriculumConfig } from "../../explore/curriculumConfig";
 import { IconTileGrid } from "../../shared/IconTileGrid";
 import { InstallShareRow } from "../../shared/InstallShareRow";
 import { PageHeader } from "../../shared/PageHeader";
+import { useSchoolYearCurriculum } from "../../shared/schoolCurriculum";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
 import { YEAR_THEME, type SchoolYear } from "../../shared/yearMeta";
@@ -27,27 +29,31 @@ interface HubTile {
   border: string;
 }
 
-function getTilesForYear(year: SchoolYear): HubTile[] {
+function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): HubTile[] {
   const theme = YEAR_THEME[year];
-  const exploreTile: HubTile = {
-    view: "explore",
-    icon: "🌍",
-    title: "Explore",
-    sub: year <= 2 ? "KS1 Science, Geography & History" : "Science, Geography, History & Languages",
-    accent: "#0284C7",
-    bg: "#F0F9FF",
-    border: "#BAE6FD",
-  };
-  const elevenPlusTile: HubTile = {
-    view: "elevenplus",
-    icon: "🧩",
-    title: "11+ Prep",
-    sub: "Non-verbal, spatial & verbal reasoning",
-    accent: "#4F46E5",
-    bg: "#EEF2FF",
-    border: "#C7D2FE",
-  };
-  const extras: HubTile[] = year >= 5 ? [exploreTile, elevenPlusTile] : [exploreTile];
+  const extras: HubTile[] = [];
+  if (curriculum.exploreEnabled && curriculum.exploreTopics.length > 0) {
+    extras.push({
+      view: "explore",
+      icon: "🌍",
+      title: "Explore",
+      sub: year <= 2 ? "KS1 Science, Geography & History" : "Science, Geography, History & Languages",
+      accent: "#0284C7",
+      bg: "#F0F9FF",
+      border: "#BAE6FD",
+    });
+  }
+  if (curriculum.elevenPlusEnabled) {
+    extras.push({
+      view: "elevenplus",
+      icon: "🧩",
+      title: "11+ Prep",
+      sub: "Non-verbal, spatial & verbal reasoning",
+      accent: "#4F46E5",
+      bg: "#EEF2FF",
+      border: "#C7D2FE",
+    });
+  }
 
   if (year === 4) {
     return [
@@ -124,15 +130,19 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
         bg: theme.bg,
         border: theme.border,
       },
-      {
-        view: "sats",
-        icon: "📝",
-        title: "KS1 Mocks",
-        sub: "Original Y2 SATs-format mocks",
-        accent: "#1E293B",
-        bg: "#F1F5F9",
-        border: "#CBD5E1",
-      },
+      ...(curriculum.ks1MocksEnabled
+        ? [
+            {
+              view: "sats" as const,
+              icon: "📝",
+              title: "KS1 Mocks",
+              sub: "Original Y2 SATs-format mocks",
+              accent: "#1E293B",
+              bg: "#F1F5F9",
+              border: "#CBD5E1",
+            },
+          ]
+        : []),
       {
         view: "blast",
         icon: "⚡",
@@ -177,11 +187,12 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
 
 export function YearMathsHub({ year }: { year: SchoolYear }) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
+  const yearCurriculum = useSchoolYearCurriculum(year);
   const [view, setView] = useState<View>("hub");
   const [copied, setCopied] = useState(false);
   const yearLabel = YEAR_THEME[year].label;
 
-  const tiles = getTilesForYear(year);
+  const tiles = getTilesForYear(year, yearCurriculum);
 
   const handleShare = async () => {
     const ok = await copyShareUrl({});
@@ -206,6 +217,7 @@ export function YearMathsHub({ year }: { year: SchoolYear }) {
       <ExploreApp
         initialStage={year <= 2 ? "ks1" : "ks2"}
         backLabel={`← ${yearLabel}`}
+        yearCurriculum={yearCurriculum}
         onExit={() => setView("hub")}
       />
     );

@@ -4,7 +4,7 @@ import { generateElevenPlusQuestions } from "../elevenplus/generator";
 import { NvrDiagram } from "../elevenplus/nvrSvg";
 import type { ElevenPlusTopic } from "../elevenplus/types";
 import { generateExploreQuestions } from "../explore/generator";
-import type { ExploreStage, ExploreSubject, LanguageChoice } from "../explore/types";
+import type { ExploreStage, ExploreSubject, ExploreTopicId, LanguageChoice } from "../explore/types";
 import { generateCewDrill, generateYearSpag } from "../english/spag/spagGenerator";
 import type { SpagTopic, SpagYear } from "../english/spag/types";
 import { QuickMathsVisual, hasQuickMathsVisual } from "../maths/quick/VisualMathsSvg";
@@ -57,6 +57,7 @@ type WorksheetModalProps =
       subject: ExploreSubject;
       stage: ExploreStage | "all";
       language: LanguageChoice;
+      allowedTopics?: readonly ExploreTopicId[];
       onClose: () => void;
     };
 
@@ -476,13 +477,13 @@ function BlastWorksheet({ year, onClose }: { year: BlastYear; onClose: () => voi
   );
 }
 
-function ExploreWorksheet({ subject, stage, language, onClose }: { subject: ExploreSubject; stage: ExploreStage | "all"; language: LanguageChoice; onClose: () => void }) {
-  const [qs, setQs] = useState(() => generateExploreQuestions(subject, stage, language, 8));
+function ExploreWorksheet({ subject, stage, language, allowedTopics, onClose }: { subject: ExploreSubject; stage: ExploreStage | "all"; language: LanguageChoice; allowedTopics?: readonly ExploreTopicId[]; onClose: () => void }) {
+  const [qs, setQs] = useState(() => generateExploreQuestions(subject, stage, language, 8, undefined, allowedTopics));
   return (
     <GenericChoiceWorksheet
       title={`Explore ${subject.charAt(0).toUpperCase() + subject.slice(1)} Practice Sheet`}
       items={qs.map((q) => ({ prompt: q.prompt, choices: q.choices, answer: q.answer }))}
-      onRegenerate={() => setQs(generateExploreQuestions(subject, stage, language, 8))}
+      onRegenerate={() => setQs(generateExploreQuestions(subject, stage, language, 8, undefined, allowedTopics))}
       onClose={onClose}
     />
   );
@@ -509,7 +510,7 @@ export function WorksheetModal(props: WorksheetModalProps) {
     return <BlastWorksheet year={props.year} onClose={props.onClose} />;
   }
   if (props.kind === "explore") {
-    return <ExploreWorksheet subject={props.subject} stage={props.stage} language={props.language} onClose={props.onClose} />;
+    return <ExploreWorksheet subject={props.subject} stage={props.stage} language={props.language} allowedTopics={props.allowedTopics} onClose={props.onClose} />;
   }
   return (
     <SpellingWorksheet

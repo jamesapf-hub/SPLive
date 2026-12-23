@@ -1,6 +1,6 @@
 import { useEffect, useState, type MouseEvent } from "react";
 
-export type StaffTab = "overview" | "heatmap" | "pupils" | "spellings" | "staff" | "rollover";
+export type StaffTab = "overview" | "heatmap" | "pupils" | "spellings" | "curriculum" | "staff" | "rollover";
 export type StaffThemePreference = "light" | "dark" | "system";
 
 interface StaffSidebarProps {
@@ -101,6 +101,17 @@ function SpellingsIcon() {
     <svg className="staff-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
       <path d="m9 10 2 2 4-4" />
+    </svg>
+  );
+}
+
+function CurriculumIcon() {
+  return (
+    <svg className="staff-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="3" y="3" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3" width="7" height="7" rx="1.5" />
+      <rect x="3" y="14" width="7" height="7" rx="1.5" />
+      <rect x="14" y="14" width="7" height="7" rx="1.5" />
     </svg>
   );
 }
@@ -331,6 +342,17 @@ export function StaffSidebar({
           >
             <SpellingsIcon />
             {!collapsed && <span className="staff-nav-label">Spellings</span>}
+          </a>
+
+          <a
+            href={buildTabHref("curriculum")}
+            className={`staff-nav-item${activeTab === "curriculum" ? " staff-nav-item--active" : ""}`}
+            aria-current={activeTab === "curriculum" ? "page" : undefined}
+            onClick={(e) => handleNavClick(e, "curriculum")}
+            title={collapsed ? "Curriculum" : undefined}
+          >
+            <CurriculumIcon />
+            {!collapsed && <span className="staff-nav-label">Curriculum</span>}
           </a>
 
           {isAdmin && (

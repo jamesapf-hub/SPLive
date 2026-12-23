@@ -2,6 +2,22 @@ export type ExploreSubject = "science" | "geography" | "history" | "languages";
 export type ExploreStage = "ks1" | "ks2";
 export type LanguageChoice = "french" | "spanish";
 
+export type ExploreTopicId =
+  | "sci_plants_animals"
+  | "sci_materials"
+  | "sci_magnets"
+  | "sci_circuits"
+  | "sci_states"
+  | "sci_body_space"
+  | "geo_uk_world"
+  | "geo_weather_water"
+  | "geo_compass_maps"
+  | "his_ks1_events"
+  | "his_romans_vikings"
+  | "his_tudors_victorians"
+  | "lang_french"
+  | "lang_spanish";
+
 export interface ExploreVisualSpec {
   circuit?: "bulb" | "cell" | "switch_open" | "switch_closed" | "buzzer" | "motor";
   particles?: "solid" | "liquid" | "gas";
@@ -15,6 +31,7 @@ export interface ExploreQuestion {
   id: string;
   subject: ExploreSubject;
   stage: ExploreStage;
+  topic: ExploreTopicId;
   language?: LanguageChoice;
   prompt: string;
   choices: string[];

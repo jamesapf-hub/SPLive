@@ -1472,6 +1472,116 @@ html.dark .staff-kpi-value--mint {
 }
 
 /* ============================================================================
+ * Curriculum & Explore Topic Controls
+ * ============================================================================ */
+
+.curriculum-year-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0 1.25rem;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-overlay);
+}
+
+.curriculum-year-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.7rem 0.85rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.curriculum-year-tab:hover {
+  color: var(--ink);
+}
+
+.curriculum-year-tab--active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.curriculum-year-count {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+.curriculum-modules-grid,
+.curriculum-topics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.curriculum-subject-heading {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.curriculum-topic-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-tint);
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.curriculum-topic-card input[type="checkbox"] {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.curriculum-topic-card--on {
+  border-color: var(--accent);
+  background: var(--surface-overlay);
+}
+
+.curriculum-topic-card--dim {
+  opacity: 0.62;
+}
+
+.curriculum-topic-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.curriculum-topic-title-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.curriculum-topic-badge {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+/* ============================================================================
  * Responsive & Print Rules
  * ============================================================================ */
 

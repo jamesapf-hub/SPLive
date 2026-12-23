@@ -1,4 +1,5 @@
 import type { EncryptedRosterVault } from "../cryptoVault";
+import type { SchoolCurriculumMap } from "../../explore/curriculumConfig";
 import type { StaffAuthMode } from "../tenantHost";
 
 export type StaffRole = "admin" | "slt" | "teacher";
@@ -217,6 +218,7 @@ export interface SchoolSettings {
     farmDailyCapMins: number;
     allowGrownupExtension: boolean;
   };
+  curriculum: SchoolCurriculumMap;
 }
 
 export interface SchoolSettingsResponse {

@@ -1,3 +1,8 @@
+import {
+  cloneDefaultCurriculum,
+  normalizeCurriculum,
+  type SchoolCurriculumMap,
+} from "../../src/explore/curriculumConfig";
 import { getMeta, setMeta, type AuthenticatedStaff, type SqlAdapter } from "./tenantSchema";
 
 export interface HolidayBlock {
@@ -30,6 +35,7 @@ export interface SchoolSettings {
   holidays: HolidayBlock[];
   bonusWindow: BonusWindowSettings;
   farm: FarmSettings;
+  curriculum: SchoolCurriculumMap;
 }
 
 export const DEFAULT_SCHOOL_SETTINGS: SchoolSettings = {
@@ -51,6 +57,7 @@ export const DEFAULT_SCHOOL_SETTINGS: SchoolSettings = {
     farmDailyCapMins: 20,
     allowGrownupExtension: true,
   },
+  curriculum: cloneDefaultCurriculum(),
 };
 
 export interface LondonDateParts {
@@ -240,6 +247,7 @@ export function cloneDefaultSchoolSettings(): SchoolSettings {
     holidays: [],
     bonusWindow: { ...DEFAULT_SCHOOL_SETTINGS.bonusWindow },
     farm: { ...DEFAULT_SCHOOL_SETTINGS.farm },
+    curriculum: cloneDefaultCurriculum(),
   };
 }
 
@@ -312,6 +320,8 @@ export function normalizeSchoolSettings(raw: unknown): SchoolSettings {
       allowGrownupExtension: fm.allowGrownupExtension !== false,
     };
   }
+
+  base.curriculum = normalizeCurriculum(obj.curriculum);
 
   return base;
 }

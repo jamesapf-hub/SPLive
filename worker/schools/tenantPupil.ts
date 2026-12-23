@@ -499,6 +499,7 @@ export async function handlePupilRequest(
       },
       weeklyFocus,
       activeSpelling,
+      curriculum: settings.curriculum,
       bonusWindow: {
         ...bonusWindow,
         dailyBoostCap: settings.bonusWindow.dailyBoostCap,

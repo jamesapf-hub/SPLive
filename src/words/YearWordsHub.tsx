@@ -8,9 +8,11 @@ import { PhonicsApp } from "../english/phonics/PhonicsApp";
 import { ReadingApp } from "../english/reading/ReadingApp";
 import { getReadingPassagesForYear } from "../english/reading/passages";
 import { ExploreApp } from "../explore/ExploreApp";
+import type { YearCurriculumConfig } from "../explore/curriculumConfig";
 import { IconTileGrid } from "../shared/IconTileGrid";
 import { InstallShareRow } from "../shared/InstallShareRow";
 import { PageHeader } from "../shared/PageHeader";
+import { useSchoolYearCurriculum } from "../shared/schoolCurriculum";
 import { copyShareUrl } from "../shared/shareLink";
 import { usePwa } from "../shared/usePwa";
 import { useVoice } from "../shared/voice";
@@ -37,27 +39,35 @@ interface HubTile {
   border: string;
 }
 
-function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | null): HubTile[] {
+function getTilesForYear(
+  year: SchoolYear,
+  savedFriday: FridaySpellingList | null,
+  curriculum: YearCurriculumConfig
+): HubTile[] {
   const theme = YEAR_THEME[year];
-  const exploreTile: HubTile = {
-    view: "explore",
-    icon: "🌍",
-    title: "Explore",
-    sub: year <= 2 ? "KS1 Science, Geography & History" : "Science, Geography, History & Languages",
-    accent: "#0284C7",
-    bg: "#F0F9FF",
-    border: "#BAE6FD",
-  };
-  const elevenPlusTile: HubTile = {
-    view: "elevenplus",
-    icon: "🧩",
-    title: "11+ Prep",
-    sub: "Non-verbal, spatial & verbal reasoning",
-    accent: "#4F46E5",
-    bg: "#EEF2FF",
-    border: "#C7D2FE",
-  };
-  const extras: HubTile[] = year >= 5 ? [exploreTile, elevenPlusTile] : [exploreTile];
+  const extras: HubTile[] = [];
+  if (curriculum.exploreEnabled && curriculum.exploreTopics.length > 0) {
+    extras.push({
+      view: "explore",
+      icon: "🌍",
+      title: "Explore",
+      sub: year <= 2 ? "KS1 Science, Geography & History" : "Science, Geography, History & Languages",
+      accent: "#0284C7",
+      bg: "#F0F9FF",
+      border: "#BAE6FD",
+    });
+  }
+  if (curriculum.elevenPlusEnabled) {
+    extras.push({
+      view: "elevenplus",
+      icon: "🧩",
+      title: "11+ Prep",
+      sub: "Non-verbal, spatial & verbal reasoning",
+      accent: "#4F46E5",
+      bg: "#EEF2FF",
+      border: "#C7D2FE",
+    });
+  }
   const readingCount = getReadingPassagesForYear(year).length;
   const readingSub =
     year === 0
@@ -240,6 +250,7 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
 
 export function YearWordsHub({ year }: { year: SchoolYear }) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
+  const yearCurriculum = useSchoolYearCurriculum(year);
   const [voice] = useVoice();
   const [sharedFriday] = useState<FridaySpellingList | null>(() =>
     typeof window !== "undefined" ? decodeFridayListHash(window.location.hash) : null
@@ -269,7 +280,7 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
   const audioYear = (year >= 2 ? year : 3) as YearLevel;
   const offlineAudio = useOfflineAudio(audioYear, year >= 2 && isOnline, voice);
 
-  const tiles = getTilesForYear(year, savedFriday);
+  const tiles = getTilesForYear(year, savedFriday, yearCurriculum);
 
   const handleShare = async () => {
     const ok = await copyShareUrl({});
@@ -294,6 +305,7 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
       <ExploreApp
         initialStage={year <= 2 ? "ks1" : "ks2"}
         backLabel={`← ${yearLabel}`}
+        yearCurriculum={yearCurriculum}
         onExit={() => setView("hub")}
       />
     );

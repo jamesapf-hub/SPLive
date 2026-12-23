@@ -13,5 +13,12 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["worker", "src/tv/protocol.ts", "src/school/tenantHost.ts", "src/school/handleGenerator.ts"]
+  "include": [
+    "worker",
+    "src/tv/protocol.ts",
+    "src/school/tenantHost.ts",
+    "src/school/handleGenerator.ts",
+    "src/explore/types.ts",
+    "src/explore/curriculumConfig.ts"
+  ]
 }

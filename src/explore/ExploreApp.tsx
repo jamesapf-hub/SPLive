@@ -13,6 +13,7 @@ import {
 } from "../shared/a11y";
 import { recordSkillBatch } from "../shared/schoolSession";
 import { TONAL_BTN_SHADOW } from "../shared/yearMeta";
+import { EXPLORE_TOPICS, type YearCurriculumConfig } from "./curriculumConfig";
 import { ExploreVisualSvg } from "./ExploreSvg";
 import { generateExploreQuestions } from "./generator";
 import { speakForeignPhrase } from "./languagesData";
@@ -33,13 +34,36 @@ interface ExploreAppProps {
   initialStage?: ExploreStage | "all";
   backLabel?: string;
   onExit?: () => void;
+  yearCurriculum?: YearCurriculumConfig;
 }
 
-export function ExploreApp({ initialStage = "all", backLabel, onExit }: ExploreAppProps = {}) {
+export function ExploreApp({
+  initialStage = "all",
+  backLabel,
+  onExit,
+  yearCurriculum,
+}: ExploreAppProps = {}) {
+  const allowedTopics = yearCurriculum?.exploreTopics;
+  const allowFrench = allowedTopics ? allowedTopics.includes("lang_french") : true;
+  const allowSpanish = allowedTopics ? allowedTopics.includes("lang_spanish") : true;
+  const bothLangsAllowed = allowFrench && allowSpanish;
+  const initialLanguage: LanguageChoice =
+    allowFrench && !allowSpanish
+      ? "french"
+      : allowSpanish && !allowFrench
+        ? "spanish"
+        : yearCurriculum?.defaultLanguage ?? "french";
+
+  const visibleSubjects: ExploreSubject[] = allowedTopics
+    ? (["science", "geography", "history", "languages"] as const).filter((sub) =>
+        EXPLORE_TOPICS.some((t) => t.subject === sub && allowedTopics.includes(t.id))
+      )
+    : (Object.keys(SUBJECT_META) as ExploreSubject[]);
+
   const [phase, setPhase] = useState<"hub" | "active" | "results">("hub");
-  const [subject, setSubject] = useState<ExploreSubject>("science");
+  const [subject, setSubject] = useState<ExploreSubject>(() => visibleSubjects[0] ?? "science");
   const [stage, setStage] = useState<ExploreStage | "all">(initialStage);
-  const [language, setLanguage] = useState<LanguageChoice>("french");
+  const [language, setLanguage] = useState<LanguageChoice>(initialLanguage);
   const [questions, setQuestions] = useState<ExploreQuestion[]>([]);
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
@@ -78,9 +102,19 @@ export function ExploreApp({ initialStage = "all", backLabel, onExit }: ExploreA
     });
   }, [phase, results, subject, stage]);
 
+  const safeLanguage: LanguageChoice =
+    allowFrench && !allowSpanish
+      ? "french"
+      : allowSpanish && !allowFrench
+        ? "spanish"
+        : language;
+  const safeSubject: ExploreSubject = visibleSubjects.includes(subject)
+    ? subject
+    : (visibleSubjects[0] ?? "science");
+
   const startSubject = (sub: ExploreSubject) => {
     setSubject(sub);
-    setQuestions(generateExploreQuestions(sub, stage, language, 8));
+    setQuestions(generateExploreQuestions(sub, stage, safeLanguage, 8, undefined, allowedTopics));
     setIndex(0);
     setPicked(null);
     setResults([]);
@@ -124,47 +158,64 @@ export function ExploreApp({ initialStage = "all", backLabel, onExit }: ExploreA
           <p className="subtitle">Bite-sized UK Primary Science, Geography, History &amp; KS2 Languages.</p>
 
           <div className="reading-filter-row" style={{ marginBottom: 12 }}>
-            {(["all", "ks1", "ks2"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`sub-chip${stage === s ? " chip--purple" : ""}`}
-                onClick={() => setStage(s)}
-              >
-                {s === "all" ? "All Years" : s.toUpperCase()}
-              </button>
-            ))}
-            <button
-              type="button"
-              className={`sub-chip${language === "french" ? " chip--purple" : ""}`}
-              onClick={() => setLanguage("french")}
-            >
-              🇫🇷 French
-            </button>
-            <button
-              type="button"
-              className={`sub-chip${language === "spanish" ? " chip--purple" : ""}`}
-              onClick={() => setLanguage("spanish")}
-            >
-              🇪🇸 Spanish
-            </button>
+            {!yearCurriculum &&
+              (["all", "ks1", "ks2"] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className={`sub-chip${stage === s ? " chip--purple" : ""}`}
+                  onClick={() => setStage(s)}
+                >
+                  {s === "all" ? "All Years" : s.toUpperCase()}
+                </button>
+              ))}
+            {bothLangsAllowed && (
+              <>
+                <button
+                  type="button"
+                  className={`sub-chip${safeLanguage === "french" ? " chip--purple" : ""}`}
+                  onClick={() => setLanguage("french")}
+                >
+                  🇫🇷 French
+                </button>
+                <button
+                  type="button"
+                  className={`sub-chip${safeLanguage === "spanish" ? " chip--purple" : ""}`}
+                  onClick={() => setLanguage("spanish")}
+                >
+                  🇪🇸 Spanish
+                </button>
+              </>
+            )}
             <button type="button" className="sub-chip" onClick={() => setShowSheet(true)}>
               🖨 Print Sheet
             </button>
           </div>
           {showSheet && (
-            <WorksheetModal kind="explore" subject={subject} stage={stage} language={language} onClose={() => setShowSheet(false)} />
+            <WorksheetModal
+              kind="explore"
+              subject={safeSubject}
+              stage={stage}
+              language={safeLanguage}
+              allowedTopics={allowedTopics}
+              onClose={() => setShowSheet(false)}
+            />
           )}
 
           <IconTileGrid
             ariaLabel="Choose subject"
-            items={(Object.keys(SUBJECT_META) as ExploreSubject[]).map((key) => {
+            items={visibleSubjects.map((key) => {
               const m = SUBJECT_META[key];
+              const subText = allowedTopics
+                ? EXPLORE_TOPICS.filter((t) => t.subject === key && allowedTopics.includes(t.id))
+                    .map((t) => t.shortLabel)
+                    .join(", ")
+                : m.sub;
               return {
                 id: key,
                 icon: m.emoji,
                 title: m.label,
-                sub: m.sub,
+                sub: subText || m.sub,
                 accent: m.accent,
                 bg: m.bg,
                 border: m.border,

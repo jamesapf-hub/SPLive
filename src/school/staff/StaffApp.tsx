@@ -6,6 +6,7 @@ import {
 } from "../cryptoVault";
 import type { StaffAuthMode } from "../tenantHost";
 import { staffApi, type ClassRecord, type SchoolContext, type StaffProfile } from "./api";
+import { CurriculumTab } from "./CurriculumTab";
 import { HeatmapTab } from "./HeatmapTab";
 import { MfaSettingsModal } from "./MfaSettingsModal";
 import { PupilRosterTab } from "./PupilRosterTab";
@@ -27,13 +28,23 @@ const TAB_TITLES: Record<StaffTab, string> = {
   heatmap: "Heatmaps",
   pupils: "Classes & Pupils",
   spellings: "Spellings",
+  curriculum: "Curriculum",
   staff: "Staff & Access",
   rollover: "Rollover & Data",
 };
 
 function readInitialTab(): StaffTab {
   const raw = new URLSearchParams(window.location.search).get("tab");
-  if (raw === "heatmap" || raw === "pupils" || raw === "spellings" || raw === "staff" || raw === "rollover") return raw;
+  if (
+    raw === "heatmap" ||
+    raw === "pupils" ||
+    raw === "spellings" ||
+    raw === "curriculum" ||
+    raw === "staff" ||
+    raw === "rollover"
+  ) {
+    return raw;
+  }
   return "overview";
 }
 
@@ -510,6 +521,8 @@ export function StaffApp() {
               role={staff.role}
               onOpenSettings={() => setShowSettingsModal(true)}
             />
+          ) : resolvedTab === "curriculum" ? (
+            <CurriculumTab />
           ) : resolvedTab === "staff" ? (
             <StaffUsersTab authModes={school.authModes} classes={classes} />
           ) : (
