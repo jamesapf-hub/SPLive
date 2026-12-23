@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../shared/A11yBar";
-import { CertificateModal } from "../shared/CertificateModal";
 import { IconTileGrid } from "../shared/IconTileGrid";
 import { PageHeader } from "../shared/PageHeader";
+import { QuizResultsView } from "../shared/QuizResultsView";
 import type { TileIconName } from "../shared/TileIcon";
 import { WorksheetModal } from "../shared/WorksheetModal";
-import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import {
   loadA11yPrefs,
   speakQuestionText,
@@ -69,7 +68,6 @@ export function ExploreApp({
   const [index, setIndex] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [results, setResults] = useState<Array<{ q: ExploreQuestion; ok: boolean }>>([]);
-  const [showCert, setShowCert] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
   const reportedRef = useRef(false);
@@ -304,36 +302,28 @@ export function ExploreApp({
       )}
 
       {phase === "results" && (
-        <section className="card card--rainbow card--wide results-screen" aria-label="Explore Results">
-          <CelebrationEffect score={score} total={questions.length} />
-          <h1 className="title">{getWellDoneMessage(score, questions.length)}</h1>
-          <p className="subtitle">
-            {meta.label}: <strong>{score}</strong> / {questions.length}
-          </p>
-          <div className="results-actions">
-            <button
-              type="button"
-              className="btn-primary"
-              style={{ background: meta.accent, boxShadow: TONAL_BTN_SHADOW }}
-              onClick={() => startSubject(subject)}
-            >
-              Play Again
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
-              🏆 Certificate
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => setPhase("hub")}>
-              All Subjects
-            </button>
-          </div>
-          {showCert && (
-            <CertificateModal
-              title={`Explore ${meta.label}`}
-              scoreText={`${score} / ${questions.length}`}
-              onClose={() => setShowCert(false)}
-            />
-          )}
-        </section>
+        <QuizResultsView
+          ariaLabel="Topics Results"
+          headerTitle={meta.label}
+          score={score}
+          total={questions.length}
+          accent={meta.accent}
+          items={results.map((r, i) => ({
+            id: `${r.q.id}-${i}`,
+            label: `Q${i + 1}`,
+            prompt: r.q.prompt,
+            ok: r.ok,
+            answer: r.q.answer,
+            expectedAnswer: r.q.answer,
+          }))}
+          primaryLabel="Back to Topics"
+          onPrimary={() => setPhase("hub")}
+          onRetry={() => startSubject(subject)}
+          certificate={{
+            title: `Topics — ${meta.label}`,
+            scoreText: `${score} / ${questions.length}`,
+          }}
+        />
       )}
     </main>
   );

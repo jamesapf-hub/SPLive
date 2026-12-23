@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { recordSkillBatch } from "../../shared/schoolSession";
 import { recordLocalMastery } from "../../shared/localMastery";
 import { A11yBar } from "../../shared/A11yBar";
-import { CertificateModal } from "../../shared/CertificateModal";
 import { PageHeader } from "../../shared/PageHeader";
+import { QuizResultsView } from "../../shared/QuizResultsView";
 import { StartActionBar } from "../../shared/StartActionBar";
 import { copyShareUrl } from "../../shared/shareLink";
 import { WorksheetModal } from "../../shared/WorksheetModal";
-import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import {
   loadA11yPrefs,
   speakQuestionText,
@@ -52,7 +51,6 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
   const [results, setResults] = useState<
     Array<{ prompt: string; user: string; expected: string; ok: boolean }>
   >([]);
-  const [showCert, setShowCert] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
   const [copied, setCopied] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
@@ -439,61 +437,31 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
       {phase === "results" && (() => {
         const okCount = results.filter((r) => r.ok).length;
         const pct = total > 0 ? Math.round((okCount / total) * 100) : 0;
-        const msg = getWellDoneMessage(okCount, total);
         return (
-          <section
-            className="card card--rainbow card--results"
-            aria-label={`${theme.label} Numbers Results`}
-          >
-            <CelebrationEffect score={okCount} total={total} />
-            <div className="results-header">
-              <div>
-                <h2 className="results-message">{msg}</h2>
-              </div>
-              <div className="score-ring" aria-label={`Score ${okCount} out of ${total}`}>
-                <span className="score-main">{okCount}</span>
-                <span className="score-total">/ {total}</span>
-              </div>
-              <span className="pill pill--mint">{pct}%</span>
-            </div>
-
-            <div className="results-list">
-              {results.map((r, i) => (
-                <div key={i} className={`result-row ${r.ok ? "result-row--correct" : "result-row--wrong"}`}>
-                  <span className="result-num">{i + 1}</span>
-                  <span className="result-eq">{r.prompt}</span>
-                  <span className={`result-answer ${r.ok ? "result-answer--ok" : "result-answer--bad"}`}>
-                    {r.ok ? `✓ ${r.user}` : `${r.user} → ${r.expected}`}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="results-actions">
-              <button
-                type="button"
-                className="btn-primary"
-                style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
-                onClick={start}
-              >
-                Play Again
-              </button>
-              <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
-                🏆 Certificate
-              </button>
-              <button type="button" className="btn-secondary" onClick={onExit}>
-                ← {theme.label}
-              </button>
-            </div>
-
-            {showCert && (
-              <CertificateModal
-                title={`${theme.label} Numbers`}
-                scoreText={`${okCount} / ${total} (${pct}%)`}
-                onClose={() => setShowCert(false)}
-              />
-            )}
-          </section>
+          <QuizResultsView
+            ariaLabel={`${theme.label} Numbers Results`}
+            headerTitle={`${theme.label} Numbers`}
+            score={okCount}
+            total={total}
+            accent={theme.accent}
+            metaLine={`${pct}%`}
+            items={results.map((r, i) => ({
+              id: i,
+              label: `Q${i + 1}`,
+              prompt: r.prompt.replace(/\s*=\s*$/, ""),
+              ok: r.ok,
+              answer: r.expected,
+              userAnswer: r.user,
+              expectedAnswer: r.expected,
+            }))}
+            primaryLabel={`Back to ${theme.label} Numbers`}
+            onPrimary={onExit}
+            onRetry={start}
+            certificate={{
+              title: `${theme.label} Numbers`,
+              scoreText: `${okCount} / ${total} (${pct}%)`,
+            }}
+          />
         );
       })()}
     </main>

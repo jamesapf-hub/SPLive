@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../shared/A11yBar";
-import { CertificateModal } from "../shared/CertificateModal";
 import { PageHeader } from "../shared/PageHeader";
+import { QuizResultsView } from "../shared/QuizResultsView";
 import { StartActionBar } from "../shared/StartActionBar";
 import { copyShareUrl } from "../shared/shareLink";
 import { WorksheetModal } from "../shared/WorksheetModal";
-import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import {
   loadA11yPrefs,
   speakQuestionText,
@@ -39,7 +38,6 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
   const [picked, setPicked] = useState<number | null>(null);
   const [remainingSec, setRemainingSec] = useState(600);
   const [results, setResults] = useState<Array<{ q: ElevenPlusQuestion; ok: boolean }>>([]);
-  const [showCert, setShowCert] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
   const [copied, setCopied] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
@@ -298,29 +296,26 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
       )}
 
       {phase === "results" && (
-        <section className="card card--rainbow card--wide results-screen" aria-label="11+ Results">
-          <CelebrationEffect score={score} total={questions.length} />
-          <h1 className="title">{getWellDoneMessage(score, questions.length)}</h1>
-          <p className="subtitle">
-            11+ Reasoning: <strong>{score}</strong> / {questions.length}
-          </p>
-          <div className="results-actions">
-            <button type="button" className="btn-primary" style={{ background: ACCENT, boxShadow: TONAL_BTN_SHADOW }} onClick={start}>
-              Play Again
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
-              🏆 Certificate
-            </button>
-            <a className="btn-secondary" href="/">Home</a>
-          </div>
-          {showCert && (
-            <CertificateModal
-              title="11+ Reasoning Prep"
-              scoreText={`${score} / ${questions.length}`}
-              onClose={() => setShowCert(false)}
-            />
-          )}
-        </section>
+        <QuizResultsView
+          ariaLabel="11+ Results"
+          headerTitle="11+ Reasoning Prep"
+          score={score}
+          total={questions.length}
+          accent={ACCENT}
+          items={results.map((r, i) => ({
+            id: `${r.q.id}-${i}`,
+            label: `Q${i + 1}`,
+            prompt: r.q.prompt,
+            ok: r.ok,
+          }))}
+          primaryLabel={backLabel ? backLabel.replace(/^←\s*/, "Back to ") : "Back to Start"}
+          onPrimary={() => (onExit ? onExit() : setPhase("start"))}
+          onRetry={start}
+          certificate={{
+            title: "11+ Reasoning Prep",
+            scoreText: `${score} / ${questions.length}`,
+          }}
+        />
       )}
     </main>
   );

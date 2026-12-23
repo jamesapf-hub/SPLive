@@ -10,12 +10,11 @@ import { Y6QuestionCard } from "../maths/year6/components/Y6QuestionCard";
 import { diagnoseY6Mistake } from "../maths/year6/diagnostics";
 import { checkY6Answer } from "../maths/year6/marking";
 import { A11yBar } from "../shared/A11yBar";
-import { CertificateModal } from "../shared/CertificateModal";
 import { PageHeader } from "../shared/PageHeader";
+import { QuizResultsView } from "../shared/QuizResultsView";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { clearLocalMastery, getWeakLocalSkills, recordLocalMastery } from "../shared/localMastery";
 import { StartActionBar } from "../shared/StartActionBar";
-import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import { TONAL_BTN_SHADOW } from "../shared/yearMeta";
 import {
   loadA11yPrefs,
@@ -111,6 +110,7 @@ interface DailyBlastAppProps {
   fixedYear?: BlastYear;
   embedded?: boolean;
   onExit?: () => void;
+  exitLabel?: string;
   hideInstall?: boolean;
 }
 
@@ -118,6 +118,7 @@ export function DailyBlastApp({
   fixedYear,
   embedded = false,
   onExit,
+  exitLabel,
   hideInstall = true,
 }: DailyBlastAppProps = {}) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
@@ -139,7 +140,6 @@ export function DailyBlastApp({
   const [spellVal, setSpellVal] = useState("");
   const [checked, setChecked] = useState<{ correct: boolean; marksAwarded: number; mistakeHint?: string } | null>(null);
   const [scores, setScores] = useState<ScoreRow[]>([]);
-  const [showCert, setShowCert] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
   const [focusGaps, setFocusGaps] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -991,74 +991,42 @@ export function DailyBlastApp({
       {phase === "results" && (() => {
         const okCount = scores.filter((s) => s.ok).length;
         const pct = scores.length > 0 ? Math.round((okCount / scores.length) * 100) : 0;
+        const headerTitle = `${yearMeta.label} • ${isDaily ? `Today's (${activeShort})` : getModeLabel(mode)}`;
+        const primaryLabel = exitLabel
+          ? `Back to ${exitLabel}`
+          : fixedYear !== undefined
+            ? `Back to ${yearMeta.label}`
+            : "Back to Start";
         return (
-          <>
-            <CelebrationEffect score={okCount} total={scores.length} />
-            <section className="card card--rainbow card--results" aria-label="5-Min Blast Results">
-              <div className="results-header">
-                <span className="badge badge--orange">
-                  {yearMeta.label} • {isDaily ? `Today's Challenge (${activeShort})` : getModeLabel(mode)}
-                </span>
-                <div className="score-ring">
-                  <span className="score-main">{okCount}</span>
-                  <span className="score-total">/ {scores.length}</span>
-                </div>
-                <h2 className="results-message">{getWellDoneMessage(okCount, scores.length)}</h2>
-                <div className="info-pills">
-                  <span className="pill pill--mint">{pct}%</span>
-                  <span className="pill pill--soft">
-                    Finished at {finishedAt} • Took {formatDuration(elapsedSec)}
-                  </span>
-                </div>
-              </div>
-
-            <div className="results-list" role="list">
-              {scores.map((s, i) => (
-                <div key={i} className={`result-row y6-res-row ${s.ok ? "result-row--correct" : "result-row--wrong"}`}>
-                  <div className="y6-res-top">
-                    <span className="result-num">Q{i + 1}</span>
-                    <span className="y6-res-prompt"><MathDisplay text={s.label} /></span>
-                    <span className={`result-answer ${s.ok ? "result-answer--ok" : "result-answer--bad"}`}>
-                      {s.ok ? "✓" : <MathDisplay text={s.user} />}
-                    </span>
-                  </div>
-                  {!s.ok && (
-                    <div className="y6-res-detail">
-                      <span>Expected: <strong><MathDisplay text={s.expected} /></strong></span>
-                      {s.hint && <span className="y6-res-hint">💡 <MathDisplay text={s.hint} /></span>}
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            <div className="results-actions">
-              {isDaily && (
-                <button type="button" className="btn-primary btn-primary--amber" onClick={() => void handleShareScore(okCount)}>
-                  {scoreCopied ? "✓ Score copied!" : "📋 Share Score"}
-                </button>
-              )}
-              <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
-                🖨 Print Certificate
-              </button>
-              <button type="button" className={isDaily ? "btn-secondary" : "btn-primary btn-primary--amber"} onClick={start}>
-                {isDaily ? "Retry Today's" : "Do Another"}
-              </button>
-              <button type="button" className="btn-secondary" onClick={() => setPhase("start")}>
-                {fixedYear !== undefined ? "Back to Start" : "Change Year"}
-              </button>
-            </div>
-
-            {showCert && (
-              <CertificateModal
-                title={`${yearMeta.label} • 5-Min Blast`}
-                scoreText={`${okCount} / ${scores.length}`}
-                subtitle={`Finished at ${finishedAt} • Took ${formatDuration(elapsedSec)}`}
-                onClose={() => setShowCert(false)}
-              />
-            )}
-            </section>
-          </>
+          <QuizResultsView
+            ariaLabel="5-Min Blast Results"
+            headerTitle={headerTitle}
+            score={okCount}
+            total={scores.length}
+            accent={yearMeta.accent}
+            metaLine={`${pct}% · ${formatDuration(elapsedSec)} · ${finishedAt}`}
+            items={scores.map((s, i) => ({
+              id: i,
+              label: `Q${i + 1}`,
+              prompt: <MathDisplay text={s.label.replace(/\s*=\s*$/, "")} />,
+              ok: s.ok,
+              answer: <MathDisplay text={s.expected} />,
+              userAnswer: <MathDisplay text={s.user} />,
+              expectedAnswer: <MathDisplay text={s.expected} />,
+              hint: s.hint ? <MathDisplay text={s.hint} /> : undefined,
+            }))}
+            primaryLabel={primaryLabel}
+            onPrimary={() => (embedded && onExit ? onExit() : setPhase("start"))}
+            onRetry={start}
+            retryLabel={isDaily ? "Retry" : "Again"}
+            onShare={isDaily ? () => void handleShareScore(okCount) : undefined}
+            shareCopied={isDaily ? scoreCopied : undefined}
+            certificate={{
+              title: `${yearMeta.label} • 5-Min Blast`,
+              scoreText: `${okCount} / ${scores.length}`,
+              subtitle: `Finished at ${finishedAt} • Took ${formatDuration(elapsedSec)}`,
+            }}
+          />
         );
       })()}
     </main>

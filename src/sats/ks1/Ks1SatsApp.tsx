@@ -6,11 +6,10 @@ import { QuickMathsVisual, hasQuickMathsVisual } from "../../maths/quick/VisualM
 import type { QuickMathsQuestion } from "../../maths/quick/generator";
 import { MathDisplay } from "../../maths/year6/components/MathDisplay";
 import { A11yBar } from "../../shared/A11yBar";
-import { CertificateModal } from "../../shared/CertificateModal";
 import { IconTileGrid } from "../../shared/IconTileGrid";
 import { PageHeader } from "../../shared/PageHeader";
+import { QuizResultsView } from "../../shared/QuizResultsView";
 import type { TileIconName } from "../../shared/TileIcon";
-import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import { loadA11yPrefs, speakQuestionText, type A11yPrefs } from "../../shared/a11y";
 import { recordSkillBatch } from "../../shared/schoolSession";
 import { TONAL_BTN_SHADOW, YEAR_THEME } from "../../shared/yearMeta";
@@ -60,7 +59,6 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
   const [input, setInput] = useState("");
   const [checked, setChecked] = useState<boolean | null>(null);
   const [rows, setRows] = useState<ScoreRow[]>([]);
-  const [showCert, setShowCert] = useState(false);
 
   const paperMeta = KS1_SAT_PAPERS.find((p) => p.id === paperId) ?? KS1_SAT_PAPERS[0];
   const isExamActive = phase === "active" && timed;
@@ -418,25 +416,29 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
       )}
 
       {phase === "results" && (
-        <section className="card card--rainbow card--wide results-screen" aria-label="KS1 SATs Results">
-          <CelebrationEffect score={score} total={Math.max(1, rows.length)} />
-          <h1 className="title">{getWellDoneMessage(score, Math.max(1, rows.length))}</h1>
-          <p className="subtitle">
-            {paperMeta.title}: <strong>{score}</strong> / {rows.length}
-          </p>
-          <div className="results-actions">
-            <button type="button" className="btn-primary" style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }} onClick={() => startPaper(paperId)}>
-              Try Another Paper
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
-              🏆 Certificate
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => setPhase("start")}>
-              All Papers
-            </button>
-          </div>
-          {showCert && <CertificateModal title={paperMeta.title} scoreText={`${score} / ${rows.length}`} onClose={() => setShowCert(false)} />}
-        </section>
+        <QuizResultsView
+          ariaLabel="KS1 SATs Results"
+          headerTitle={paperMeta.title}
+          score={score}
+          total={rows.length}
+          accent={theme.accent}
+          items={rows.map((r, i) => ({
+            id: i,
+            label: `Q${i + 1}`,
+            prompt: r.label.replace(/\s*=\s*$/, ""),
+            ok: r.ok,
+            answer: r.expected,
+            userAnswer: r.user,
+            expectedAnswer: r.expected,
+          }))}
+          primaryLabel="All Papers"
+          onPrimary={() => setPhase("start")}
+          onRetry={() => startPaper(paperId)}
+          certificate={{
+            title: paperMeta.title,
+            scoreText: `${score} / ${rows.length}`,
+          }}
+        />
       )}
     </main>
   );

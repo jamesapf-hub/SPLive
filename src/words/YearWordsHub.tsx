@@ -273,6 +273,7 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
       <DailyBlastApp
         fixedYear={year as BlastYear}
         embedded
+        exitLabel={`${yearLabel} Words`}
         onExit={() => setView("hub")}
       />
     );

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../../shared/A11yBar";
-import { CertificateModal } from "../../shared/CertificateModal";
 import { InstallShareRow } from "../../shared/InstallShareRow";
 import { PageHeader } from "../../shared/PageHeader";
-import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
+import { QuizResultsView } from "../../shared/QuizResultsView";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
 import { ALL_SCHOOL_YEARS, getYearLabel, type SchoolYear } from "../../shared/yearMeta";
@@ -73,7 +72,6 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   const [yesNoVal, setYesNoVal] = useState<boolean | null>(null);
   const [checked, setChecked] = useState<boolean | null>(null);
   const [scores, setScores] = useState<Array<{ qPrompt: string; ok: boolean }>>([]);
-  const [showCert, setShowCert] = useState(false);
   const [satsMockMode, setSatsMockMode] = useState(false);
 
   useEffect(() => {
@@ -625,48 +623,25 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
       {phase === "results" && (() => {
         const okCount = scores.filter((s) => s.ok).length;
         return (
-          <>
-            <CelebrationEffect score={okCount} total={scores.length} />
-            <section className="card card--rainbow card--results" aria-label="Reading Results">
-              <div className="results-header">
-                <span className="badge badge--purple">{passage.title}</span>
-                <div className="score-ring">
-                  <span className="score-main">{okCount}</span>
-                  <span className="score-total">/ {scores.length}</span>
-                </div>
-                <h2 className="results-message">{getWellDoneMessage(okCount, scores.length)}</h2>
-              </div>
-
-              <div className="results-list" role="list">
-                {scores.map((s, i) => (
-                  <div key={i} className={`result-row ${s.ok ? "result-row--correct" : "result-row--wrong"}`}>
-                    <span className="result-num">Q{i + 1}</span>
-                    <span className="y6-res-prompt">{s.qPrompt}</span>
-                    <span className={`result-status ${s.ok ? "result-status--ok" : "result-status--bad"}`}>
-                      {s.ok ? "✓" : "✗"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <div className="results-actions">
-                <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
-                  🖨 Print Certificate
-                </button>
-                <button type="button" className="btn-primary btn-primary--purple" onClick={() => setPhase("start")}>
-                  Another Passage
-                </button>
-              </div>
-
-              {showCert && (
-                <CertificateModal
-                  title={`${getYearLabel(passage.year)} Reading — ${passage.title}`}
-                  scoreText={`${okCount} / ${scores.length}`}
-                  onClose={() => setShowCert(false)}
-                />
-              )}
-            </section>
-          </>
+          <QuizResultsView
+            ariaLabel="Reading Results"
+            headerTitle={passage.title}
+            score={okCount}
+            total={scores.length}
+            accent="#0D9488"
+            items={scores.map((s, i) => ({
+              id: i,
+              label: `Q${i + 1}`,
+              prompt: s.qPrompt,
+              ok: s.ok,
+            }))}
+            primaryLabel="Another Passage"
+            onPrimary={() => setPhase("start")}
+            certificate={{
+              title: `${getYearLabel(passage.year)} Reading — ${passage.title}`,
+              scoreText: `${okCount} / ${scores.length}`,
+            }}
+          />
         );
       })()}
     </main>

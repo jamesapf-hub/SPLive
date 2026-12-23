@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { recordSkillBatch } from "../../shared/schoolSession";
 import { A11yBar } from "../../shared/A11yBar";
-import { CertificateModal } from "../../shared/CertificateModal";
+import { QuizResultsView } from "../../shared/QuizResultsView";
 import { StartActionBar } from "../../shared/StartActionBar";
 import { PageHeader } from "../../shared/PageHeader";
 import { copyShareUrl } from "../../shared/shareLink";
@@ -108,7 +108,6 @@ export function PhonicsApp({
   const [cardRevealed, setCardRevealed] = useState(false);
   const [sessionTitle, setSessionTitle] = useState("");
   const [sessionIsOfficial40, setSessionIsOfficial40] = useState(false);
-  const [showCert, setShowCert] = useState(false);
   const [copied, setCopied] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const reportedRef = useRef(false);
@@ -733,63 +732,36 @@ export function PhonicsApp({
           ? correctCount >= 32
             ? "Expected standard (32+/40 guide)"
             : "Keep practising (<32/40 guide)"
-          : `${Math.round((correctCount / total) * 100)}%`;
+          : `${Math.round((correctCount / Math.max(1, total)) * 100)}%`;
         return (
-          <section className="card card--rainbow card--results" aria-label="Phonics Results">
-            <div className="results-header">
-              <span className="badge badge--orange">{sessionTitle}</span>
-              <div className="score-ring">
-                <span className="score-main">{correctCount}</span>
-                <span className="score-total">/ {total}</span>
-              </div>
-              <span className="pill pill--mint">{passGuide}</span>
-            </div>
-
-            <div className="results-list" role="list">
-              {items.map((item, i) => {
-                const label = getItemLabel(item);
-                const isAlien = item.kind === "screening" && item.data.isAlien;
-                return (
-                  <div
-                    key={`${label}-${i}`}
-                    role="listitem"
-                    className={`result-row ${scores[i] ? "result-row--correct" : "result-row--wrong"}`}
-                  >
-                    <span className="result-num">{i + 1}</span>
-                    <span className="result-target">
-                      {label} {isAlien ? "👾" : ""}
-                    </span>
-                    <span className={`result-status ${scores[i] ? "result-status--ok" : "result-status--bad"}`}>
-                      {scores[i] ? "✓" : "✗"}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="results-actions">
-              <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
-                🖨 Print Certificate
-              </button>
-              <button
-                type="button"
-                className="btn-primary"
-                style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
-                onClick={() => setPhase("start")}
-              >
-                Back to Start
-              </button>
-            </div>
-
-            {showCert && (
-              <CertificateModal
-                title={sessionTitle}
-                scoreText={`${correctCount} / ${total}`}
-                subtitle={passGuide}
-                onClose={() => setShowCert(false)}
-              />
-            )}
-          </section>
+          <QuizResultsView
+            ariaLabel="Phonics Results"
+            headerTitle={sessionTitle}
+            score={correctCount}
+            total={total}
+            accent={theme.accent}
+            metaLine={passGuide}
+            items={items.map((item, i) => {
+              const label = getItemLabel(item);
+              const isAlien = item.kind === "screening" && item.data.isAlien;
+              return {
+                id: `${label}-${i}`,
+                label: `Q${i + 1}`,
+                prompt: isAlien ? `${label} (pseudo)` : label,
+                ok: Boolean(scores[i]),
+                answer: isAlien ? "Alien" : "Real",
+                userAnswer: "Tricky",
+                expectedAnswer: label,
+              };
+            })}
+            primaryLabel="Back to Start"
+            onPrimary={() => setPhase("start")}
+            certificate={{
+              title: sessionTitle,
+              scoreText: `${correctCount} / ${total}`,
+              subtitle: passGuide,
+            }}
+          />
         );
       })()}
     </main>

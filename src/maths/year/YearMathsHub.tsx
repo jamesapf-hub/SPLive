@@ -184,6 +184,7 @@ export function YearMathsHub({ year }: { year: SchoolYear }) {
       <DailyBlastApp
         fixedYear={year as BlastYear}
         embedded
+        exitLabel={`${yearLabel} Numbers`}
         onExit={() => setView("hub")}
       />
     );

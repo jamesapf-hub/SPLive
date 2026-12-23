@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { isSchoolPortalHost, recordSkillBatch } from "../../shared/schoolSession";
 import { A11yBar } from "../../shared/A11yBar";
-import { CertificateModal } from "../../shared/CertificateModal";
 import { InstallShareRow } from "../../shared/InstallShareRow";
-import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
+import { QuizResultsView } from "../../shared/QuizResultsView";
 import { TONAL_BTN_SHADOW } from "../../shared/yearMeta";
 import { loadA11yPrefs, speakQuestionText, stopQuestionSpeech, type A11yPrefs } from "../../shared/a11y";
 import { copyShareUrl } from "../../shared/shareLink";
@@ -55,7 +54,6 @@ export function QuickMathsApp() {
   const [checked, setChecked] = useState<boolean | null>(null);
   const [results, setResults] = useState<Array<{ q: QuickMathsQuestion; user: string; ok: boolean }>>([]);
   const [copied, setCopied] = useState(false);
-  const [showCert, setShowCert] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
   const [calmMode, setCalmMode] = useState(true);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -364,56 +362,30 @@ export function QuickMathsApp() {
         const pct = Math.round((score / results.length) * 100);
         const topicLabel = TOPICS.find((t) => t.id === topic)?.label ?? "Quick-Fire Numbers";
         return (
-          <>
-            <CelebrationEffect score={score} total={results.length} />
-            <section className="card card--rainbow card--results" aria-label="Quick Maths Results">
-              <div className="results-header">
-                <span className="badge badge--sky">{topicLabel}</span>
-                <div className="score-ring">
-                  <span className="score-main">{score}</span>
-                  <span className="score-total">/ {results.length}</span>
-                </div>
-                <h2 className="results-message">{getWellDoneMessage(score, results.length)}</h2>
-                <span className="pill pill--mint">{pct}%</span>
-              </div>
-
-            <div className="results-list" role="list">
-              {results.map((r, i) => (
-                <div
-                  key={`${r.q.id}-${i}`}
-                  role="listitem"
-                  className={`result-row ${r.ok ? "result-row--correct" : "result-row--wrong"}`}
-                >
-                  <span className="result-num">{i + 1}</span>
-                  <span className="result-target">{r.q.prompt}</span>
-                  <span className={`result-answer ${r.ok ? "result-answer--ok" : "result-answer--bad"}`}>
-                    {r.ok ? `✓ ${r.user}` : `${r.user} → ${r.q.answer}`}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="results-actions">
-              <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
-                🖨 Print Certificate
-              </button>
-              <button type="button" className="btn-primary btn-primary--sky" onClick={start}>
-                Play Again
-              </button>
-              <button type="button" className="btn-secondary" onClick={() => setPhase("start")}>
-                Topics
-              </button>
-            </div>
-
-            {showCert && (
-              <CertificateModal
-                title={`Quick-Fire Numbers — ${topicLabel}`}
-                scoreText={`${score} / ${results.length} (${pct}%)`}
-                onClose={() => setShowCert(false)}
-              />
-            )}
-            </section>
-          </>
+          <QuizResultsView
+            ariaLabel="Quick Maths Results"
+            headerTitle={topicLabel}
+            score={score}
+            total={results.length}
+            accent="#0284C7"
+            metaLine={`${pct}%`}
+            items={results.map((r, i) => ({
+              id: `${r.q.id}-${i}`,
+              label: `Q${i + 1}`,
+              prompt: r.q.prompt.replace(/\s*=\s*$/, ""),
+              ok: r.ok,
+              answer: r.q.answer,
+              userAnswer: r.user,
+              expectedAnswer: r.q.answer,
+            }))}
+            primaryLabel="Back to Topics"
+            onPrimary={() => setPhase("start")}
+            onRetry={start}
+            certificate={{
+              title: `Quick-Fire Numbers — ${topicLabel}`,
+              scoreText: `${score} / ${results.length} (${pct}%)`,
+            }}
+          />
         );
       })()}
     </main>

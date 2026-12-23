@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../../shared/A11yBar";
-import { CertificateModal } from "../../shared/CertificateModal";
 import { PageHeader } from "../../shared/PageHeader";
+import { QuizResultsView } from "../../shared/QuizResultsView";
 import { StartActionBar } from "../../shared/StartActionBar";
 import { copyShareUrl } from "../../shared/shareLink";
 import { WorksheetModal } from "../../shared/WorksheetModal";
 import { recordLocalMastery } from "../../shared/localMastery";
-import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import {
   loadA11yPrefs,
   speakQuestionText,
@@ -39,7 +38,6 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
   const [results, setResults] = useState<
     Array<{ q: SpagQuestion; user: string; ok: boolean }>
   >([]);
-  const [showCert, setShowCert] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
   const [copied, setCopied] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
@@ -346,54 +344,29 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
       )}
 
       {phase === "results" && (
-        <section className="card card--rainbow card--wide results-screen" aria-label="Results">
-          <CelebrationEffect score={score} total={questions.length} />
-          <h1 className="title">{getWellDoneMessage(score, questions.length)}</h1>
-          <p className="subtitle">
-            {heading}: <strong>{score}</strong> / {questions.length}
-          </p>
-
-          <div className="results-list">
-            {results.map((r, idx) => (
-              <div key={idx} className={`result-row ${r.ok ? "result-row--ok" : "result-row--wrong"}`}>
-                <span className="result-mark">{r.ok ? "✓" : "✕"}</span>
-                <span className="result-text">
-                  <strong>{r.q.prompt}</strong>
-                  {!r.ok && (
-                    <span className="result-detail">
-                      You: {r.user} • Answer: {r.q.answer}
-                    </span>
-                  )}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          <div className="results-actions">
-            <button
-              type="button"
-              className="btn-primary"
-              style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
-              onClick={start}
-            >
-              Play Again
-            </button>
-            <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
-              🏆 Certificate
-            </button>
-            <button type="button" className="btn-secondary" onClick={onExit}>
-              Done
-            </button>
-          </div>
-
-          {showCert && (
-            <CertificateModal
-              title={heading}
-              scoreText={`${score} / ${questions.length}`}
-              onClose={() => setShowCert(false)}
-            />
-          )}
-        </section>
+        <QuizResultsView
+          ariaLabel="Results"
+          headerTitle={heading}
+          score={score}
+          total={questions.length}
+          accent={theme.accent}
+          items={results.map((r, idx) => ({
+            id: idx,
+            label: `Q${idx + 1}`,
+            prompt: r.q.prompt,
+            ok: r.ok,
+            answer: r.q.answer,
+            userAnswer: r.user,
+            expectedAnswer: r.q.answer,
+          }))}
+          primaryLabel={`Back to ${theme.label} Words`}
+          onPrimary={onExit}
+          onRetry={start}
+          certificate={{
+            title: heading,
+            scoreText: `${score} / ${questions.length}`,
+          }}
+        />
       )}
     </main>
   );

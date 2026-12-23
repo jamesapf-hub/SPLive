@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CertificateModal } from "../shared/CertificateModal";
-import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import { PageHeader } from "../shared/PageHeader";
+import { QuizResultsView } from "../shared/QuizResultsView";
 import { StartActionBar } from "../shared/StartActionBar";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { sanitizeSkillId } from "../shared/curriculumSkills";
@@ -98,7 +97,6 @@ export function FridaySpellingsApp({
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [showPicture, setShowPicture] = useState(false);
   const [isDictating, setIsDictating] = useState(false);
-  const [showCert, setShowCert] = useState(false);
   const [showSheet, setShowSheet] = useState(false);
 
   // School portal scheduled weekly lists (strictly skipped on public learn.splive.uk).
@@ -691,75 +689,43 @@ export function FridaySpellingsApp({
         const total = attempts.length;
         const pct = total > 0 ? Math.round((okCount / total) * 100) : 0;
         const missed = attempts.filter((a) => !a.correct).map((a) => a.entry);
-        const msg = getWellDoneMessage(okCount, total);
 
         return (
-          <section className="card card--rainbow card--results" aria-label="Friday Spellings Results">
-            <CelebrationEffect score={okCount} total={total} />
-            <div className="results-header">
-              <div>
-                <h2 className="results-message">{msg}</h2>
-                {savedList?.title && <p className="subtitle" style={{ margin: 0 }}>{savedList.title}</p>}
-              </div>
-              <div className="score-ring" aria-label={`Score ${okCount} out of ${total}`}>
-                <span className="score-main">{okCount}</span>
-                <span className="score-total">/ {total}</span>
-              </div>
-              <span className="pill pill--mint">{pct}%</span>
-            </div>
-
-            <div className="results-list">
-              {attempts.map((row, idx) => (
-                <div
-                  key={`${row.entry.id}-${idx}`}
-                  className={`result-row ${row.correct ? "result-row--correct" : "result-row--wrong"}`}
-                >
-                  <span className="result-num">{idx + 1}</span>
-                  <span className="result-eq">{row.entry.word}</span>
-                  <span className={`result-answer ${row.correct ? "result-answer--ok" : "result-answer--bad"}`}>
-                    {row.correct ? "✓" : `${row.typed || "(blank)"} → ${row.entry.word}`}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            <div className="results-actions">
-              {missed.length > 0 && (
-                <button
-                  type="button"
-                  className="btn-primary"
-                  style={{ background: "#E11D48", boxShadow: TONAL_BTN_SHADOW }}
-                  onClick={() => startRound(missed, bankMatchById, "practice")}
-                >
-                  Practise Tricky ({missed.length})
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn-primary"
-                style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
-                onClick={handleStart}
-              >
-                Play Again
-              </button>
-              <button type="button" className="btn-secondary" onClick={() => setShowSheet(true)}>
-                🖨 Print Sheet
-              </button>
-              <button type="button" className="btn-secondary" onClick={() => setShowCert(true)}>
-                🏆 Certificate
-              </button>
-              <button type="button" className="btn-secondary" onClick={() => setPhase("start")}>
-                ← Back
-              </button>
-            </div>
-
-            {showCert && (
-              <CertificateModal
-                title={savedList?.title ? `Friday Spellings — ${savedList.title}` : "Friday Spellings"}
-                scoreText={`${okCount} / ${total} (${pct}%)`}
-                onClose={() => setShowCert(false)}
-              />
-            )}
+          <>
+            <QuizResultsView
+              ariaLabel="Friday Spellings Results"
+              headerTitle={savedList?.title || "Friday Spellings"}
+              score={okCount}
+              total={total}
+              accent={theme.accent}
+              metaLine={`${pct}%`}
+              items={attempts.map((row, idx) => ({
+                id: `${row.entry.id}-${idx}`,
+                label: `Q${idx + 1}`,
+                prompt: row.entry.word,
+                ok: row.correct,
+                answer: row.entry.word,
+                userAnswer: row.typed || "(blank)",
+                expectedAnswer: row.entry.word,
+              }))}
+              primaryLabel="Back to Start"
+              onPrimary={() => setPhase("start")}
+              onRetry={handleStart}
+              extraButton={
+                missed.length > 0
+                  ? {
+                      label: `Practise Tricky (${missed.length})`,
+                      onClick: () => startRound(missed, bankMatchById, "practice"),
+                      tone: "coral",
+                    }
+                  : undefined
+              }
+              secondaryExtraButton={{ label: "Print Sheet", onClick: () => setShowSheet(true) }}
+              certificate={{
+                title: savedList?.title ? `Friday Spellings — ${savedList.title}` : "Friday Spellings",
+                scoreText: `${okCount} / ${total} (${pct}%)`,
+              }}
+            />
 
             {showSheet && builtAll && (
               <WorksheetModal
@@ -774,7 +740,7 @@ export function FridaySpellingsApp({
                 onClose={() => setShowSheet(false)}
               />
             )}
-          </section>
+          </>
         );
       })()}
     </main>
