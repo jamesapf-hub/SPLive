@@ -135,6 +135,15 @@ function HomePage() {
               bg: "#ECFDF5",
               border: "#A7F3D0",
             },
+            {
+              id: "explore",
+              href: "/explore/",
+              icon: "bulb",
+              title: "Other Topics",
+              accent: "#7C3AED",
+              bg: "#F5F3FF",
+              border: "#DDD6FE",
+            },
           ]}
         />
 

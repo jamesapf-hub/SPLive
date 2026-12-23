@@ -57,6 +57,7 @@ type WorksheetModalProps =
       subject: ExploreSubject;
       stage: ExploreStage | "all";
       language: LanguageChoice;
+      year?: number;
       allowedTopics?: readonly ExploreTopicId[];
       onClose: () => void;
     };
@@ -477,13 +478,15 @@ function BlastWorksheet({ year, onClose }: { year: BlastYear; onClose: () => voi
   );
 }
 
-function ExploreWorksheet({ subject, stage, language, allowedTopics, onClose }: { subject: ExploreSubject; stage: ExploreStage | "all"; language: LanguageChoice; allowedTopics?: readonly ExploreTopicId[]; onClose: () => void }) {
-  const [qs, setQs] = useState(() => generateExploreQuestions(subject, stage, language, 8, undefined, allowedTopics));
+function ExploreWorksheet({ subject, stage, language, year, allowedTopics, onClose }: { subject: ExploreSubject; stage: ExploreStage | "all"; language: LanguageChoice; year?: number; allowedTopics?: readonly ExploreTopicId[]; onClose: () => void }) {
+  const [qs, setQs] = useState(() => generateExploreQuestions(subject, stage, language, 8, undefined, allowedTopics, year));
+  const yearLabel = year !== undefined ? YEAR_THEME[year as SchoolYear]?.label : "";
+  const subjectLabel = subject.charAt(0).toUpperCase() + subject.slice(1);
   return (
     <GenericChoiceWorksheet
-      title={`Explore ${subject.charAt(0).toUpperCase() + subject.slice(1)} Practice Sheet`}
+      title={`${yearLabel ? `${yearLabel} ` : ""}Other Topics — ${subjectLabel} Practice Sheet`}
       items={qs.map((q) => ({ prompt: q.prompt, choices: q.choices, answer: q.answer }))}
-      onRegenerate={() => setQs(generateExploreQuestions(subject, stage, language, 8, undefined, allowedTopics))}
+      onRegenerate={() => setQs(generateExploreQuestions(subject, stage, language, 8, undefined, allowedTopics, year))}
       onClose={onClose}
     />
   );
@@ -510,7 +513,7 @@ export function WorksheetModal(props: WorksheetModalProps) {
     return <BlastWorksheet year={props.year} onClose={props.onClose} />;
   }
   if (props.kind === "explore") {
-    return <ExploreWorksheet subject={props.subject} stage={props.stage} language={props.language} allowedTopics={props.allowedTopics} onClose={props.onClose} />;
+    return <ExploreWorksheet subject={props.subject} stage={props.stage} language={props.language} year={props.year} allowedTopics={props.allowedTopics} onClose={props.onClose} />;
   }
   return (
     <SpellingWorksheet

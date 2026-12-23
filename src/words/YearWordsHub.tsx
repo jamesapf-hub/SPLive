@@ -1,19 +1,15 @@
 import { useEffect, useState } from "react";
 import { DailyBlastApp } from "../daily/DailyBlastApp";
 import type { BlastYear } from "../daily/blastBuilder";
-import { ElevenPlusApp } from "../elevenplus/ElevenPlusApp";
 import { Year6GpsApp } from "../english/gps/Year6GpsApp";
 import { YearSpagApp } from "../english/spag/YearSpagApp";
 import { PhonicsApp } from "../english/phonics/PhonicsApp";
 import { ReadingApp } from "../english/reading/ReadingApp";
 import { getReadingPassagesForYear } from "../english/reading/passages";
-import { ExploreApp } from "../explore/ExploreApp";
-import type { YearCurriculumConfig } from "../explore/curriculumConfig";
 import { IconTileGrid } from "../shared/IconTileGrid";
 import { InstallShareRow } from "../shared/InstallShareRow";
 import { PageHeader } from "../shared/PageHeader";
 import type { TileIconName } from "../shared/TileIcon";
-import { useSchoolYearCurriculum } from "../shared/schoolCurriculum";
 import { copyShareUrl } from "../shared/shareLink";
 import { usePwa } from "../shared/usePwa";
 import { useVoice } from "../shared/voice";
@@ -28,7 +24,7 @@ import {
 } from "./lib/fridaySpellings";
 import { useOfflineAudio } from "./lib/offlineAudio";
 
-type View = "hub" | "base" | "phonics" | "spag" | "reading" | "friday" | "blast" | "explore" | "elevenplus";
+type View = "hub" | "base" | "phonics" | "spag" | "reading" | "friday" | "blast";
 
 interface HubTile {
   view: Exclude<View, "hub">;
@@ -42,8 +38,7 @@ interface HubTile {
 
 function getTilesForYear(
   year: SchoolYear,
-  savedFriday: FridaySpellingList | null,
-  curriculum: YearCurriculumConfig
+  savedFriday: FridaySpellingList | null
 ): HubTile[] {
   const blastTile: HubTile = {
     view: "blast",
@@ -54,29 +49,6 @@ function getTilesForYear(
     bg: "#FFFBEB",
     border: "#FDE68A",
   };
-  const extras: HubTile[] = [];
-  if (curriculum.exploreEnabled && curriculum.exploreTopics.length > 0) {
-    extras.push({
-      view: "explore",
-      icon: "bulb",
-      title: "Topics",
-      sub: year <= 2 ? "KS1 Science, Geography & History" : "Science, Geography, History & Languages",
-      accent: "#7C3AED",
-      bg: "#F5F3FF",
-      border: "#DDD6FE",
-    });
-  }
-  if (curriculum.elevenPlusEnabled) {
-    extras.push({
-      view: "elevenplus",
-      icon: "puzzle",
-      title: "11+ Prep",
-      sub: "Non-verbal, spatial & verbal reasoning",
-      accent: "#4F46E5",
-      bg: "#EEF2FF",
-      border: "#C7D2FE",
-    });
-  }
   const readingCount = getReadingPassagesForYear(year).length;
   const readingSub =
     year === 0
@@ -114,7 +86,6 @@ function getTilesForYear(
         border: "#BAE6FD",
       },
       readingTile,
-      ...extras,
     ];
   }
   if (year === 1) {
@@ -139,7 +110,6 @@ function getTilesForYear(
         border: "#FBCFE8",
       },
       readingTile,
-      ...extras,
     ];
   }
   if (year === 2) {
@@ -173,7 +143,6 @@ function getTilesForYear(
         border: "#FBCFE8",
       },
       readingTile,
-      ...extras,
     ];
   }
   if (year === 6) {
@@ -198,7 +167,6 @@ function getTilesForYear(
         border: "#CBD5E1",
       },
       readingTile,
-      ...extras,
     ];
   }
   return [
@@ -222,13 +190,11 @@ function getTilesForYear(
       border: "#FBCFE8",
     },
     readingTile,
-    ...extras,
   ];
 }
 
 export function YearWordsHub({ year }: { year: SchoolYear }) {
   const { isOnline, isInstalled, canPromptInstall, showIosInstallHint, promptInstall } = usePwa();
-  const yearCurriculum = useSchoolYearCurriculum(year);
   const [voice] = useVoice();
   const [sharedFriday] = useState<FridaySpellingList | null>(() =>
     typeof window !== "undefined" ? decodeFridayListHash(window.location.hash) : null
@@ -258,7 +224,7 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
   const audioYear = (year >= 2 ? year : 3) as YearLevel;
   useOfflineAudio(audioYear, year >= 2 && isOnline, voice);
 
-  const tiles = getTilesForYear(year, savedFriday, yearCurriculum);
+  const tiles = getTilesForYear(year, savedFriday);
 
   const handleShare = async () => {
     const ok = await copyShareUrl({});
@@ -274,26 +240,6 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
         fixedYear={year as BlastYear}
         embedded
         exitLabel={`${yearLabel} Words`}
-        onExit={() => setView("hub")}
-      />
-    );
-  }
-
-  if (view === "explore") {
-    return (
-      <ExploreApp
-        initialStage={year <= 2 ? "ks1" : "ks2"}
-        backLabel={`← ${yearLabel}`}
-        yearCurriculum={yearCurriculum}
-        onExit={() => setView("hub")}
-      />
-    );
-  }
-
-  if (view === "elevenplus") {
-    return (
-      <ElevenPlusApp
-        backLabel={`← ${yearLabel}`}
         onExit={() => setView("hub")}
       />
     );

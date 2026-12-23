@@ -3,16 +3,24 @@ export type ExploreStage = "ks1" | "ks2";
 export type LanguageChoice = "french" | "spanish";
 
 export type ExploreTopicId =
+  | "sci_eyfs_world"
   | "sci_plants_animals"
   | "sci_materials"
+  | "sci_rocks_light"
   | "sci_magnets"
   | "sci_circuits"
   | "sci_states"
   | "sci_body_space"
+  | "sci_evolution"
+  | "geo_eyfs_places"
   | "geo_uk_world"
   | "geo_weather_water"
+  | "geo_volcanoes_earth"
   | "geo_compass_maps"
+  | "geo_biomes_world"
+  | "his_eyfs_past"
   | "his_ks1_events"
+  | "his_ancient_worlds"
   | "his_romans_vikings"
   | "his_tudors_victorians"
   | "lang_french"
@@ -32,6 +40,7 @@ export interface ExploreQuestion {
   subject: ExploreSubject;
   stage: ExploreStage;
   topic: ExploreTopicId;
+  years?: readonly number[];
   language?: LanguageChoice;
   prompt: string;
   choices: string[];

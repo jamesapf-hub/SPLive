@@ -58,7 +58,7 @@ function fetchSchoolCurriculum(): Promise<SchoolCurriculumMap | null> {
   return inflight;
 }
 
-export function useSchoolYearCurriculum(year: number): YearCurriculumConfig {
+export function useSchoolCurriculumMap(): SchoolCurriculumMap | null {
   const isSchool = isSchoolPortalHost();
   const [map, setMap] = useState<SchoolCurriculumMap | null>(() =>
     isSchool ? readSessionCache() : null
@@ -75,5 +75,11 @@ export function useSchoolYearCurriculum(year: number): YearCurriculumConfig {
     };
   }, [isSchool]);
 
+  return isSchool ? map : null;
+}
+
+export function useSchoolYearCurriculum(year: number): YearCurriculumConfig {
+  const isSchool = isSchoolPortalHost();
+  const map = useSchoolCurriculumMap();
   return isSchool ? getYearCurriculum(map, year) : getDefaultYearCurriculum(year);
 }

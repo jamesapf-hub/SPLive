@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createSeededRng } from "../daily/blastBuilder";
-import { normalizeCurriculum } from "./curriculumConfig";
+import { getDefaultYearCurriculum, normalizeCurriculum } from "./curriculumConfig";
+import { GEOGRAPHY_QUESTIONS } from "./geographyData";
+import { HISTORY_QUESTIONS } from "./historyData";
+import { LANGUAGES_QUESTIONS } from "./languagesData";
+import { SCIENCE_QUESTIONS } from "./scienceData";
 import { generateExploreQuestions } from "./generator";
 
 describe("explore foundation subjects", () => {
@@ -87,5 +91,68 @@ describe("explore foundation subjects", () => {
     // Missing years receive defaults
     expect(normalized["5"].elevenPlusEnabled).toBe(true);
     expect(normalized["3"].exploreTopics).toContain("sci_magnets");
+  });
+
+  it("generates age-appropriate questions for every year from Reception (0) to Year 6 (6)", () => {
+    const allIds = [
+      ...SCIENCE_QUESTIONS,
+      ...GEOGRAPHY_QUESTIONS,
+      ...HISTORY_QUESTIONS,
+      ...LANGUAGES_QUESTIONS,
+    ].map((q) => q.id);
+    expect(new Set(allIds).size).toBe(allIds.length);
+    expect(allIds.length).toBeGreaterThanOrEqual(340);
+
+    for (const year of [0, 1, 2, 3, 4, 5, 6]) {
+      const cfg = getDefaultYearCurriculum(year);
+      const stage = year <= 2 ? "ks1" : "ks2";
+      for (const subject of ["science", "geography", "history"] as const) {
+        const qs = generateExploreQuestions(
+          subject,
+          stage,
+          "french",
+          8,
+          createSeededRng(`y${year}-${subject}`),
+          cfg.exploreTopics,
+          year
+        );
+        expect(qs.length).toBe(8);
+        expect(new Set(qs.map((q) => q.id)).size).toBe(8);
+        for (const q of qs) {
+          expect(q.choices.length).toBe(4);
+          expect(q.choices).toContain(q.answer);
+          expect(new Set(q.choices).size).toBe(4);
+          expect(cfg.exploreTopics).toContain(q.topic);
+          if (year === 0) {
+            expect(q.stage).toBe("ks1");
+            if (subject === "science") expect(q.topic).toBe("sci_eyfs_world");
+            if (subject === "geography") expect(q.topic).toBe("geo_eyfs_places");
+            if (subject === "history") expect(q.topic).toBe("his_eyfs_past");
+          }
+          if (year === 6) {
+            expect(q.stage).toBe("ks2");
+          }
+        }
+      }
+      if (year >= 3) {
+        for (const lang of ["french", "spanish"] as const) {
+          const qs = generateExploreQuestions(
+            "languages",
+            "ks2",
+            lang,
+            8,
+            createSeededRng(`y${year}-${lang}`),
+            cfg.exploreTopics,
+            year
+          );
+          expect(qs.length).toBe(8);
+          for (const q of qs) {
+            expect(q.language).toBe(lang);
+            expect(q.choices).toContain(q.answer);
+            expect(new Set(q.choices).size).toBe(4);
+          }
+        }
+      }
+    }
   });
 });

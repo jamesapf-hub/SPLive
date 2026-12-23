@@ -4,7 +4,8 @@ import { YEAR_THEME, type SchoolYear } from "./yearMeta";
 
 export interface YearHubItem {
   year: SchoolYear;
-  href: string;
+  href?: string;
+  onClick?: () => void;
   summary: string;
 }
 
@@ -47,13 +48,8 @@ export function YearHubLayout({
               backgroundColor: theme.bg,
               "--blast-hover": theme.accent,
             } as CSSProperties;
-            return (
-              <a
-                key={item.year}
-                className="hub-card hub-card--blast-year"
-                href={item.href}
-                style={tileStyle}
-              >
+            const inner = (
+              <>
                 <span
                   className="hub-card-title hub-card-title--blast-year"
                   style={{ color: theme.accent }}
@@ -61,6 +57,29 @@ export function YearHubLayout({
                   {theme.label}
                 </span>
                 <span className="hub-card-sub">{item.summary}</span>
+              </>
+            );
+            if (item.onClick) {
+              return (
+                <button
+                  key={item.year}
+                  type="button"
+                  className="hub-card hub-card--blast-year hub-card--btn"
+                  style={tileStyle}
+                  onClick={item.onClick}
+                >
+                  {inner}
+                </button>
+              );
+            }
+            return (
+              <a
+                key={item.year}
+                className="hub-card hub-card--blast-year"
+                href={item.href}
+                style={tileStyle}
+              >
+                {inner}
               </a>
             );
           })}

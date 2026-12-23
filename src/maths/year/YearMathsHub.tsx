@@ -1,8 +1,6 @@
 import { useState } from "react";
 import { DailyBlastApp } from "../../daily/DailyBlastApp";
 import type { BlastYear } from "../../daily/blastBuilder";
-import { ElevenPlusApp } from "../../elevenplus/ElevenPlusApp";
-import { ExploreApp } from "../../explore/ExploreApp";
 import type { YearCurriculumConfig } from "../../explore/curriculumConfig";
 import { IconTileGrid } from "../../shared/IconTileGrid";
 import { InstallShareRow } from "../../shared/InstallShareRow";
@@ -18,7 +16,7 @@ import { Year6App } from "../year6/Year6App";
 import { YearBaseMathsApp } from "./YearBaseMathsApp";
 import type { YearMathsLevel } from "./yearMathsGenerator";
 
-type View = "hub" | "base" | "mtc" | "sats" | "blast" | "explore" | "elevenplus";
+type View = "hub" | "base" | "mtc" | "sats" | "blast";
 
 interface HubTile {
   view: Exclude<View, "hub">;
@@ -40,29 +38,6 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
     bg: "#FFFBEB",
     border: "#FDE68A",
   };
-  const extras: HubTile[] = [];
-  if (curriculum.exploreEnabled && curriculum.exploreTopics.length > 0) {
-    extras.push({
-      view: "explore",
-      icon: "bulb",
-      title: "Topics",
-      sub: year <= 2 ? "KS1 Science, Geography & History" : "Science, Geography, History & Languages",
-      accent: "#7C3AED",
-      bg: "#F5F3FF",
-      border: "#DDD6FE",
-    });
-  }
-  if (curriculum.elevenPlusEnabled) {
-    extras.push({
-      view: "elevenplus",
-      icon: "puzzle",
-      title: "11+ Prep",
-      sub: "Non-verbal, spatial & verbal reasoning",
-      accent: "#4F46E5",
-      bg: "#EEF2FF",
-      border: "#C7D2FE",
-    });
-  }
 
   if (year === 4) {
     return [
@@ -85,7 +60,6 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
         bg: "#F0FDFA",
         border: "#99F6E4",
       },
-      ...extras,
     ];
   }
   if (year === 6) {
@@ -109,7 +83,6 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
         bg: "#F1F5F9",
         border: "#CBD5E1",
       },
-      ...extras,
     ];
   }
   if (year === 2) {
@@ -137,7 +110,6 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
             },
           ]
         : []),
-      ...extras,
     ];
   }
   const baseSub: Record<number, string> = {
@@ -158,7 +130,6 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
       bg: "#EFF6FF",
       border: "#BFDBFE",
     },
-    ...extras,
   ];
 }
 
@@ -185,26 +156,6 @@ export function YearMathsHub({ year }: { year: SchoolYear }) {
         fixedYear={year as BlastYear}
         embedded
         exitLabel={`${yearLabel} Numbers`}
-        onExit={() => setView("hub")}
-      />
-    );
-  }
-
-  if (view === "explore") {
-    return (
-      <ExploreApp
-        initialStage={year <= 2 ? "ks1" : "ks2"}
-        backLabel={`← ${yearLabel}`}
-        yearCurriculum={yearCurriculum}
-        onExit={() => setView("hub")}
-      />
-    );
-  }
-
-  if (view === "elevenplus") {
-    return (
-      <ElevenPlusApp
-        backLabel={`← ${yearLabel}`}
         onExit={() => setView("hub")}
       />
     );
