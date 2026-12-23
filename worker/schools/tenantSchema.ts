@@ -223,6 +223,34 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     unlocks_json TEXT NOT NULL DEFAULT '[]',
     updated_at INTEGER NOT NULL
   )`,
+  `CREATE TABLE IF NOT EXISTS pupil_farm_zones (
+    pupil_id TEXT PRIMARY KEY,
+    barn_crops_json TEXT NOT NULL DEFAULT '{}',
+    paddock_fed_at INTEGER,
+    windmill_last_at INTEGER,
+    greenhouse_tile_json TEXT,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS pupil_prefs (
+    pupil_id TEXT PRIMARY KEY,
+    calm_mode INTEGER NOT NULL DEFAULT 0,
+    equipped_sticker TEXT,
+    equipped_celebration TEXT,
+    equipped_frame TEXT,
+    equipped_season TEXT,
+    unlocked_stickers_json TEXT NOT NULL DEFAULT '[]',
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS pupil_mtc_facts (
+    pupil_id TEXT NOT NULL,
+    fact_a INTEGER NOT NULL,
+    fact_b INTEGER NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    correct INTEGER NOT NULL DEFAULT 0,
+    total_ms INTEGER NOT NULL DEFAULT 0,
+    updated_at INTEGER NOT NULL,
+    PRIMARY KEY (pupil_id, fact_a, fact_b)
+  )`,
 ];
 
 export function ensureSchema(sql: SqlAdapter): void {

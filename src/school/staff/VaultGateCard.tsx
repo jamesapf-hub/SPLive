@@ -8,6 +8,8 @@ import {
 } from "../cryptoVault";
 import { staffApi, type StaffRole } from "./api";
 
+export const VAULT_TAB_SESSION_KEY = "splive_vault_tab_passphrase";
+
 export interface UnlockedVaultState {
   version: number;
   payload: EncryptedRosterVault;
@@ -43,6 +45,10 @@ export function VaultGateCard({
     vaultKey: CryptoKey;
   } | null>(null);
   const [savedRecoveryAck, setSavedRecoveryAck] = useState(false);
+  const [chkPrinted, setChkPrinted] = useState(false);
+  const [chkDeputy, setChkDeputy] = useState(false);
+  const [chkPrefix, setChkPrefix] = useState(false);
+  const [keepForTab, setKeepForTab] = useState(false);
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -126,6 +132,25 @@ export function VaultGateCard({
         secret,
         unlockMode
       );
+      if (keepForTab && unlockMode === "passphrase") {
+        try {
+          window.sessionStorage.setItem(VAULT_TAB_SESSION_KEY, secret);
+        } catch {
+          // Ignore storage errors.
+        }
+      } else if (keepForTab && unlockMode === "recovery" && rotating) {
+        try {
+          window.sessionStorage.setItem(VAULT_TAB_SESSION_KEY, newPassphrase);
+        } catch {
+          // Ignore storage errors.
+        }
+      } else {
+        try {
+          window.sessionStorage.removeItem(VAULT_TAB_SESSION_KEY);
+        } catch {
+          // Ignore storage errors.
+        }
+      }
       setPassphrase("");
       setNewPassphrase("");
       setRotating(false);
@@ -187,19 +212,34 @@ export function VaultGateCard({
             Print Recovery Key
           </button>
         </div>
-        <label className="checkbox-row no-print">
-          <input
-            type="checkbox"
-            checked={savedRecoveryAck}
-            onChange={(e) => setSavedRecoveryAck(e.target.checked)}
-          />
-          <span>I have saved or printed this Recovery Key safely for our school.</span>
-        </label>
+        <div className="form-stack no-print" style={{ gap: 6 }}>
+          <strong style={{ fontSize: "0.86rem" }}>Recommended Admin Onboarding Checklist</strong>
+          <label className="checkbox-row">
+            <input type="checkbox" checked={chkPrinted} onChange={(e) => setChkPrinted(e.target.checked)} />
+            <span>Printed or saved in the school&apos;s secure office / SharePoint folder.</span>
+          </label>
+          <label className="checkbox-row">
+            <input type="checkbox" checked={chkDeputy} onChange={(e) => setChkDeputy(e.target.checked)} />
+            <span>A second authorised SLT/Admin knows where it is kept for holidays/cover.</span>
+          </label>
+          <label className="checkbox-row">
+            <input type="checkbox" checked={chkPrefix} onChange={(e) => setChkPrefix(e.target.checked)} />
+            <span>Confirmed the saved key starts with <code>SPLV-</code>.</span>
+          </label>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={savedRecoveryAck}
+              onChange={(e) => setSavedRecoveryAck(e.target.checked)}
+            />
+            <span>I have saved or printed this Recovery Key safely for our school.</span>
+          </label>
+        </div>
         <div className="no-print">
           <button
             type="button"
             className="btn btn--primary"
-            disabled={!savedRecoveryAck || busy}
+            disabled={!savedRecoveryAck || !chkPrinted || !chkPrefix || busy}
             onClick={() => void handleCommitVault()}
           >
             {busy ? "Saving encrypted vault…" : "Save Vault & Continue"}
@@ -332,6 +372,17 @@ export function VaultGateCard({
             )}
           </>
         )}
+
+        <label className="checkbox-row">
+          <input
+            type="checkbox"
+            checked={keepForTab}
+            onChange={(e) => setKeepForTab(e.target.checked)}
+          />
+          <span>
+            Keep unlocked for this browser tab session (clears automatically on sign-out or when you close this tab)
+          </span>
+        </label>
 
         <div>
           <button type="submit" className="btn btn--primary" disabled={busy}>

@@ -156,6 +156,9 @@ export function recordSkillBatch(input: SkillAttemptInput): void {
     ...(input.avgMs !== undefined && Number.isFinite(input.avgMs)
       ? { avgMs: Math.min(300_000, Math.max(0, Math.round(input.avgMs))) }
       : {}),
+    ...(Array.isArray(input.mtcFacts) && input.mtcFacts.length > 0
+      ? { mtcFacts: input.mtcFacts.slice(0, 144) }
+      : {}),
     context: input.context ?? inferAttemptContext(),
     createdAt: Date.now(),
   };
@@ -197,6 +200,7 @@ export async function flushQueuedBatches(
             correct: b.correct,
             total: b.total,
             ...(b.avgMs !== undefined ? { avgMs: b.avgMs } : {}),
+            ...(Array.isArray(b.mtcFacts) && b.mtcFacts.length > 0 ? { mtcFacts: b.mtcFacts } : {}),
             context: b.context,
           })),
         }),

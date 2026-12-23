@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { recordSkillBatch } from "../../shared/schoolSession";
+import { isSchoolPortalHost, recordSkillBatch } from "../../shared/schoolSession";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
 import { InstallShareRow } from "../../shared/InstallShareRow";
@@ -57,7 +57,31 @@ export function QuickMathsApp() {
   const [copied, setCopied] = useState(false);
   const [showCert, setShowCert] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
+  const [calmMode, setCalmMode] = useState(true);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const reportedRef = useRef(false);
+
+  useEffect(() => {
+    if (!isSchoolPortalHost()) return undefined;
+    let active = true;
+    fetch("/api/school/pupil/me", { credentials: "same-origin", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { prefs?: { calmMode?: boolean } } | null) => {
+        if (active && data?.prefs?.calmMode) {
+          setCalmMode(true);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "active" || calmMode) return undefined;
+    const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [phase, calmMode]);
 
   useEffect(() => {
     if (phase !== "results") {
@@ -117,6 +141,7 @@ export function QuickMathsApp() {
     setInput("");
     setChecked(null);
     setResults([]);
+    setElapsedSec(0);
     setPhase("active");
   };
 
@@ -174,6 +199,15 @@ export function QuickMathsApp() {
                 ))}
               </div>
 
+              <label className="checkbox-row" style={{ justifyContent: "center" }}>
+                <input
+                  type="checkbox"
+                  checked={calmMode}
+                  onChange={(e) => setCalmMode(e.target.checked)}
+                />
+                <span>Calm Mode (no timer — take your time)</span>
+              </label>
+
               <button
                 type="button"
                 className="btn-primary btn-primary--sky"
@@ -203,7 +237,10 @@ export function QuickMathsApp() {
         >
           <div className="top-bar">
             <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>← Back</button>
-            <span className="q-label">Q{index + 1}/{questions.length}</span>
+            <span className="q-label">
+              Q{index + 1}/{questions.length}
+              {!calmMode ? ` · ${elapsedSec}s` : ""}
+            </span>
             <div className="top-right">
               {a11y.readAloud && (
                 <button

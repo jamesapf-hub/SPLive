@@ -211,8 +211,75 @@ export function FireworksBurst({ show }: { show: boolean }) {
   return <canvas ref={canvasRef} className="fireworks-layer" aria-hidden="true" />;
 }
 
+const EQUIPPED_CELEBRATION_META: Record<string, { label: string; glyphs: string[]; colors: string[] }> = {
+  shooting_stars: {
+    label: "Shooting Stars",
+    glyphs: ["✦", "★", "✧"],
+    colors: ["#FACC15", "#38BDF8", "#A78BFA"],
+  },
+  rockets: {
+    label: "Rockets",
+    glyphs: ["🚀", "✦", "🔥"],
+    colors: ["#F97316", "#3B82F6", "#FACC15"],
+  },
+  rainbows: {
+    label: "Rainbows",
+    glyphs: ["🌈", "✦", "☁"],
+    colors: ["#F43F5E", "#10B981", "#8B5CF6"],
+  },
+  dinosaurs: {
+    label: "Dinosaurs",
+    glyphs: ["🦕", "🦖", "🌿"],
+    colors: ["#22C55E", "#0D9488", "#FACC15"],
+  },
+};
+
+function readEquippedCelebration(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const val = window.sessionStorage.getItem("splive_pupil_celebration");
+    return val && val in EQUIPPED_CELEBRATION_META ? val : null;
+  } catch {
+    return null;
+  }
+}
+
 export function CelebrationEffect({ score, total }: { score: number; total: number }) {
   if (total <= 0) return null;
+  const equipped = readEquippedCelebration();
+  const isGood = score / total >= 0.7;
+
+  if (equipped && isGood) {
+    const meta = EQUIPPED_CELEBRATION_META[equipped];
+    return (
+      <>
+        {score === total && <FireworksBurst show />}
+        <div className="confetti-layer" aria-hidden="true">
+          {CONFETTI_PIECES.slice(0, 20).map((piece, i) => (
+            <span
+              key={piece.id}
+              className="confetti-piece"
+              style={
+                {
+                  left: `${piece.left}%`,
+                  backgroundColor: "transparent",
+                  color: meta.colors[i % meta.colors.length],
+                  fontSize: "1.45rem",
+                  width: "auto",
+                  height: "auto",
+                  animationDelay: `${piece.delay}s`,
+                  "--drift": `${piece.drift}px`,
+                } as CSSProperties
+              }
+            >
+              {meta.glyphs[i % meta.glyphs.length]}
+            </span>
+          ))}
+        </div>
+      </>
+    );
+  }
+
   if (score === total) {
     return (
       <>
@@ -221,7 +288,7 @@ export function CelebrationEffect({ score, total }: { score: number; total: numb
       </>
     );
   }
-  if (score / total >= 0.7) {
+  if (isGood) {
     return <ConfettiBurst show />;
   }
   return null;

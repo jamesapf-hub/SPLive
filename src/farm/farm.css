@@ -91,26 +91,160 @@
   transition: width 0.25s ease;
 }
 
-.farm-meadow-wrap {
+.farm-world {
   width: 100%;
-  border-radius: 20px;
+  border-radius: 18px;
   overflow: hidden;
-  border: 3px solid #86efac;
-  background: #eaf5e8;
+  border: 2px solid #94a3b8;
+  background: #84bd4f;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12);
 }
 
-.farm-meadow-svg {
+.farm-season--spring .farm-horizon,
+.farm-season--spring .farm-grid-stage {
+  filter: hue-rotate(4deg) saturate(1.06) brightness(1.03);
+}
+
+.farm-season--autumn .farm-horizon,
+.farm-season--autumn .farm-grid-stage {
+  filter: sepia(0.28) saturate(1.08) hue-rotate(-14deg);
+}
+
+.farm-season--winter .farm-horizon,
+.farm-season--winter .farm-grid-stage {
+  filter: saturate(0.55) hue-rotate(15deg) brightness(1.07);
+}
+
+.farm-horizon {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 960 / 95;
+  min-height: 44px;
+  max-height: 82px;
+  background: #b7def5;
+  overflow: hidden;
+}
+
+.farm-horizon-bg {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: center bottom;
+  image-rendering: pixelated;
 }
 
-.farm-tile-hit {
+.farm-house-tile {
+  grid-column: 1 / span 2;
+  grid-row: 1;
+  aspect-ratio: auto;
+  height: 100%;
+}
+
+.farm-house-level-pip {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid #cbd5e1;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #334155;
+  pointer-events: none;
+}
+
+.farm-grid-stage {
+  padding: clamp(8px, 1.5vw, 16px);
+  background: #84bd4f;
+}
+
+.farm-grid {
+  display: grid;
+  gap: clamp(2px, 0.5vw, 5px);
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 6px;
+  border-radius: 12px;
+  background: #77af43;
+}
+
+.farm-grid--fenced {
+  border: 6px solid #8d5528;
+  box-shadow: inset 0 0 0 2px #c88b4b, 0 4px 0 #5c3415;
+}
+
+.farm-tile-btn {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: #84bd4f;
+  overflow: hidden;
   cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.12s ease;
 }
 
-.farm-tile-hit:focus-visible {
+.farm-tile-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.farm-tile-btn:focus-visible {
   outline: 3px solid #2563eb;
+  outline-offset: 1px;
+  z-index: 2;
+}
+
+.farm-tile-btn--selected {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px #ffffff, 0 4px 10px rgba(37, 99, 235, 0.28);
+  z-index: 2;
+}
+
+.farm-tile-btn--moving-src {
+  border-color: #f59e0b;
+  opacity: 0.65;
+}
+
+.farm-tile-btn--move-target {
+  border: 2.5px dashed #fef08a;
+  box-shadow: inset 0 0 0 2px rgba(254, 240, 138, 0.45);
+}
+
+.farm-tile-btn--ripe {
+  border-color: #facc15;
+}
+
+.farm-tile-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.farm-ripe-pip {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #facc15;
+  color: #78350f;
+  border: 1.5px solid #92400e;
+  font-size: 0.72rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  pointer-events: none;
 }
 
 .farm-action-bar {

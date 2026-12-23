@@ -156,8 +156,13 @@ export async function handleRosterRequest(
         pin_type: string;
         active: number;
         created_at: number;
+        calm_mode: number | null;
       }>(
-        "SELECT id, handle, class_id, year_group, pin_type, active, created_at FROM pupils WHERE class_id = ? ORDER BY created_at ASC, handle ASC",
+        `SELECT p.id, p.handle, p.class_id, p.year_group, p.pin_type, p.active, p.created_at, pr.calm_mode
+         FROM pupils p
+         LEFT JOIN pupil_prefs pr ON pr.pupil_id = p.id
+         WHERE p.class_id = ?
+         ORDER BY p.created_at ASC, p.handle ASC`,
         classId
       )
       .toArray();
@@ -169,6 +174,7 @@ export async function handleRosterRequest(
         yearGroup: Number(p.year_group),
         pinType: p.pin_type === "word" ? "word" : "picture",
         active: Number(p.active) === 1,
+        calmMode: Number(p.calm_mode ?? 0) === 1,
         createdAt: p.created_at,
       })),
     });
@@ -286,7 +292,7 @@ export async function handleRosterRequest(
       return noStoreJson({ error: "You cannot edit pupils in this class." }, 403);
     }
 
-    const body = await readJsonBody<{ active?: unknown; classId?: unknown }>(request);
+    const body = await readJsonBody<{ active?: unknown; classId?: unknown; calmMode?: unknown }>(request);
     if (!body) return noStoreJson({ error: "Invalid JSON body." }, 400);
 
     let nextClassId = pupil.class_id;
@@ -315,12 +321,31 @@ export async function handleRosterRequest(
       nextActive ? 1 : 0,
       pupilId
     );
+
+    if (typeof body.calmMode === "boolean") {
+      sql.exec(
+        `INSERT INTO pupil_prefs (pupil_id, calm_mode, unlocked_stickers_json, updated_at)
+         VALUES (?, ?, '[]', ?)
+         ON CONFLICT(pupil_id) DO UPDATE SET
+           calm_mode = excluded.calm_mode,
+           updated_at = excluded.updated_at`,
+        pupilId,
+        body.calmMode ? 1 : 0,
+        Date.now()
+      );
+    }
+
+    const prefRow = sql
+      .exec<{ calm_mode: number }>("SELECT calm_mode FROM pupil_prefs WHERE pupil_id = ?", pupilId)
+      .toArray()[0];
+
     return noStoreJson({
       ok: true,
       id: pupilId,
       classId: nextClassId,
       yearGroup: nextYearGroup,
       active: nextActive,
+      calmMode: Number(prefRow?.calm_mode ?? 0) === 1,
     });
   }
 

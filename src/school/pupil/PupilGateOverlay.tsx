@@ -5,7 +5,15 @@ import {
   getPendingBatchCount,
 } from "../../shared/schoolSession";
 import { PICTURE_PIN_ICONS, normalizePupilHandle } from "../handleGenerator";
+import { PupilProfileDrawer } from "./PupilProfileDrawer";
 import "./pupilGate.css";
+
+const FRAME_COLORS: Record<string, string> = {
+  leaf: "#22c55e",
+  sunburst: "#f59e0b",
+  ocean: "#0ea5e9",
+  crown: "#eab308",
+};
 
 interface PupilWalletSummary {
   pocketCoins: number;
@@ -42,6 +50,8 @@ export function PupilGateOverlay() {
   const [rewardPulse, setRewardPulse] = useState(false);
   const [schoolName, setSchoolName] = useState("");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [showProfile, setShowProfile] = useState(false);
+  const [equippedFrame, setEquippedFrame] = useState<string | null>(null);
 
   // Login step state
   const [step, setStep] = useState<"handle" | "pin">("handle");
@@ -296,8 +306,13 @@ export function PupilGateOverlay() {
   if (checking) return null;
 
   if (pupil) {
+    const frameColor = equippedFrame ? FRAME_COLORS[equippedFrame] : undefined;
     return (
-      <div id="splive-pupil-pill">
+      <>
+      <div
+        id="splive-pupil-pill"
+        style={frameColor ? { borderColor: frameColor, boxShadow: `0 0 0 2px ${frameColor}33` } : undefined}
+      >
         {logoUrl && (
           <img
             src={logoUrl}
@@ -321,6 +336,14 @@ export function PupilGateOverlay() {
           <a className="pupil-pill-farm" href="/farm/">
             🌱 Farm
           </a>
+          <button
+            type="button"
+            className="pupil-pill-farm"
+            style={{ background: "#f5f3ff", color: "#5b21b6", borderColor: "#ddd6fe", cursor: "pointer" }}
+            onClick={() => setShowProfile(true)}
+          >
+            🏅 My Stuff
+          </button>
         </span>
         {pendingCount > 0 && (
           <span className="pupil-pill-pending" title="Waiting for Wi-Fi to save progress">
@@ -335,6 +358,29 @@ export function PupilGateOverlay() {
           Switch Pupil
         </button>
       </div>
+      {showProfile && (
+        <PupilProfileDrawer
+          onPrefsSynced={(p) => {
+            setEquippedFrame(p.equippedFrame);
+            try {
+              if (p.equippedCelebration) {
+                window.sessionStorage.setItem("splive_pupil_celebration", p.equippedCelebration);
+              } else {
+                window.sessionStorage.removeItem("splive_pupil_celebration");
+              }
+              if (p.equippedSticker) {
+                window.sessionStorage.setItem("splive_pupil_sticker", JSON.stringify(p.equippedSticker));
+              } else {
+                window.sessionStorage.removeItem("splive_pupil_sticker");
+              }
+            } catch {
+              // Ignore storage errors.
+            }
+          }}
+          onClose={() => setShowProfile(false)}
+        />
+      )}
+      </>
     );
   }
 

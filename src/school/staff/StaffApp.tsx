@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import type { EncryptedRosterVault } from "../cryptoVault";
+import {
+  rotateVaultPassphrase,
+  unlockRosterVault,
+  type EncryptedRosterVault,
+} from "../cryptoVault";
 import type { StaffAuthMode } from "../tenantHost";
 import { staffApi, type ClassRecord, type SchoolContext, type StaffProfile } from "./api";
 import { HeatmapTab } from "./HeatmapTab";
@@ -13,7 +17,7 @@ import { StaffLoginView } from "./StaffLoginView";
 import { StaffOverviewTab } from "./StaffOverviewTab";
 import { StaffSidebar, type StaffTab, type StaffThemePreference } from "./StaffSidebar";
 import { StaffUsersTab } from "./StaffUsersTab";
-import type { UnlockedVaultState } from "./VaultGateCard";
+import { VAULT_TAB_SESSION_KEY, type UnlockedVaultState } from "./VaultGateCard";
 
 const THEME_STORAGE_KEY = "splive_staff_theme";
 const SIDEBAR_STORAGE_KEY = "splive_staff_sidebar_collapsed";
@@ -104,6 +108,11 @@ export function StaffApp() {
   const [unlockedVault, setUnlockedVault] = useState<UnlockedVaultState | null>(null);
   const [showMfaModal, setShowMfaModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showRotateModal, setShowRotateModal] = useState(false);
+  const [rotCurrent, setRotCurrent] = useState("");
+  const [rotNext, setRotNext] = useState("");
+  const [rotError, setRotError] = useState("");
+  const [rotBusy, setRotBusy] = useState(false);
 
   useEffect(() => {
     const media = window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -175,6 +184,31 @@ export function StaffApp() {
       setClasses(clsRes.classes);
       setVaultVersion(vaultRes.version);
       setVaultPayload(vaultRes.payload);
+      // Opt-in browser-tab session unlock (#14): clears immediately on tab close or sign-out.
+      if (vaultRes.payload) {
+        try {
+          const cachedPass = window.sessionStorage.getItem(VAULT_TAB_SESSION_KEY);
+          if (cachedPass) {
+            const { names, vaultKey } = await unlockRosterVault(
+              vaultRes.payload,
+              cachedPass,
+              "passphrase"
+            );
+            setUnlockedVault({
+              version: vaultRes.version,
+              payload: vaultRes.payload,
+              vaultKey,
+              names,
+            });
+          }
+        } catch {
+          try {
+            window.sessionStorage.removeItem(VAULT_TAB_SESSION_KEY);
+          } catch {
+            // Ignore storage errors.
+          }
+        }
+      }
     } catch {
       setStaff(null);
       setSchool(null);
@@ -213,6 +247,11 @@ export function StaffApp() {
   }, [activeTab, staff]);
 
   async function handleLogout() {
+    try {
+      window.sessionStorage.removeItem(VAULT_TAB_SESSION_KEY);
+    } catch {
+      // Ignore storage errors.
+    }
     setUnlockedVault(null);
     setVaultPayload(null);
     setVaultVersion(0);
@@ -220,6 +259,39 @@ export function StaffApp() {
     await staffApi.logout().catch(() => undefined);
     setStaff(null);
     setSchool(null);
+  }
+
+  async function handleRotatePassphrase(e: React.FormEvent) {
+    e.preventDefault();
+    if (!vaultPayload) return;
+    if (rotNext.trim().length < 8) {
+      setRotError("New passphrase must be at least 8 characters.");
+      return;
+    }
+    setRotBusy(true);
+    setRotError("");
+    try {
+      const rotated = await rotateVaultPassphrase(vaultPayload, rotCurrent, "passphrase", rotNext);
+      const saved = await staffApi.putVault(vaultVersion, rotated);
+      const { names, vaultKey } = await unlockRosterVault(rotated, rotNext, "passphrase");
+      setVaultVersion(saved.version);
+      setVaultPayload(rotated);
+      setUnlockedVault({ version: saved.version, payload: rotated, vaultKey, names });
+      try {
+        if (window.sessionStorage.getItem(VAULT_TAB_SESSION_KEY)) {
+          window.sessionStorage.setItem(VAULT_TAB_SESSION_KEY, rotNext);
+        }
+      } catch {
+        // Ignore storage errors.
+      }
+      setRotCurrent("");
+      setRotNext("");
+      setShowRotateModal(false);
+    } catch {
+      setRotError("Current passphrase did not unlock the vault.");
+    } finally {
+      setRotBusy(false);
+    }
   }
 
   if (setupToken) {
@@ -328,13 +400,34 @@ export function StaffApp() {
               Settings
             </button>
             {unlockedVault && (
-              <button
-                type="button"
-                className="btn btn--secondary btn--sm"
-                onClick={() => setUnlockedVault(null)}
-              >
-                Lock Names
-              </button>
+              <>
+                {staff.role === "admin" && (
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    onClick={() => {
+                      setRotError("");
+                      setShowRotateModal(true);
+                    }}
+                  >
+                    Rotate Vault Key
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => {
+                    try {
+                      window.sessionStorage.removeItem(VAULT_TAB_SESSION_KEY);
+                    } catch {
+                      // Ignore storage errors.
+                    }
+                    setUnlockedVault(null);
+                  }}
+                >
+                  Lock Names
+                </button>
+              </>
             )}
             {!staff.isSupport && staff.authMethod === "local" && (
               <button
@@ -457,6 +550,51 @@ export function StaffApp() {
             onClose={() => setShowSettingsModal(false)}
             onBrandingChanged={() => void refreshBranding()}
           />
+        )}
+
+        {showRotateModal && (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Rotate vault passphrase">
+            <div className="modal-card" style={{ maxWidth: 440 }}>
+              <div className="panel-header">
+                <h2 className="panel-title">Change Vault Passphrase</h2>
+                <button
+                  type="button"
+                  className="btn btn--secondary btn--sm"
+                  onClick={() => setShowRotateModal(false)}
+                >
+                  Close
+                </button>
+              </div>
+              <p className="muted" style={{ margin: 0 }}>
+                Re-wraps the AES-GCM-256 vault key locally in your browser. Your <code>SPLV-</code> Recovery Key continues to work.
+              </p>
+              {rotError && <div className="banner banner--error" role="alert">{rotError}</div>}
+              <form className="form-stack" onSubmit={(e) => void handleRotatePassphrase(e)}>
+                <label className="field">
+                  <span>Current School Passphrase</span>
+                  <input
+                    type="password"
+                    value={rotCurrent}
+                    onChange={(e) => setRotCurrent(e.target.value)}
+                    required
+                  />
+                </label>
+                <label className="field">
+                  <span>New School Passphrase (8+ chars)</span>
+                  <input
+                    type="password"
+                    minLength={8}
+                    value={rotNext}
+                    onChange={(e) => setRotNext(e.target.value)}
+                    required
+                  />
+                </label>
+                <button type="submit" className="btn btn--primary" disabled={rotBusy}>
+                  {rotBusy ? "Rotating key…" : "Save New Passphrase"}
+                </button>
+              </form>
+            </div>
+          </div>
         )}
       </div>
     </div>

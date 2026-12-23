@@ -1,4 +1,25 @@
 import {
+  ALL_PLACEABLES,
+  CROP_MAP,
+  type CropId,
+  defaultTiles,
+  EXPAND_5X4_COST,
+  EXPAND_6X4_COST,
+  FARM_CROPS,
+  FARM_GOALS,
+  type FarmTile,
+  formatFarmState,
+  GOAL_MAP,
+  gridDims,
+  GROWNUP_EXTENSION_MINS,
+  isPlaceableItem,
+  isSinglePlaceable,
+  normalizePlotSize,
+  normalizeTiles,
+  rowRangeForGrid,
+  WATER_BUY_COST,
+} from "./farmCatalog";
+import {
   getLondonParts,
   inferTenantAttemptContext,
   readSchoolSettings,
@@ -15,62 +36,76 @@ import {
   type SqlAdapter,
 } from "./tenantSchema";
 
-export type CropId = "corn" | "strawberry" | "pumpkin";
+export { FARM_CROPS, FARM_GOALS, WATER_BUY_COST, type CropId, type FarmTile } from "./farmCatalog";
 
-export interface CropDef {
-  id: CropId;
-  label: string;
-  seedCost: number;
-  harvestCoins: number;
+interface FarmZonesState {
+  barnCrops: Record<CropId, number>;
+  greenhouseStage: number; // 0..6 seasonal bonus crop
+  paddockFedAt: number | null;
+  windmillLastAt: number | null;
 }
 
-export interface GoalDef {
-  id: string;
-  tier: 1 | 2 | 3 | 4;
-  label: string;
-  cost: number;
-  icon: string;
+function emptyBarnCrops(): Record<CropId, number> {
+  return { corn: 0, carrot: 0, strawberry: 0, pumpkin: 0 };
 }
 
-export interface FarmTile {
-  index: number;
-  /** 0 bare, 1 tilled, 2 planted, 3 sprout, 4 growing, 5 tall, 6 ripe harvest */
-  stage: number;
-  crop: CropId | null;
+function loadFarmZones(sql: SqlAdapter, pupilId: string): FarmZonesState {
+  const row = sql
+    .exec<{
+      barn_crops_json: string;
+      paddock_fed_at: number | null;
+      windmill_last_at: number | null;
+      greenhouse_tile_json: string | null;
+    }>("SELECT * FROM pupil_farm_zones WHERE pupil_id = ?", pupilId)
+    .toArray()[0];
+  let barnCrops = emptyBarnCrops();
+  if (row?.barn_crops_json) {
+    try {
+      const p = JSON.parse(row.barn_crops_json) as Partial<Record<CropId, number>>;
+      barnCrops = {
+        corn: Math.max(0, Number(p.corn ?? 0)),
+        carrot: Math.max(0, Number(p.carrot ?? 0)),
+        strawberry: Math.max(0, Number(p.strawberry ?? 0)),
+        pumpkin: Math.max(0, Number(p.pumpkin ?? 0)),
+      };
+    } catch {
+      barnCrops = emptyBarnCrops();
+    }
+  }
+  let greenhouseStage = 0;
+  if (row?.greenhouse_tile_json) {
+    try {
+      const gt = JSON.parse(row.greenhouse_tile_json) as { stage?: number };
+      greenhouseStage = Math.min(6, Math.max(0, Number(gt.stage ?? 0)));
+    } catch {
+      greenhouseStage = 0;
+    }
+  }
+  return {
+    barnCrops,
+    greenhouseStage,
+    paddockFedAt: row?.paddock_fed_at ? Number(row.paddock_fed_at) : null,
+    windmillLastAt: row?.windmill_last_at ? Number(row.windmill_last_at) : null,
+  };
 }
 
-export const FARM_CROPS: readonly CropDef[] = [
-  { id: "corn", label: "Corn", seedCost: 0, harvestCoins: 15 },
-  { id: "strawberry", label: "Strawberries", seedCost: 10, harvestCoins: 32 },
-  { id: "pumpkin", label: "Pumpkins", seedCost: 25, harvestCoins: 65 },
-];
-
-export const FARM_GOALS: readonly GoalDef[] = [
-  { id: "fence", tier: 1, label: "Wooden Fence", cost: 15, icon: "🪵" },
-  { id: "path", tier: 1, label: "Stone Path", cost: 20, icon: "🪨" },
-  { id: "extra_plot", tier: 2, label: "3×3 Meadow Plot", cost: 40, icon: "🌱" },
-  { id: "coop", tier: 2, label: "Chicken Coop", cost: 75, icon: "🐔" },
-  { id: "sheep", tier: 3, label: "Sheep Paddock", cost: 150, icon: "🐑" },
-  { id: "windmill", tier: 3, label: "Windmill", cost: 220, icon: "🌬️" },
-  { id: "greenhouse", tier: 3, label: "Greenhouse", cost: 250, icon: "🏡" },
-  { id: "tractor", tier: 4, label: "Red Tractor", cost: 400, icon: "🚜" },
-  { id: "barn", tier: 4, label: "Big Red Barn", cost: 500, icon: "🏠" },
-  { id: "orchard", tier: 4, label: "Apple Orchard", cost: 600, icon: "🍎" },
-];
-
-export const WATER_BUY_COST = 5;
-export const EXPAND_PLOT_COST = 40;
-export const GROWNUP_EXTENSION_MINS = 20;
-
-const CROP_MAP = new Map(FARM_CROPS.map((c) => [c.id, c]));
-const GOAL_MAP = new Map(FARM_GOALS.map((g) => [g.id, g]));
-
-function defaultTiles(size: number): FarmTile[] {
-  return Array.from({ length: size }, (_, index) => ({
-    index,
-    stage: 0,
-    crop: null,
-  }));
+function saveFarmZones(sql: SqlAdapter, pupilId: string, zones: FarmZonesState, now = Date.now()): void {
+  sql.exec(
+    `INSERT INTO pupil_farm_zones (pupil_id, barn_crops_json, paddock_fed_at, windmill_last_at, greenhouse_tile_json, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(pupil_id) DO UPDATE SET
+       barn_crops_json = excluded.barn_crops_json,
+       paddock_fed_at = excluded.paddock_fed_at,
+       windmill_last_at = excluded.windmill_last_at,
+       greenhouse_tile_json = excluded.greenhouse_tile_json,
+       updated_at = excluded.updated_at`,
+    pupilId,
+    JSON.stringify(zones.barnCrops),
+    zones.paddockFedAt,
+    zones.windmillLastAt,
+    JSON.stringify({ stage: zones.greenhouseStage }),
+    now
+  );
 }
 
 function loadPupilFarm(sql: SqlAdapter, pupilId: string, now = Date.now()) {
@@ -82,28 +117,26 @@ function loadPupilFarm(sql: SqlAdapter, pupilId: string, now = Date.now()) {
     .toArray()[0];
 
   if (!row) {
-    const tiles = defaultTiles(4);
+    const tiles = defaultTiles(10);
     sql.exec(
-      "INSERT OR IGNORE INTO pupil_farm (pupil_id, plot_size, tiles_json, unlocks_json, updated_at) VALUES (?, 4, ?, '[]', ?)",
+      "INSERT OR IGNORE INTO pupil_farm (pupil_id, plot_size, tiles_json, unlocks_json, updated_at) VALUES (?, 10, ?, '[]', ?)",
       pupilId,
       JSON.stringify(tiles),
       now
     );
-    return { plotSize: 4, tiles, unlocks: [] as string[] };
+    return { plotSize: 10 as 10 | 18 | 22, tiles, unlocks: [] as string[] };
   }
 
-  const plotSize = Number(row.plot_size) === 9 ? 9 : 4;
-  let tiles: FarmTile[] = defaultTiles(plotSize);
-  let unlocks: string[] = [];
+  const plotSize = normalizePlotSize(Number(row.plot_size));
+  let parsedTiles: unknown = [];
   try {
-    const parsed = JSON.parse(row.tiles_json) as unknown;
-    if (Array.isArray(parsed)) tiles = parsed as FarmTile[];
+    parsedTiles = JSON.parse(row.tiles_json) as unknown;
   } catch {
-    tiles = defaultTiles(plotSize);
+    parsedTiles = [];
   }
-  while (tiles.length < plotSize) {
-    tiles.push({ index: tiles.length, stage: 0, crop: null });
-  }
+  const tiles = normalizeTiles(parsedTiles, plotSize);
+
+  let unlocks: string[] = [];
   try {
     const parsedU = JSON.parse(row.unlocks_json) as unknown;
     if (Array.isArray(parsedU)) {
@@ -112,7 +145,7 @@ function loadPupilFarm(sql: SqlAdapter, pupilId: string, now = Date.now()) {
   } catch {
     unlocks = [];
   }
-  return { plotSize, tiles: tiles.slice(0, plotSize), unlocks };
+  return { plotSize, tiles, unlocks };
 }
 
 function savePupilFarm(
@@ -209,6 +242,11 @@ function computeFarmAccessState(sql: SqlAdapter, pupilId: string, now = Date.now
   };
 }
 
+function parseCropId(raw: unknown): CropId {
+  if (raw === "carrot" || raw === "strawberry" || raw === "pumpkin") return raw;
+  return "corn";
+}
+
 export async function handleFarmRequest(
   request: Request,
   url: URL,
@@ -235,9 +273,15 @@ export async function handleFarmRequest(
 
   if (url.pathname === "/api/school/pupil/farm" && request.method === "GET") {
     const farm = loadPupilFarm(sql, auth.pupil.id, now);
+    const zones = loadFarmZones(sql, auth.pupil.id);
     const state = computeFarmAccessState(sql, auth.pupil.id, now);
+    const expandPlotCost =
+      farm.plotSize < 18 ? EXPAND_5X4_COST : farm.plotSize < 22 ? EXPAND_6X4_COST : 0;
+    const nextExpandSize = farm.plotSize < 18 ? 18 : farm.plotSize < 22 ? 22 : null;
+
     return noStoreJson({
-      farm,
+      farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+      zones,
       wallet: state.wallet,
       policy: {
         context: state.context,
@@ -258,8 +302,10 @@ export async function handleFarmRequest(
       catalog: {
         crops: FARM_CROPS,
         goals: FARM_GOALS,
+        placeables: ALL_PLACEABLES,
         waterBuyCost: WATER_BUY_COST,
-        expandPlotCost: EXPAND_PLOT_COST,
+        expandPlotCost,
+        nextExpandSize,
       },
     });
   }
@@ -333,11 +379,7 @@ export async function handleFarmRequest(
   }
 
   if (url.pathname === "/api/school/pupil/farm/savings" && request.method === "POST") {
-    const body = await readJsonBody<{
-      op?: unknown;
-      amount?: unknown;
-      goalId?: unknown;
-    }>(request);
+    const body = await readJsonBody<{ op?: unknown; amount?: unknown; goalId?: unknown }>(request);
     if (!body) return noStoreJson({ error: "Invalid JSON body." }, 400);
 
     ensureWalletRow(sql, auth.pupil.id, now);
@@ -442,8 +484,12 @@ export async function handleFarmRequest(
     const body = await readJsonBody<{
       action?: unknown;
       tileIndex?: unknown;
+      fromIndex?: unknown;
+      toIndex?: unknown;
+      item?: unknown;
       crop?: unknown;
       goalId?: unknown;
+      rowIndex?: unknown;
       correct?: unknown;
       total?: unknown;
     }>(request);
@@ -454,29 +500,32 @@ export async function handleFarmRequest(
     const action = typeof body.action === "string" ? body.action : "";
 
     if (action === "expand_plot") {
-      if (farm.plotSize >= 9) {
-        return noStoreJson({ error: "Your meadow is already expanded to 3×3!" }, 400);
+      if (farm.plotSize >= 22) {
+        return noStoreJson({ error: "Your meadow is already expanded to 6×4!" }, 400);
       }
-      if (state.wallet.pocketCoins < EXPAND_PLOT_COST) {
-        return noStoreJson({ error: `Need ${EXPAND_PLOT_COST} Pocket Coins to expand.` }, 400);
+      const nextSize: 18 | 22 = farm.plotSize < 18 ? 18 : 22;
+      const cost = nextSize === 18 ? EXPAND_5X4_COST : EXPAND_6X4_COST;
+      const unlockId = nextSize === 18 ? "extra_plot" : "full_meadow";
+      if (state.wallet.pocketCoins < cost) {
+        return noStoreJson({ error: `Need ${cost} Pocket Coins to expand.` }, 400);
       }
       const nextTiles = [...farm.tiles];
-      while (nextTiles.length < 9) {
-        nextTiles.push({ index: nextTiles.length, stage: 0, crop: null });
+      while (nextTiles.length < nextSize) {
+        nextTiles.push({ index: nextTiles.length, kind: "grass", stage: 0, crop: null });
       }
-      const nextUnlocks = farm.unlocks.includes("extra_plot")
+      const nextUnlocks = farm.unlocks.includes(unlockId)
         ? farm.unlocks
-        : [...farm.unlocks, "extra_plot"];
+        : [...farm.unlocks, unlockId];
       sql.exec(
         "UPDATE pupil_wallet SET pocket_coins = pocket_coins - ?, updated_at = ? WHERE pupil_id = ?",
-        EXPAND_PLOT_COST,
+        cost,
         now,
         auth.pupil.id
       );
-      savePupilFarm(sql, auth.pupil.id, 9, nextTiles, nextUnlocks, now);
+      savePupilFarm(sql, auth.pupil.id, nextSize, nextTiles, nextUnlocks, now);
       return noStoreJson({
         ok: true,
-        farm: { plotSize: 9, tiles: nextTiles, unlocks: nextUnlocks },
+        farm: formatFarmState(nextSize, nextTiles, nextUnlocks),
         wallet: loadPupilWallet(sql, auth.pupil.id, now),
       });
     }
@@ -492,7 +541,6 @@ export async function handleFarmRequest(
       if (totalAvailable < goal.cost) {
         return noStoreJson({ error: `Save ${goal.cost} coins to unlock ${goal.label}.` }, 400);
       }
-      // Spend from Savings Jar first if goal is pinned, otherwise Pocket Coins first.
       let takeSavings = 0;
       let takePocket = 0;
       if (state.wallet.pinnedGoalId === goalId) {
@@ -511,19 +559,257 @@ export async function handleFarmRequest(
         auth.pupil.id
       );
       const nextUnlocks = [...farm.unlocks, goalId];
-      let nextPlotSize = farm.plotSize;
+      let nextPlotSize: 10 | 18 | 22 = farm.plotSize;
       const nextTiles = [...farm.tiles];
-      if (goalId === "extra_plot" && nextPlotSize < 9) {
-        nextPlotSize = 9;
-        while (nextTiles.length < 9) {
-          nextTiles.push({ index: nextTiles.length, stage: 0, crop: null });
+      if (goalId === "extra_plot" && nextPlotSize < 18) {
+        nextPlotSize = 18;
+        while (nextTiles.length < 18) {
+          nextTiles.push({ index: nextTiles.length, kind: "grass", stage: 0, crop: null });
+        }
+      } else if (goalId === "full_meadow" && nextPlotSize < 22) {
+        nextPlotSize = 22;
+        while (nextTiles.length < 22) {
+          nextTiles.push({ index: nextTiles.length, kind: "grass", stage: 0, crop: null });
+        }
+      } else if (isPlaceableItem(goalId) && isSinglePlaceable(goalId)) {
+        const alreadyPlaced = nextTiles.some((t) => t.kind === goalId);
+        if (!alreadyPlaced) {
+          const emptyIdx = nextTiles.findIndex((t) => t.kind === "grass");
+          if (emptyIdx >= 0) {
+            nextTiles[emptyIdx] = { index: emptyIdx, kind: goalId, stage: 0, crop: null };
+          }
         }
       }
       savePupilFarm(sql, auth.pupil.id, nextPlotSize, nextTiles, nextUnlocks, now);
       return noStoreJson({
         ok: true,
-        farm: { plotSize: nextPlotSize, tiles: nextTiles, unlocks: nextUnlocks },
+        farm: formatFarmState(nextPlotSize, nextTiles, nextUnlocks),
         wallet: loadPupilWallet(sql, auth.pupil.id, now),
+      });
+    }
+
+    // --- Expandable Farmyard Zone Actions (#25) ---
+    if (action === "feed_paddock") {
+      const hasPaddock =
+        farm.unlocks.includes("coop") || farm.unlocks.includes("sheep") || farm.unlocks.includes("cows");
+      if (!hasPaddock) {
+        return noStoreJson({ error: "Unlock the Chicken Coop, Sheep Paddock, or Dairy Pasture first!" }, 400);
+      }
+      const zones = loadFarmZones(sql, auth.pupil.id);
+      const cropToUse: CropId | null =
+        zones.barnCrops.corn > 0
+          ? "corn"
+          : zones.barnCrops.carrot > 0
+            ? "carrot"
+            : zones.barnCrops.strawberry > 0
+              ? "strawberry"
+              : zones.barnCrops.pumpkin > 0
+                ? "pumpkin"
+                : null;
+      if (!cropToUse) {
+        return noStoreJson({ error: "Harvest a crop first to feed your animals!" }, 400);
+      }
+      zones.barnCrops[cropToUse] -= 1;
+      zones.paddockFedAt = now;
+      saveFarmZones(sql, auth.pupil.id, zones, now);
+      const bonus = farm.unlocks.includes("cows") ? 30 : farm.unlocks.includes("sheep") ? 22 : 12;
+      sql.exec(
+        "UPDATE pupil_wallet SET pocket_coins = pocket_coins + ?, lifetime_coins = lifetime_coins + ?, updated_at = ? WHERE pupil_id = ?",
+        bonus,
+        bonus,
+        now,
+        auth.pupil.id
+      );
+      return noStoreJson({
+        ok: true,
+        coinsEarned: bonus,
+        message: `Animals fed with ${cropToUse}! +${bonus} 🪙`,
+        zones,
+        wallet: loadPupilWallet(sql, auth.pupil.id, now),
+      });
+    }
+
+    if (action === "mill_grain") {
+      if (!farm.unlocks.includes("windmill")) {
+        return noStoreJson({ error: "Unlock the Windmill first!" }, 400);
+      }
+      const zones = loadFarmZones(sql, auth.pupil.id);
+      if (zones.barnCrops.corn < 1) {
+        return noStoreJson({ error: "Harvest corn first to mill artisan flour!" }, 400);
+      }
+      zones.barnCrops.corn -= 1;
+      zones.windmillLastAt = now;
+      saveFarmZones(sql, auth.pupil.id, zones, now);
+      const bonus = 25;
+      sql.exec(
+        "UPDATE pupil_wallet SET pocket_coins = pocket_coins + ?, lifetime_coins = lifetime_coins + ?, updated_at = ? WHERE pupil_id = ?",
+        bonus,
+        bonus,
+        now,
+        auth.pupil.id
+      );
+      return noStoreJson({
+        ok: true,
+        coinsEarned: bonus,
+        message: `Milled golden corn into flour! +${bonus} 🪙`,
+        zones,
+        wallet: loadPupilWallet(sql, auth.pupil.id, now),
+      });
+    }
+
+    if (action === "tractor_row") {
+      if (!farm.unlocks.includes("tractor")) {
+        return noStoreJson({ error: "Unlock the Red Tractor first!" }, 400);
+      }
+      const dims = gridDims(farm.plotSize);
+      const rowIdx = Number(body.rowIndex ?? 0);
+      if (!Number.isInteger(rowIdx) || rowIdx < 0 || rowIdx >= dims.rows) {
+        return noStoreJson({ error: "Invalid row index." }, 400);
+      }
+      const range = rowRangeForGrid(farm.plotSize, rowIdx);
+      const zones = loadFarmZones(sql, auth.pupil.id);
+      let waterDrops = state.wallet.waterDrops;
+      let pocketCoins = state.wallet.pocketCoins;
+      let harvested = 0;
+      let coinsDelta = 0;
+
+      for (let offset = 0; offset < range.count; offset += 1) {
+        const idx = range.start + offset;
+        const t = { ...farm.tiles[idx] };
+        if (t.kind !== "crop") continue;
+        if (t.stage === 0) {
+          t.stage = 1;
+        } else if (t.stage === 6 && t.crop) {
+          const def = CROP_MAP.get(t.crop) ?? FARM_CROPS[0];
+          coinsDelta += def.harvestCoins;
+          zones.barnCrops[def.id] = (zones.barnCrops[def.id] ?? 0) + 1;
+          harvested += 1;
+          t.stage = 0;
+          t.crop = null;
+        } else if (t.stage >= 2 && t.stage < 6) {
+          if (waterDrops > 0) {
+            waterDrops -= 1;
+            t.stage += 1;
+          } else if (pocketCoins >= WATER_BUY_COST) {
+            pocketCoins -= WATER_BUY_COST;
+            t.stage += 1;
+          }
+        }
+        farm.tiles[idx] = t;
+      }
+
+      savePupilFarm(sql, auth.pupil.id, farm.plotSize, farm.tiles, farm.unlocks, now);
+      saveFarmZones(sql, auth.pupil.id, zones, now);
+      sql.exec(
+        "UPDATE pupil_wallet SET water_drops = ?, pocket_coins = ?, lifetime_coins = lifetime_coins + ?, lifetime_harvests = lifetime_harvests + ?, updated_at = ? WHERE pupil_id = ?",
+        waterDrops,
+        pocketCoins + coinsDelta,
+        coinsDelta,
+        harvested,
+        now,
+        auth.pupil.id
+      );
+      if (harvested > 0) {
+        sql.exec(
+          "INSERT INTO pupil_reward_events (idempotency_key, pupil_id, class_id, month_key, coins, water_drops, harvest_count, boosted, reason, created_at) VALUES (?, ?, ?, ?, ?, 0, ?, 0, 'harvest', ?)",
+          `tractor-${crypto.randomUUID()}`,
+          auth.pupil.id,
+          auth.pupil.classId,
+          state.london.monthKey,
+          coinsDelta,
+          harvested,
+          now
+        );
+      }
+      return noStoreJson({
+        ok: true,
+        farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+        zones,
+        coinsEarned: coinsDelta,
+        harvestedCount: harvested,
+        wallet: loadPupilWallet(sql, auth.pupil.id, now),
+      });
+    }
+
+    if (action === "greenhouse_grow") {
+      if (!farm.unlocks.includes("greenhouse")) {
+        return noStoreJson({ error: "Unlock the Greenhouse first!" }, 400);
+      }
+      const zones = loadFarmZones(sql, auth.pupil.id);
+      if (zones.greenhouseStage >= 6) {
+        zones.greenhouseStage = 0;
+        saveFarmZones(sql, auth.pupil.id, zones, now);
+        const bonus = 45;
+        sql.exec(
+          "UPDATE pupil_wallet SET pocket_coins = pocket_coins + ?, lifetime_coins = lifetime_coins + ?, lifetime_harvests = lifetime_harvests + 1, updated_at = ? WHERE pupil_id = ?",
+          bonus,
+          bonus,
+          now,
+          auth.pupil.id
+        );
+        return noStoreJson({
+          ok: true,
+          coinsEarned: bonus,
+          message: `Harvested seasonal Greenhouse crop! +${bonus} 🪙`,
+          zones,
+          wallet: loadPupilWallet(sql, auth.pupil.id, now),
+        });
+      }
+      if (state.wallet.waterDrops >= 1) {
+        sql.exec(
+          "UPDATE pupil_wallet SET water_drops = water_drops - 1, updated_at = ? WHERE pupil_id = ?",
+          now,
+          auth.pupil.id
+        );
+      } else if (state.wallet.pocketCoins >= WATER_BUY_COST) {
+        sql.exec(
+          "UPDATE pupil_wallet SET pocket_coins = pocket_coins - ?, updated_at = ? WHERE pupil_id = ?",
+          WATER_BUY_COST,
+          now,
+          auth.pupil.id
+        );
+      } else {
+        return noStoreJson({ error: "Need 1 Free Water Drop or 5 Pocket Coins to grow in the Greenhouse." }, 400);
+      }
+      zones.greenhouseStage = Math.min(6, zones.greenhouseStage + 2);
+      saveFarmZones(sql, auth.pupil.id, zones, now);
+      return noStoreJson({
+        ok: true,
+        zones,
+        message: "Greenhouse warmed your crop (+2 stages)!",
+        wallet: loadPupilWallet(sql, auth.pupil.id, now),
+      });
+    }
+
+    if (action === "move_tile") {
+      const fromIndex = Number(body.fromIndex);
+      const toIndex = Number(body.toIndex);
+      if (
+        !Number.isInteger(fromIndex) ||
+        !Number.isInteger(toIndex) ||
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= farm.plotSize ||
+        toIndex >= farm.plotSize ||
+        fromIndex === toIndex
+      ) {
+        return noStoreJson({ error: "Choose an empty grass tile to move to." }, 400);
+      }
+      const fromTile = farm.tiles[fromIndex];
+      const toTile = farm.tiles[toIndex];
+      if (fromTile.kind === "grass") {
+        return noStoreJson({ error: "Nothing to move on this grass tile." }, 400);
+      }
+      if (toTile.kind !== "grass") {
+        return noStoreJson({ error: "You can only move items onto an empty grass tile." }, 400);
+      }
+      farm.tiles[toIndex] = { index: toIndex, kind: fromTile.kind, stage: fromTile.stage, crop: fromTile.crop };
+      farm.tiles[fromIndex] = { index: fromIndex, kind: "grass", stage: 0, crop: null };
+      savePupilFarm(sql, auth.pupil.id, farm.plotSize, farm.tiles, farm.unlocks, now);
+      return noStoreJson({
+        ok: true,
+        farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+        wallet: state.wallet,
       });
     }
 
@@ -533,19 +819,71 @@ export async function handleFarmRequest(
     }
     const tile = { ...farm.tiles[tileIndex] };
 
+    if (action === "dig_plot") {
+      if (tile.kind !== "grass") {
+        return noStoreJson({ error: "Clear this tile to grass first." }, 400);
+      }
+      farm.tiles[tileIndex] = { index: tileIndex, kind: "crop", stage: 0, crop: null };
+      savePupilFarm(sql, auth.pupil.id, farm.plotSize, farm.tiles, farm.unlocks, now);
+      return noStoreJson({
+        ok: true,
+        farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+        wallet: state.wallet,
+      });
+    }
+
+    if (action === "place_item") {
+      const itemId = typeof body.item === "string" ? body.item : "";
+      if (!isPlaceableItem(itemId)) {
+        return noStoreJson({ error: "Unknown farm item." }, 400);
+      }
+      if (!farm.unlocks.includes(itemId)) {
+        return noStoreJson({ error: "Unlock this item in the Savings Jar first!" }, 400);
+      }
+      if (tile.kind !== "grass") {
+        return noStoreJson({ error: "Choose an empty grass tile to place this item." }, 400);
+      }
+      if (isSinglePlaceable(itemId) && farm.tiles.some((t) => t.kind === itemId)) {
+        return noStoreJson({ error: "Already placed on your farm — use Move to relocate it." }, 400);
+      }
+      farm.tiles[tileIndex] = { index: tileIndex, kind: itemId, stage: 0, crop: null };
+      savePupilFarm(sql, auth.pupil.id, farm.plotSize, farm.tiles, farm.unlocks, now);
+      return noStoreJson({
+        ok: true,
+        farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+        wallet: state.wallet,
+      });
+    }
+
+    if (action === "clear_tile") {
+      farm.tiles[tileIndex] = { index: tileIndex, kind: "grass", stage: 0, crop: null };
+      savePupilFarm(sql, auth.pupil.id, farm.plotSize, farm.tiles, farm.unlocks, now);
+      return noStoreJson({
+        ok: true,
+        farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+        wallet: state.wallet,
+      });
+    }
+
+    if (tile.kind !== "crop") {
+      return noStoreJson({ error: "Dig a crop plot first." }, 400);
+    }
+
     if (action === "till") {
       if (tile.stage !== 0) return noStoreJson({ error: "Tile is already tilled." }, 400);
       tile.stage = 1;
       farm.tiles[tileIndex] = tile;
       savePupilFarm(sql, auth.pupil.id, farm.plotSize, farm.tiles, farm.unlocks, now);
-      return noStoreJson({ ok: true, farm, wallet: state.wallet });
+      return noStoreJson({
+        ok: true,
+        farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+        wallet: state.wallet,
+      });
     }
 
     if (action === "plant") {
       if (tile.stage !== 1) return noStoreJson({ error: "Till the soil before planting." }, 400);
-      const cropId: CropId =
-        body.crop === "strawberry" || body.crop === "pumpkin" ? body.crop : "corn";
-      const crop = CROP_MAP.get(cropId)!;
+      const crop = CROP_MAP.get(parseCropId(body.crop))!;
       if (state.wallet.pocketCoins < crop.seedCost) {
         return noStoreJson({ error: `Need ${crop.seedCost} Pocket Coins for ${crop.label} seeds.` }, 400);
       }
@@ -561,7 +899,11 @@ export async function handleFarmRequest(
       tile.crop = crop.id;
       farm.tiles[tileIndex] = tile;
       savePupilFarm(sql, auth.pupil.id, farm.plotSize, farm.tiles, farm.unlocks, now);
-      return noStoreJson({ ok: true, farm, wallet: loadPupilWallet(sql, auth.pupil.id, now) });
+      return noStoreJson({
+        ok: true,
+        farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+        wallet: loadPupilWallet(sql, auth.pupil.id, now),
+      });
     }
 
     if (action === "water_free") {
@@ -579,7 +921,11 @@ export async function handleFarmRequest(
       tile.stage += 1;
       farm.tiles[tileIndex] = tile;
       savePupilFarm(sql, auth.pupil.id, farm.plotSize, farm.tiles, farm.unlocks, now);
-      return noStoreJson({ ok: true, farm, wallet: loadPupilWallet(sql, auth.pupil.id, now) });
+      return noStoreJson({
+        ok: true,
+        farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+        wallet: loadPupilWallet(sql, auth.pupil.id, now),
+      });
     }
 
     if (action === "water_buy") {
@@ -598,7 +944,11 @@ export async function handleFarmRequest(
       tile.stage += 1;
       farm.tiles[tileIndex] = tile;
       savePupilFarm(sql, auth.pupil.id, farm.plotSize, farm.tiles, farm.unlocks, now);
-      return noStoreJson({ ok: true, farm, wallet: loadPupilWallet(sql, auth.pupil.id, now) });
+      return noStoreJson({
+        ok: true,
+        farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+        wallet: loadPupilWallet(sql, auth.pupil.id, now),
+      });
     }
 
     if (action === "mini_burst_advance") {
@@ -613,7 +963,11 @@ export async function handleFarmRequest(
       tile.stage += 1;
       farm.tiles[tileIndex] = tile;
       savePupilFarm(sql, auth.pupil.id, farm.plotSize, farm.tiles, farm.unlocks, now);
-      return noStoreJson({ ok: true, farm, wallet: state.wallet });
+      return noStoreJson({
+        ok: true,
+        farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+        wallet: state.wallet,
+      });
     }
 
     if (action === "harvest") {
@@ -625,6 +979,10 @@ export async function handleFarmRequest(
       tile.crop = null;
       farm.tiles[tileIndex] = tile;
       savePupilFarm(sql, auth.pupil.id, farm.plotSize, farm.tiles, farm.unlocks, now);
+
+      const zones = loadFarmZones(sql, auth.pupil.id);
+      zones.barnCrops[crop.id] = (zones.barnCrops[crop.id] ?? 0) + 1;
+      saveFarmZones(sql, auth.pupil.id, zones, now);
 
       sql.exec(
         "UPDATE pupil_wallet SET pocket_coins = pocket_coins + ?, lifetime_coins = lifetime_coins + ?, lifetime_harvests = lifetime_harvests + 1, updated_at = ? WHERE pupil_id = ?",
@@ -646,7 +1004,8 @@ export async function handleFarmRequest(
         ok: true,
         harvestedCrop: crop.label,
         coinsEarned: crop.harvestCoins,
-        farm,
+        farm: formatFarmState(farm.plotSize, farm.tiles, farm.unlocks),
+        zones,
         wallet: loadPupilWallet(sql, auth.pupil.id, now),
       });
     }

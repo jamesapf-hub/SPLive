@@ -110,6 +110,7 @@ export interface PupilRecord {
   yearGroup: number;
   pinType: "picture" | "word";
   active: boolean;
+  calmMode?: boolean;
   createdAt: number;
 }
 
@@ -262,6 +263,52 @@ export interface ClassFocusState {
   pupilCompletion: Record<string, boolean>;
 }
 
+export type MtcFactStatus = "fast_secure" | "slow_secure" | "developing" | "focus" | "untested";
+
+export interface MtcFactCell {
+  a: number;
+  b: number;
+  attempts: number;
+  correct: number;
+  pct: number | null;
+  avgMs: number | null;
+  status: MtcFactStatus;
+}
+
+export interface MtcHeatmapResponse {
+  classId: string | null;
+  pupilId: string | null;
+  pupilCount: number;
+  facts: MtcFactCell[];
+}
+
+export interface PupilDrilldownResponse {
+  pupil: {
+    id: string;
+    handle: string;
+    classId: string;
+    yearGroup: number;
+    calmMode: boolean;
+  };
+  days: number;
+  totalRounds: number;
+  totalQuestions: number;
+  overallPct: number | null;
+  schoolRounds: number;
+  homeRounds: number;
+  dailyTrend: Array<{ day: string; rounds: number; pct: number }>;
+  strongestSkills: Array<{ skillId: string; attempts: number; pct: number }>;
+  focusSkills: Array<{ skillId: string; attempts: number; pct: number }>;
+  recentBatches: Array<{
+    subject: string;
+    skillId: string;
+    correct: number;
+    total: number;
+    context: "school" | "home";
+    createdAt: number;
+  }>;
+}
+
 async function apiJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     credentials: "same-origin",
@@ -373,8 +420,8 @@ export const staffApi = {
       `/api/school/staff/pupils/${encodeURIComponent(pupilId)}/reset-pin`,
       { method: "POST", body: JSON.stringify(pinType ? { pinType } : {}) }
     ),
-  updatePupil: (pupilId: string, body: { active?: boolean; classId?: string }) =>
-    apiJson<{ ok: boolean }>(`/api/school/staff/pupils/${encodeURIComponent(pupilId)}`, {
+  updatePupil: (pupilId: string, body: { active?: boolean; classId?: string; calmMode?: boolean }) =>
+    apiJson<{ ok: boolean; calmMode?: boolean }>(`/api/school/staff/pupils/${encodeURIComponent(pupilId)}`, {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
@@ -471,6 +518,16 @@ export const staffApi = {
     }),
   getFocus: (classId: string) =>
     apiJson<ClassFocusState>(`/api/school/staff/focus?classId=${encodeURIComponent(classId)}`),
+  getMtcHeatmap: (params: { classId?: string; pupilId?: string }) => {
+    const qs = new URLSearchParams();
+    if (params.classId) qs.set("classId", params.classId);
+    if (params.pupilId) qs.set("pupilId", params.pupilId);
+    return apiJson<MtcHeatmapResponse>(`/api/school/staff/mtc-heatmap?${qs.toString()}`);
+  },
+  getPupilDrilldown: (pupilId: string, days: 14 | 30 | 90 = 30) =>
+    apiJson<PupilDrilldownResponse>(
+      `/api/school/staff/pupil-drilldown?pupilId=${encodeURIComponent(pupilId)}&days=${days}`
+    ),
   putFocus: (body: {
     classId: string;
     monthlyTarget?: number;

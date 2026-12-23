@@ -456,6 +456,26 @@ export async function handlePupilRequest(
       context === "school" &&
       roundsToday < settings.farm.quietModeUnlockAfterRounds;
 
+    const prefRow = sql
+      .exec<{
+        calm_mode: number;
+        equipped_sticker: string | null;
+        equipped_celebration: string | null;
+        equipped_frame: string | null;
+        equipped_season: string | null;
+        unlocked_stickers_json: string;
+      }>("SELECT * FROM pupil_prefs WHERE pupil_id = ?", auth.pupil.id)
+      .toArray()[0];
+    let unlockedStickers: string[] = [];
+    if (prefRow?.unlocked_stickers_json) {
+      try {
+        const parsed = JSON.parse(prefRow.unlocked_stickers_json) as unknown;
+        if (Array.isArray(parsed)) unlockedStickers = parsed.filter((x): x is string => typeof x === "string");
+      } catch {
+        unlockedStickers = [];
+      }
+    }
+
     const logoMeta = getSchoolLogoMeta(sql);
     return noStoreJson({
       pupil: auth.pupil,
@@ -464,6 +484,14 @@ export async function handlePupilRequest(
       ...logoMeta,
       inactivityLogoutMins: auth.inactivityLogoutMins,
       wallet,
+      prefs: {
+        calmMode: Number(prefRow?.calm_mode ?? 0) === 1,
+        equippedSticker: prefRow?.equipped_sticker ?? null,
+        equippedCelebration: prefRow?.equipped_celebration ?? null,
+        equippedFrame: prefRow?.equipped_frame ?? null,
+        equippedSeason: prefRow?.equipped_season ?? null,
+        unlockedStickers,
+      },
       weeklyFocus,
       activeSpelling,
       bonusWindow: {
@@ -828,6 +856,44 @@ export async function handlePupilRequest(
         );
         coinsEarned += batchCoins;
         waterEarned += batchWater;
+      }
+
+      // Optional per-fact 12x12 MTC speed & accuracy stats (#12)
+      if (Array.isArray(item.mtcFacts)) {
+        for (const rawFact of item.mtcFacts.slice(0, 144)) {
+          if (!rawFact || typeof rawFact !== "object" || Array.isArray(rawFact)) continue;
+          const f = rawFact as Record<string, unknown>;
+          const a = Number(f.a);
+          const b = Number(f.b);
+          const ft = Number(f.total);
+          const fc = Number(f.correct);
+          const fms = Number(f.totalMs);
+          if (
+            !Number.isInteger(a) || a < 1 || a > 12 ||
+            !Number.isInteger(b) || b < 1 || b > 12 ||
+            !Number.isInteger(ft) || ft < 1 || ft > 50 ||
+            !Number.isInteger(fc) || fc < 0 || fc > ft ||
+            !Number.isFinite(fms) || fms < 0 || fms > 600_000
+          ) {
+            continue;
+          }
+          sql.exec(
+            `INSERT INTO pupil_mtc_facts (pupil_id, fact_a, fact_b, attempts, correct, total_ms, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(pupil_id, fact_a, fact_b) DO UPDATE SET
+               attempts = attempts + excluded.attempts,
+               correct = correct + excluded.correct,
+               total_ms = total_ms + excluded.total_ms,
+               updated_at = excluded.updated_at`,
+            auth.pupil.id,
+            a,
+            b,
+            ft,
+            fc,
+            Math.round(fms),
+            now
+          );
+        }
       }
 
       accepted += 1;

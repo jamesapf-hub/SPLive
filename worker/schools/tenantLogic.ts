@@ -17,7 +17,9 @@ import { handleSeedDemoRequest } from "./tenantDemoSeed";
 import { readSchoolSettings } from "./tenantCalendar";
 import { handleFarmRequest } from "./tenantFarm";
 import { handleFocusRequest } from "./tenantFocus";
+import { handleInsightsRequest } from "./tenantInsights";
 import { handlePupilRequest } from "./tenantPupil";
+import { handleRewardsRequest } from "./tenantRewards";
 import { handleRosterRequest } from "./tenantRoster";
 import {
   getSchoolLogoMeta,
@@ -256,6 +258,17 @@ export async function handleTenantRequest(
     ensureSchema(sql);
     const farmRes = await handleFarmRequest(request, url, sql, isSecure);
     if (farmRes) return farmRes;
+  }
+
+  // --- Pupil rewards, sticker book, cosmetics & private skill map (#6, #7, #19) ---
+  if (
+    url.pathname === "/api/school/pupil/rewards" ||
+    url.pathname === "/api/school/pupil/prefs" ||
+    url.pathname === "/api/school/pupil/progress"
+  ) {
+    ensureSchema(sql);
+    const rewardsRes = await handleRewardsRequest(request, url, sql, isSecure);
+    if (rewardsRes) return rewardsRes;
   }
 
   // --- Pupil auth & attempt ingestion ---
@@ -771,6 +784,9 @@ export async function handleTenantRequest(
 
     const focusRes = await handleFocusRequest(request, url, sql, staff);
     if (focusRes) return focusRes;
+
+    const insightsRes = await handleInsightsRequest(request, url, sql, staff);
+    if (insightsRes) return insightsRes;
 
     const analyticsRes = await handleAnalyticsRequest(request, url, sql, staff, isSecure);
     if (analyticsRes) return analyticsRes;

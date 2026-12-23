@@ -29,7 +29,7 @@ import {
   type MtcQuestion,
   type QuestionResult,
 } from "./lib/mtc";
-import { recordSkillBatch } from "../shared/schoolSession";
+import { isSchoolPortalHost, recordSkillBatch } from "../shared/schoolSession";
 import { usePwa } from "../shared/usePwa";
 
 type Phase =
@@ -90,6 +90,23 @@ export function TimesTablesApp({ embedded = false, onExit }: TimesTablesAppProps
   const [untimed, setUntimed] = useState(() => {
     return new URLSearchParams(window.location.search).get("untimed") === "1";
   });
+
+  useEffect(() => {
+    if (!isSchoolPortalHost()) return undefined;
+    if (new URLSearchParams(window.location.search).has("untimed")) return undefined;
+    let active = true;
+    fetch("/api/school/pupil/me", { credentials: "same-origin", cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { prefs?: { calmMode?: boolean } } | null) => {
+        if (active && data?.prefs?.calmMode) {
+          setUntimed(true);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   const [heatmap, setHeatmap] = useState<HeatmapStore>(() => loadHeatmap());
   const [phase, setPhase] = useState<Phase>("idle");
   const [questions, setQuestions] = useState<MtcQuestion[]>([]);
@@ -203,13 +220,29 @@ export function TimesTablesApp({ embedded = false, onExit }: TimesTablesAppProps
         if (idx + 1 >= questionsRef.current.length) {
           setHeatmap((prev) => recordResultsToHeatmap(prev, nextResults));
           if (!isWarmup && nextResults.length > 0) {
-            const byTable = new Map<number, { correct: number; total: number; msSum: number }>();
+            const byTable = new Map<
+              number,
+              {
+                correct: number;
+                total: number;
+                msSum: number;
+                facts: Array<{ a: number; b: number; correct: number; total: number; totalMs: number }>;
+              }
+            >();
             for (const r of nextResults) {
               const t = r.question.left;
-              const cur = byTable.get(t) ?? { correct: 0, total: 0, msSum: 0 };
+              const b = r.question.right;
+              const cur = byTable.get(t) ?? { correct: 0, total: 0, msSum: 0, facts: [] };
               cur.total += 1;
               if (r.correct) cur.correct += 1;
               cur.msSum += r.elapsedMs;
+              cur.facts.push({
+                a: t,
+                b,
+                correct: r.correct ? 1 : 0,
+                total: 1,
+                totalMs: Math.round(r.elapsedMs),
+              });
               byTable.set(t, cur);
             }
             for (const [table, stats] of byTable.entries()) {
@@ -221,6 +254,7 @@ export function TimesTablesApp({ embedded = false, onExit }: TimesTablesAppProps
                 correct: stats.correct,
                 total: stats.total,
                 avgMs: Math.round(stats.msSum / stats.total),
+                mtcFacts: stats.facts,
               });
             }
           }
@@ -515,6 +549,7 @@ export function TimesTablesApp({ embedded = false, onExit }: TimesTablesAppProps
           showIosInstallHint={showIosInstallHint}
           onModeChange={setMode}
           onToggleHideKeypad={setHideKeypad}
+          onToggleUntimed={setUntimed}
           onOpenPicker={() => setPhase("picker")}
           onOpenHeatmap={() => setPhase("heatmap")}
           onResetPracticeSetup={() => {

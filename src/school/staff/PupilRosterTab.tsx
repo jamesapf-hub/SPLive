@@ -428,6 +428,29 @@ export function PupilRosterTab({
                                 <button
                                   type="button"
                                   className="btn btn--secondary btn--sm"
+                                  onClick={() => {
+                                    const nextCalm = !pupil.calmMode;
+                                    void staffApi
+                                      .updatePupil(pupil.id, { calmMode: nextCalm })
+                                      .then(() =>
+                                        setPupils((prev) =>
+                                          prev.map((p) =>
+                                            p.id === pupil.id ? { ...p, calmMode: nextCalm } : p
+                                          )
+                                        )
+                                      )
+                                      .catch((err: unknown) =>
+                                        setError(
+                                          err instanceof Error ? err.message : "Failed to update Calm Mode."
+                                        )
+                                      );
+                                  }}
+                                >
+                                  {pupil.calmMode ? "Calm: On" : "Calm: Off"}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn--secondary btn--sm"
                                   onClick={() => void handleTogglePupilActive(pupil)}
                                 >
                                   {pupil.active ? "Disable" : "Enable"}

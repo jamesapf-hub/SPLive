@@ -13,6 +13,14 @@ export type SkillMode = "practice" | "check" | "blast" | "test" | "gaps";
 
 export type AttemptContext = "school" | "home";
 
+export interface MtcFactAttempt {
+  a: number;
+  b: number;
+  correct: number;
+  total: number;
+  totalMs: number;
+}
+
 export interface SkillAttemptInput {
   subject: SkillSubject;
   yearGroup: number;
@@ -22,6 +30,7 @@ export interface SkillAttemptInput {
   total: number;
   avgMs?: number;
   context?: AttemptContext;
+  mtcFacts?: MtcFactAttempt[];
 }
 
 export interface QueuedSkillBatch extends SkillAttemptInput {

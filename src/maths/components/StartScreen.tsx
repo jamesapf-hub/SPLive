@@ -18,6 +18,7 @@ interface StartScreenProps {
   showIosInstallHint: boolean;
   onModeChange: (mode: MtcMode) => void;
   onToggleHideKeypad: (hide: boolean) => void;
+  onToggleUntimed: (untimed: boolean) => void;
   onOpenPicker: () => void;
   onOpenHeatmap: () => void;
   onResetPracticeSetup: () => void;
@@ -39,6 +40,7 @@ export function StartScreen({
   showIosInstallHint,
   onModeChange,
   onToggleHideKeypad,
+  onToggleUntimed,
   onOpenPicker,
   onOpenHeatmap,
   onResetPracticeSetup,
@@ -118,7 +120,7 @@ export function StartScreen({
             </button>
           </div>
 
-          {isTest && (
+          {isTest ? (
             <label className="checkbox-row" style={{ justifyContent: "center" }}>
               <input
                 type="checkbox"
@@ -126,6 +128,15 @@ export function StartScreen({
                 onChange={(e) => onToggleHideKeypad(e.target.checked)}
               />
               <span>Hide on-screen keypad (keyboard only)</span>
+            </label>
+          ) : (
+            <label className="checkbox-row" style={{ justifyContent: "center" }}>
+              <input
+                type="checkbox"
+                checked={untimed}
+                onChange={(e) => onToggleUntimed(e.target.checked)}
+              />
+              <span>Calm Mode (no timer — take your time)</span>
             </label>
           )}
 

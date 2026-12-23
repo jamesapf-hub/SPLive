@@ -13,6 +13,8 @@ import {
   type StaffRole,
 } from "./api";
 import { InterventionModal } from "./InterventionModal";
+import { MtcGridPanel } from "./MtcGridPanel";
+import { PupilDrilldownModal } from "./PupilDrilldownModal";
 import { VaultGateCard, type UnlockedVaultState } from "./VaultGateCard";
 
 interface HeatmapTabProps {
@@ -64,6 +66,12 @@ export function HeatmapTab({
   const [targetDraft, setTargetDraft] = useState("250");
   const [savingFocus, setSavingFocus] = useState(false);
   const [interventionSkill, setInterventionSkill] = useState<HeatmapSkillSummary | null>(null);
+  const [viewMode, setViewMode] = useState<"skills" | "mtc">("skills");
+  const [drilldownPupil, setDrilldownPupil] = useState<{
+    id: string;
+    handle: string;
+    displayName: string;
+  } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -268,6 +276,22 @@ export function HeatmapTab({
           <span className="hm-legend-item">
             <span className="hm-swatch hm-cell--insufficient" /> &lt;5 attempts (Building)
           </span>
+          <span style={{ marginLeft: "auto", display: "inline-flex", gap: 6 }}>
+            <button
+              type="button"
+              className={`btn btn--sm ${viewMode === "skills" ? "btn--primary" : "btn--secondary"}`}
+              onClick={() => setViewMode("skills")}
+            >
+              Skill Heatmap
+            </button>
+            <button
+              type="button"
+              className={`btn btn--sm ${viewMode === "mtc" ? "btn--primary" : "btn--secondary"}`}
+              onClick={() => setViewMode("mtc")}
+            >
+              12×12 MTC Grid
+            </button>
+          </span>
         </div>
       </section>
 
@@ -375,6 +399,13 @@ export function HeatmapTab({
         <section className="panel">
           <p className="muted">Loading heatmap data…</p>
         </section>
+      ) : viewMode === "mtc" ? (
+        <MtcGridPanel
+          classId={selectedClassId}
+          pupils={data?.pupils ?? []}
+          unlockedVault={unlockedVault}
+          whiteboardMode={whiteboardMode}
+        />
       ) : !data || data.skills.length === 0 ? (
         <section className="panel">
           <p className="muted">
@@ -386,6 +417,9 @@ export function HeatmapTab({
         <section className="panel">
           <div className="banner banner--info">
             Whiteboard Safe Mode active — all individual pupil names and handles are hidden.
+            {focusState && focusState.monthHarvests > 0 && (
+              <strong> · 🌾 Class Harvests this month: {focusState.monthHarvests}</strong>
+            )}
           </div>
           <div className="wb-grid">
             {data.skills.map((skill) => (
@@ -494,7 +528,25 @@ export function HeatmapTab({
                     return (
                       <tr key={pupil.id}>
                         <td className="hm-sticky-col">
-                          <strong>{label}</strong>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDrilldownPupil({ id: pupil.id, handle: pupil.handle, displayName: label })
+                            }
+                            style={{
+                              background: "transparent",
+                              border: 0,
+                              padding: 0,
+                              font: "inherit",
+                              fontWeight: 700,
+                              color: "inherit",
+                              cursor: "pointer",
+                              textDecoration: "underline dotted",
+                            }}
+                            title="View pupil progress drill-down & Parents' Evening summary"
+                          >
+                            {label}
+                          </button>
                           {!unlockedVault && <span className="hm-lock-tag">locked</span>}
                         </td>
                         {focusState?.weeklyFocus && (
@@ -548,6 +600,15 @@ export function HeatmapTab({
           isCurrentFocus={focusState?.weeklyFocus?.skillId === interventionSkill.skillId}
           onPinFocus={handlePinFocus}
           onClose={() => setInterventionSkill(null)}
+        />
+      )}
+
+      {drilldownPupil && (
+        <PupilDrilldownModal
+          pupilId={drilldownPupil.id}
+          displayName={drilldownPupil.displayName}
+          handle={drilldownPupil.handle}
+          onClose={() => setDrilldownPupil(null)}
         />
       )}
     </div>
