@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { isSchoolPortalHost, recordSkillBatch } from "../../shared/schoolSession";
 import { A11yBar } from "../../shared/A11yBar";
 import { InstallShareRow } from "../../shared/InstallShareRow";
+import { PageHeader } from "../../shared/PageHeader";
 import { QuizResultsView } from "../../shared/QuizResultsView";
 import { TONAL_BTN_SHADOW } from "../../shared/yearMeta";
 import { loadA11yPrefs, speakQuestionText, stopQuestionSpeech, type A11yPrefs } from "../../shared/a11y";
@@ -172,10 +173,11 @@ export function QuickMathsApp() {
 
       {phase === "start" && (
         <section className="card card--rainbow card--start start-screen blast-start-card" aria-label="Quick-Fire Numbers">
-          <div className="hub-nav-row hub-nav-row--split">
-            {!isInstalled ? <a className="back-link" href="/maths/">← All Years</a> : <span />}
-            <A11yBar allowReadAloud onPrefsChange={setA11y} />
-          </div>
+          <PageHeader
+            left={!isInstalled ? <a className="back-link" href="/maths/">← All Years</a> : undefined}
+            allowReadAloud
+            onPrefsChange={setA11y}
+          />
 
           <div className="blast-start-body">
             <div className="blast-hero">

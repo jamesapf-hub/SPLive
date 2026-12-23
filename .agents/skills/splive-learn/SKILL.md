@@ -19,11 +19,12 @@ description: Architecture, conventions, audio generation, UI parity rules, verif
      - Supports Entra SSO + non-Entra break-glass login (`worker/admin/breakglass.ts`) and persisted Demo tab (`src/admin/AdminDemoView.tsx`).
 
 ## Route & PWA Map
-- `/` — 3-tile hub (`5-Min Blast`, `Numbers`, `Words`) + `TV Mode`
+- `/` — `2×2` 4-tile hub (`5-Min Blast`, `Numbers`, `Words`, `Other Topics`) + `TV Mode`
 - `/maths/` — Reception + 3×2 Year 1–6 hub → `/maths/reception/` & `/maths/year-{1..6}/` (installable per-year Numbers PWAs)
   - `/maths/times-tables/` (MTC), `/maths/quick-maths/`
 - `/english/` — Reception + 3×2 Year 1–6 hub → `/words/reception/` & `/words/year-{1..6}/` (installable per-year Words/English PWAs)
   - `/english/phonics/` (Reception Phases 2–4, Year 1 Phase 5 + Screening Check, Year 2 Phase 6), `/english/year-6-gps/`, `/english/reading/` (Reception + Years 1–6)
+- `/explore/` — Reception–Year 6 `Other Topics` hub (416 UK National Curriculum questions across Science, Geography, History & KS2 French/Spanish + `11+ Prep` in Y5–Y6)
 - `/blast/` — web-only Reception + 3×2 Year 1–6 launcher (`/blast/reception/`, `/blast/year-{1..6}/`; no PWA install manifest for direct Blast)
 - `/tv/` — 1-to-1 phone-to-TV relay mode via `TvRelayDO`
 
@@ -47,9 +48,15 @@ Regeneration scripts in `scripts/`:
 5. **Question cards**: fixed-width inline `EquationPrompt` with `MathDisplay` stacked fractions (resolves `?` to green correct answer on check, hides keypad post-check), tactile 2×2 `.y6-choices--grid` for short choices, Option 3 two-tone `ClockSvg` (`#E6F4FE` / `#FFFFFF` wedges + subtle boundary lines + zero numeral overlap), and feedback/reasoning rendered underneath answer controls.
 6. **Words quiz**: no `Year X` pill, `Q1/10` centered with `Aa` bar, `🖼️ Picture` inside equal-size `.audio-row--grid` with the 3 audio buttons, single solid `.blank-line` (never double underscores).
 7. **SPLive UI Design System**:
+   - **4-Tile Home & Pure Hubs**: Home (`/`) is strictly `2×2` (`5-Min Blast`, `Numbers`, `Words`, `Other Topics`) + bottom `TV Mode`. `Numbers` is strictly Maths (+ top `5-Min Blast`), `Words` is strictly English (+ top `5-Min Blast`), and `Other Topics` (`/explore/`) houses R–Y6 foundation subjects + Y5–Y6 `11+ Prep`.
    - **Shared Header**: Use `<PageHeader>` (`src/shared/PageHeader.tsx`) on every learner screen (3-slot `left | center | right` bar; always keeps `A11yBar` + school pupil avatar slot present).
    - **Big Icon Tile Grids**: Use `<IconTileGrid>` (`src/shared/IconTileGrid.tsx`) on every chooser/hub screen (`/`, `/tv/`, `/explore/`, `/maths/year-*`, `/words/year-*`, KS1 SATs) — never stacked buttons or bespoke card grids.
+   - **Bottom Utility Bars Only**: `Share | TV | Sheet` (`<StartActionBar>`) and `Install | Share` (`<InstallShareRow>`) ALWAYS sit **below** tiles/controls inside `.hub-footer-controls` (aligned to the middle column on desktop, compact side-by-side on mobile) — NEVER above tiles.
+   - **Minimal Monochrome SVG Icons**: Use `<TileIcon>` (minimal white stroke SVGs on fixed activity-coloured tiles) and monochrome `currentColor` stroke SVGs (`TvIcon`, `SheetIcon`, Share SVG) — never colour emojis (`📺`, `🖨`) in utility bars.
+   - **Typography & Radii**: Use `Nunito` (`--font-body`) on all interactive controls, choices, primary/secondary buttons, mode tabs, and `Q1/10` (no Fredoka on choices/buttons). Use soft rounded-rectangle radii (`12px` action buttons/chips, `10px` utility/sub-chips/back/`Aa`, `999px` strictly for passive status pills/progress bars).
    - **Zero-Jump Tabbed Screens**: Never toggle `.blast-controls-col--wide` per tab; keep option/CTA areas inside `.tab-panel-slot--{sm,md,lg,cta}` and conditional bottom rows inside `.sub-actions-slot`.
+   - **Equal-Height Zero-Shift Split Question Stage & Select-Then-Confirm**: `.y6-question-panel` + `.y6-answer-panel` locked to equal desktop height (`--q-stage-h: clamp(416px, 55dvh, 468px)`), greyed-out → accent-colour `Check Answer` turning mint green (`btn-primary--mint`) **only when right**, and double-click to submit immediately.
+   - **Responsive 3-Column `QuizResultsView`**: No heading emojis; primary CTA `Back to <Area>` with equal `Cert | Retry | Share` beneath.
    - **Uniform Fixed-Size Overlays**: Pupil/Farm modals `600×620`, Farm tile popover `420×360`, Staff/Worksheet tiers `480×560` (`--narrow`) / `680×680` (default) / `820×760` (`--wide`), all resetting to `auto` + `overflow: visible` inside `@media print`.
 
 ## Verification & Deploy

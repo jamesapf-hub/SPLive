@@ -1,5 +1,6 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { PageHeader } from "../shared/PageHeader";
 import { registerRootServiceWorker } from "../shared/registerSw";
 import { YEAR_META, WORDS_BY_YEAR, type YearLevel } from "../words/data";
 import { loadMastery } from "../words/lib/storage";
@@ -61,9 +62,7 @@ function WordsHubPage() {
   return (
     <main className="app-shell">
       <section className="card card--rainbow card--wide start-screen" aria-label="Words year groups">
-        <div className="hub-nav-row">
-          <a className="back-link" href="/english/">← Words</a>
-        </div>
+        <PageHeader left={<a className="back-link" href="/english/">← Words</a>} />
 
         <h1 className="title">Spelling</h1>
         <p className="subtitle">Each year group can be installed separately with its own offline audio.</p>

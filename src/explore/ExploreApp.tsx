@@ -4,8 +4,9 @@ import { A11yBar } from "../shared/A11yBar";
 import { IconTileGrid, type IconTileItem } from "../shared/IconTileGrid";
 import { PageHeader } from "../shared/PageHeader";
 import { QuizResultsView } from "../shared/QuizResultsView";
-import { SheetIcon, TvIcon } from "../shared/StartActionBar";
+import { StartActionBar } from "../shared/StartActionBar";
 import type { TileIconName } from "../shared/TileIcon";
+import { copyShareUrl } from "../shared/shareLink";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { YearHubLayout, type YearHubItem } from "../shared/YearHubLayout";
 import {
@@ -117,8 +118,17 @@ export function ExploreApp({
   const [checked, setChecked] = useState<boolean | null>(null);
   const [results, setResults] = useState<Array<{ q: ExploreQuestion; ok: boolean }>>([]);
   const [showSheet, setShowSheet] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
   const reportedRef = useRef(false);
+
+  const handleShare = async () => {
+    const ok = await copyShareUrl({ year: selectedYear });
+    if (ok) {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    }
+  };
 
   useEffect(() => {
     setLanguage(activeCurriculum.defaultLanguage);
@@ -277,32 +287,36 @@ export function ExploreApp({
           <h1 className="title">{yearLabel} Other Topics</h1>
           <p className="subtitle">{YEAR_SUBTITLES[selectedYear]}</p>
 
-          <div className="reading-filter-row" style={{ marginBottom: 12 }}>
-            {bothLangsAllowed && (
-              <>
-                <button
-                  type="button"
-                  className={`sub-chip${safeLanguage === "french" ? " chip--purple" : ""}`}
-                  onClick={() => setLanguage("french")}
-                >
-                  🇫🇷 French
-                </button>
-                <button
-                  type="button"
-                  className={`sub-chip${safeLanguage === "spanish" ? " chip--purple" : ""}`}
-                  onClick={() => setLanguage("spanish")}
-                >
-                  🇪🇸 Spanish
-                </button>
-              </>
-            )}
-            <a className="sub-chip tv-hub-link" href="/tv/?join=1">
-              <TvIcon /> TV
-            </a>
-            <button type="button" className="sub-chip tv-hub-link" onClick={() => setShowSheet(true)}>
-              <SheetIcon /> Sheet
-            </button>
+          {bothLangsAllowed && (
+            <div className="reading-filter-row" style={{ marginBottom: 12 }}>
+              <button
+                type="button"
+                className={`sub-chip${safeLanguage === "french" ? " chip--purple" : ""}`}
+                onClick={() => setLanguage("french")}
+              >
+                🇫🇷 French
+              </button>
+              <button
+                type="button"
+                className={`sub-chip${safeLanguage === "spanish" ? " chip--purple" : ""}`}
+                onClick={() => setLanguage("spanish")}
+              >
+                🇪🇸 Spanish
+              </button>
+            </div>
+          )}
+
+          <IconTileGrid ariaLabel={`Choose ${yearLabel} topic`} items={tileItems} />
+
+          <div className="hub-footer-controls">
+            <StartActionBar
+              onShare={() => void handleShare()}
+              copied={copied}
+              tvHref="/tv/?join=1"
+              onSheet={() => setShowSheet(true)}
+            />
           </div>
+
           {showSheet && (
             <WorksheetModal
               kind="explore"
@@ -314,8 +328,6 @@ export function ExploreApp({
               onClose={() => setShowSheet(false)}
             />
           )}
-
-          <IconTileGrid ariaLabel={`Choose ${yearLabel} topic`} items={tileItems} />
         </section>
       )}
 
