@@ -989,22 +989,30 @@ export function DailyBlastApp({
                     </div>
                   )
                 )}
-                {checked && (
-                  <div className={`feedback ${checked.correct ? "feedback--correct" : "feedback--wrong"}`} role="status">
-                    <div className="feedback-head">
-                      <span className={`feedback-badge${checked.correct ? "" : " feedback-badge--wrong"}`}>
-                        {checked.correct ? "Correct!" : `Answer: ${expected}`}
-                      </span>
+                <div
+                  className={
+                    cur.kind === "quick_maths" && cur.q.inputType === "choice"
+                      ? "y6-feedback-slot y6-feedback-slot--choice"
+                      : "y6-feedback-slot"
+                  }
+                >
+                  {checked && (
+                    <div className={`feedback ${checked.correct ? "feedback--correct" : "feedback--wrong"}`} role="status">
+                      <div className="feedback-head">
+                        <span className={`feedback-badge${checked.correct ? "" : " feedback-badge--wrong"}`}>
+                          {checked.correct ? "Correct!" : `Answer: ${expected}`}
+                        </span>
+                      </div>
                     </div>
-                  </div>
-                )}
-                {checked && (
-                  <div className="y6-q-actions">
-                    <button type="button" className="btn-primary btn-primary--amber" onClick={advanceAfterFeedback}>
-                      {isLast ? "See Results →" : "Next →"}
-                    </button>
-                  </div>
-                )}
+                  )}
+                  {checked && (
+                    <div className="y6-q-actions">
+                      <button type="button" className="btn-primary btn-primary--amber" onClick={advanceAfterFeedback}>
+                        {isLast ? "See Results →" : "Next →"}
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </section>

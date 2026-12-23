@@ -334,24 +334,32 @@ export function QuickMathsApp() {
                 )
               )}
 
-              {checked !== null && (
-                <div className={`feedback ${checked ? "feedback--correct" : "feedback--wrong"}`} role="status">
-                  <div className="feedback-head">
-                    <span className={`feedback-badge${checked ? "" : " feedback-badge--wrong"}`}>
-                      {checked ? "Correct!" : `Answer: ${q.answer}`}
-                    </span>
+              <div
+                className={
+                  q.inputType === "choice" && q.choices
+                    ? "y6-feedback-slot y6-feedback-slot--choice"
+                    : "y6-feedback-slot"
+                }
+              >
+                {checked !== null && (
+                  <div className={`feedback ${checked ? "feedback--correct" : "feedback--wrong"}`} role="status">
+                    <div className="feedback-head">
+                      <span className={`feedback-badge${checked ? "" : " feedback-badge--wrong"}`}>
+                        {checked ? "Correct!" : `Answer: ${q.answer}`}
+                      </span>
+                    </div>
+                    <p className="y6-explanation">{q.explanation}</p>
                   </div>
-                  <p className="y6-explanation">{q.explanation}</p>
-                </div>
-              )}
+                )}
 
-              {checked !== null && (
-                <div className="y6-q-actions">
-                  <button type="button" className="btn-primary btn-primary--sky" onClick={next}>
-                    {isLast ? "See Results →" : "Next →"}
-                  </button>
-                </div>
-              )}
+                {checked !== null && (
+                  <div className="y6-q-actions">
+                    <button type="button" className="btn-primary btn-primary--sky" onClick={next}>
+                      {isLast ? "See Results →" : "Next →"}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>

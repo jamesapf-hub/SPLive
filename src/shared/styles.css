@@ -150,6 +150,7 @@ body.exam-body {
 }
 
 .card--answer-correct .y6-prompt-box,
+.card--answer-correct .y6-diagram-box,
 .card--answer-correct .gps-context-box,
 .card--answer-correct .word-input {
   background: #ffffff;
@@ -167,6 +168,7 @@ body.exam-body {
 }
 
 .card--answer-wrong .y6-prompt-box,
+.card--answer-wrong .y6-diagram-box,
 .card--answer-wrong .gps-context-box,
 .card--answer-wrong .word-input {
   background: #ffffff;
@@ -3501,9 +3503,9 @@ body.exam-body {
 }
 
 .y6-prompt-box--compact {
-  font-size: clamp(0.92rem, 2dvh, 1.15rem);
-  text-align: left;
-  padding: clamp(8px, 1.3dvh, 12px) clamp(10px, 1.8vw, 14px);
+  font-size: clamp(0.98rem, 2.1dvh, 1.25rem);
+  text-align: center;
+  padding: clamp(10px, 1.5dvh, 15px) clamp(12px, 2vw, 18px);
 }
 
 .y6-prompt-box--equation {
@@ -3542,6 +3544,17 @@ body.exam-body {
   font-weight: 600;
   line-height: 1.38;
   color: var(--ink-muted);
+}
+
+.feedback .y6-explanation {
+  text-align: center;
+}
+
+.y6-feedback-slot {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .y6-input-row {
@@ -3636,7 +3649,7 @@ body.exam-body {
   gap: 10px;
   align-content: start;
   width: 100%;
-  max-width: 460px;
+  max-width: 540px;
   margin: 0 auto;
   padding-bottom: 4px;
 }
@@ -4189,9 +4202,9 @@ body.exam-body {
   justify-content: center;
   align-items: center;
   background: #ffffff;
-  border: 1.5px solid var(--border);
-  border-radius: 14px;
-  padding: 8px;
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: clamp(10px, 1.8dvh, 18px);
   overflow: hidden;
 }
 
@@ -4539,9 +4552,28 @@ body.exam-body {
   .y6-q-left > .y6-prompt-box,
   .y6-q-left > .y6-diagram-box {
     width: 100%;
-    max-width: 460px;
+    max-width: 540px;
     margin-left: auto;
     margin-right: auto;
+  }
+
+  .y6-q-left > .y6-diagram-box {
+    min-height: clamp(220px, 32dvh, 300px);
+    padding: clamp(16px, 2.5dvh, 26px);
+  }
+
+  .qm-visual-svg {
+    width: min(100%, 380px);
+    max-height: clamp(180px, 30dvh, 260px);
+  }
+
+  .qm-fraction-svg {
+    width: min(100%, 280px);
+  }
+
+  .qm-money-svg {
+    width: min(100%, 400px);
+    max-height: clamp(150px, 26dvh, 220px);
   }
 
   .y6-prompt-box:not(.y6-prompt-box--compact) {
@@ -4570,10 +4602,23 @@ body.exam-body {
 
   .y6-q-right .typing-form,
   .y6-q-right .y6-choices,
-  .y6-q-right .y6-q-actions {
+  .y6-q-right .y6-q-actions,
+  .y6-q-right .feedback,
+  .y6-q-right .y6-feedback-slot {
     width: 100%;
-    max-width: 460px;
+    max-width: 540px;
     margin: 0 auto;
+  }
+
+  .y6-q-right .y6-feedback-slot--choice {
+    min-height: 148px;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+
+  .y6-q-right .y6-choice-btn--center {
+    min-height: clamp(66px, 9.5dvh, 84px);
+    font-size: clamp(1.25rem, 2.7dvh, 1.55rem);
   }
 
   .y6-q-right > .y6-q-actions {
@@ -4582,7 +4627,7 @@ body.exam-body {
 
   .y6-q-right .y6-keypad {
     width: 100%;
-    max-width: 460px;
+    max-width: 540px;
     margin: 0 auto;
   }
 

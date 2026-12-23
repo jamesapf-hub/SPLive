@@ -403,32 +403,40 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                 )
               )}
 
-              {checked !== null && (
-                <div
-                  className={`feedback ${checked.ok ? "feedback--correct" : "feedback--wrong"}`}
-                  role="status"
-                >
-                  <div className="feedback-head">
-                    <span className={`feedback-badge${checked.ok ? "" : " feedback-badge--wrong"}`}>
-                      {checked.ok ? "Correct!" : `Answer: ${qQuick.answer}`}
-                    </span>
-                  </div>
-                  <p className="y6-explanation">{checked.hint}</p>
-                </div>
-              )}
-
-              {checked !== null && (
-                <div className="y6-q-actions">
-                  <button
-                    type="button"
-                    className="btn-primary blast-start-btn"
-                    style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
-                    onClick={next}
+              <div
+                className={
+                  qQuick.inputType === "choice" && qQuick.choices
+                    ? "y6-feedback-slot y6-feedback-slot--choice"
+                    : "y6-feedback-slot"
+                }
+              >
+                {checked !== null && (
+                  <div
+                    className={`feedback ${checked.ok ? "feedback--correct" : "feedback--wrong"}`}
+                    role="status"
                   >
-                    {isLast ? "See Results →" : "Next Question →"}
-                  </button>
-                </div>
-              )}
+                    <div className="feedback-head">
+                      <span className={`feedback-badge${checked.ok ? "" : " feedback-badge--wrong"}`}>
+                        {checked.ok ? "Correct!" : `Answer: ${qQuick.answer}`}
+                      </span>
+                    </div>
+                    <p className="y6-explanation">{checked.hint}</p>
+                  </div>
+                )}
+
+                {checked !== null && (
+                  <div className="y6-q-actions">
+                    <button
+                      type="button"
+                      className="btn-primary blast-start-btn"
+                      style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
+                      onClick={next}
+                    >
+                      {isLast ? "See Results →" : "Next Question →"}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </section>
