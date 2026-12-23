@@ -3,6 +3,7 @@ import type { GpsQuestion } from "../english/gps/types";
 import { PHONICS_2024, PHONICS_2025 } from "../english/phonics/data";
 import { PHASE_2_WORDS, PHASE_3_WORDS, PHASE_4_WORDS } from "../english/phonics/phaseData";
 import { generateQuickMaths, type QuickMathsQuestion } from "../maths/quick/generator";
+import { makeNumberSenseQuestion } from "../maths/quick/numberSenseGenerator";
 import { generateYearQuickMaths } from "../maths/year/yearMathsGenerator";
 import { generateArithmeticByDomain } from "../maths/year6/paper1Generator";
 import type { Y6Question } from "../maths/year6/types";
@@ -142,8 +143,10 @@ export function buildDailyBlast(year: BlastYear, rng: () => number = cryptoRng):
 
   if (year === 1) {
     const maths = [
-      ...generateQuickMaths("bonds", 3, rng),
-      ...generateQuickMaths("doubles", 2, rng),
+      ...generateQuickMaths("bonds", 2, rng),
+      ...generateQuickMaths("doubles", 1, rng),
+      makeNumberSenseQuestion(`ns-y1-${Math.floor(rng() * 1e6)}-1`, 1, rng),
+      makeNumberSenseQuestion(`ns-y1-${Math.floor(rng() * 1e6)}-2`, 1, rng),
     ].map((q) => ({ kind: "quick_maths" as const, q }));
     const phonicsPool = [...PHONICS_2025, ...PHONICS_2024];
     const phonics = shuffle(phonicsPool, rng)
@@ -156,8 +159,9 @@ export function buildDailyBlast(year: BlastYear, rng: () => number = cryptoRng):
     const maths = [
       ...generateQuickMaths("bonds", 1, rng),
       ...generateQuickMaths("time", 1, rng),
+      makeNumberSenseQuestion(`ns-y2-${Math.floor(rng() * 1e6)}`, 2, rng),
     ].map((q) => ({ kind: "quick_maths" as const, q }));
-    const tt = pickTables([2, 5, 10], 3, rng);
+    const tt = pickTables([2, 5, 10], 2, rng);
     return [...maths, ...tt, ...pickSpellings(2, 5, rng)];
   }
 
@@ -184,4 +188,48 @@ export function buildDailyBlast(year: BlastYear, rng: () => number = cryptoRng):
 /** Deterministic Wordle-style daily challenge: same 10 questions for everyone on the same date and year. */
 export function buildDailyChallenge(year: BlastYear, dateKey = getTodayDateKey()): BlastItem[] {
   return buildDailyBlast(year, createSeededRng(`blast-v1|${dateKey}|y${year}`));
+}
+
+/**
+ * On-device adaptive 5-Min Blast that mixes targeted questions for the learner's weak local skills
+ * (strictly from localStorage; zero tracking).
+ */
+export function buildAdaptiveBlast(
+  year: BlastYear,
+  weakSkillKeys: readonly string[],
+  rng: () => number = cryptoRng
+): BlastItem[] {
+  const targeted: BlastItem[] = [];
+  for (const key of weakSkillKeys.slice(0, 3)) {
+    const tableMatch = /^table_(\d{1,2})$/.exec(key);
+    if (tableMatch) {
+      const t = Math.max(2, Math.min(12, Number(tableMatch[1])));
+      targeted.push(...pickTables([t], 2, rng));
+    } else if (key === "number_sense" && year <= 2) {
+      targeted.push(
+        { kind: "quick_maths", q: makeNumberSenseQuestion(`adapt-ns-${Math.floor(rng() * 1e6)}`, year as 0 | 1 | 2, rng) },
+        { kind: "quick_maths", q: makeNumberSenseQuestion(`adapt-ns-${Math.floor(rng() * 1e6)}-b`, year as 0 | 1 | 2, rng) }
+      );
+    } else if ((key === "time" || key === "money" || key === "measures_data" || key === "geometry_roman") && year <= 5) {
+      targeted.push(
+        ...generateYearQuickMaths(year as 0 | 1 | 2 | 3 | 4 | 5, key, 2, rng).map((q) => ({
+          kind: "quick_maths" as const,
+          q,
+        }))
+      );
+    } else if (key === "phonics" && year <= 2) {
+      const recPool = year === 0 ? [...PHASE_2_WORDS, ...PHASE_3_WORDS, ...PHASE_4_WORDS] : [];
+      if (recPool.length > 0) {
+        for (const w of shuffle(recPool, rng).slice(0, 2)) {
+          targeted.push({ kind: "phonics", word: { word: w.word, isAlien: false, graphemes: w.graphemes, phase: w.phase, audioUrl: w.audioUrl } });
+        }
+      } else {
+        for (const word of shuffle([...PHONICS_2025, ...PHONICS_2024], rng).slice(0, 2)) {
+          targeted.push({ kind: "phonics", word });
+        }
+      }
+    }
+  }
+  const base = buildDailyBlast(year, rng);
+  return [...targeted.slice(0, 6), ...base].slice(0, 10);
 }

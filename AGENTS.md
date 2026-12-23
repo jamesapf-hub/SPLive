@@ -7,6 +7,7 @@ Standalone public repository for **`https://learn.splive.uk`** (Cloudflare Worke
 - **Privacy & Unbranded**: Zero login, zero cookies, zero tracking, zero personal data, and keep `learn.splive.uk` unbranded (never add `WestView` / `Pheneox` branding or private bindings).
 - **Verification**: Always run `npm run verify` (`tsc --noEmit && tsc -p tsconfig.worker.json --noEmit && vitest run && vite build`) synchronously before reporting completion.
 - **Deploy / Push Gate**: Always ask fresh confirmation before `npm run deploy` (`npx wrangler deploy`) or `git push`.
+- **Original Mocks Only**: Never reproduce real STA/DfE past SATs papers — teachers rely on official past papers for in-school assessments. All KS1/KS2 SATs modes must use 100% original SATs-format mocks.
 - **Voices**: Strictly **2 UK voices** (`oliver` male default, `maisie` female) under `public/audio/{oliver,maisie}/`.
 - **UI Parity**:
   - Desktop stage locked to `80vw × 80dvh` (`>= 820px`); phone stage locked to `height: 100%; max-height: 760px`.

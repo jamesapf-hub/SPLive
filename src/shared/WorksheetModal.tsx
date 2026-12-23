@@ -1,4 +1,12 @@
 import { useState } from "react";
+import { buildDailyBlast, type BlastYear } from "../daily/blastBuilder";
+import { generateElevenPlusQuestions } from "../elevenplus/generator";
+import { NvrDiagram } from "../elevenplus/nvrSvg";
+import type { ElevenPlusTopic } from "../elevenplus/types";
+import { generateExploreQuestions } from "../explore/generator";
+import type { ExploreStage, ExploreSubject, LanguageChoice } from "../explore/types";
+import { generateCewDrill, generateYearSpag } from "../english/spag/spagGenerator";
+import type { SpagTopic, SpagYear } from "../english/spag/types";
 import { QuickMathsVisual, hasQuickMathsVisual } from "../maths/quick/VisualMathsSvg";
 import type { QuickMathsQuestion } from "../maths/quick/generator";
 import {
@@ -25,6 +33,30 @@ type WorksheetModalProps =
       missedWords?: WordEntry[];
       customWords?: WordEntry[];
       customTitle?: string;
+      onClose: () => void;
+    }
+  | {
+      kind: "spag";
+      year: 1 | SpagYear;
+      topic: SpagTopic;
+      cewOnly?: boolean;
+      onClose: () => void;
+    }
+  | {
+      kind: "elevenplus";
+      topic: ElevenPlusTopic;
+      onClose: () => void;
+    }
+  | {
+      kind: "blast";
+      year: BlastYear;
+      onClose: () => void;
+    }
+  | {
+      kind: "explore";
+      subject: ExploreSubject;
+      stage: ExploreStage | "all";
+      language: LanguageChoice;
       onClose: () => void;
     };
 
@@ -305,6 +337,139 @@ function SpellingWorksheet({
   );
 }
 
+function GenericChoiceWorksheet({
+  title,
+  items,
+  onRegenerate,
+  onClose,
+}: {
+  title: string;
+  items: Array<{ prompt: string; sub?: string; choices?: string[]; answer: string; visual?: React.ReactNode }>;
+  onRegenerate: () => void;
+  onClose: () => void;
+}) {
+  const [showAnswers, setShowAnswers] = useState(true);
+  const today = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return (
+    <div className="cert-backdrop" role="dialog" aria-modal="true" aria-label={`Print ${title}`}>
+      <div className="cert-modal worksheet-modal">
+        <div className="worksheet-controls no-print">
+          <div className="worksheet-control-group">
+            <button type="button" className="chip" onClick={onRegenerate}>↻ New Questions</button>
+            <button type="button" className={`chip${showAnswers ? " chip--active" : ""}`} onClick={() => setShowAnswers((s) => !s)}>
+              Answer Key: {showAnswers ? "On" : "Off"}
+            </button>
+          </div>
+          <div className="cert-btn-row">
+            <button type="button" className="btn-secondary" onClick={onClose}>Close</button>
+            <button type="button" className="btn-primary" onClick={() => window.print()}>🖨 Print</button>
+          </div>
+        </div>
+        <article className="worksheet-sheet">
+          <header className="worksheet-header">
+            <div>
+              <h2 className="worksheet-title">{title}</h2>
+              <p className="worksheet-meta">Name: ________________________ &nbsp;&nbsp; Date: {today}</p>
+            </div>
+            <span className="worksheet-score-box">Score: &nbsp;&nbsp;&nbsp; / {items.length}</span>
+          </header>
+          <ol className="worksheet-grid">
+            {items.map((item, idx) => (
+              <li key={idx} className="worksheet-q-card">
+                <div className="worksheet-q-head">
+                  <span className="worksheet-q-num">{idx + 1}.</span>
+                  <span className="worksheet-q-prompt">{item.prompt}</span>
+                </div>
+                {item.sub && <p className="worksheet-meta" style={{ margin: "4px 0" }}>{item.sub}</p>}
+                {item.visual && <div className="worksheet-q-visual">{item.visual}</div>}
+                {item.choices && item.choices.length > 0 && (
+                  <div className="worksheet-q-choices">
+                    {item.choices.map((c) => (
+                      <span key={c} className="worksheet-choice-chip">{c}</span>
+                    ))}
+                  </div>
+                )}
+                <div className="worksheet-answer-box" aria-hidden="true">Answer:</div>
+              </li>
+            ))}
+          </ol>
+          {showAnswers && (
+            <section className="worksheet-answers">
+              <h3 className="worksheet-answers-title">Answer Key</h3>
+              <div className="worksheet-answers-grid">
+                {items.map((item, idx) => (
+                  <div key={idx} className="worksheet-answer-item"><strong>{idx + 1}.</strong> {item.answer}</div>
+                ))}
+              </div>
+            </section>
+          )}
+        </article>
+      </div>
+    </div>
+  );
+}
+
+function SpagWorksheet({ year, topic, cewOnly, onClose }: { year: 1 | SpagYear; topic: SpagTopic; cewOnly?: boolean; onClose: () => void }) {
+  const [qs, setQs] = useState(() => (cewOnly || year === 1 ? generateCewDrill(year === 2 ? 2 : 1, 10) : generateYearSpag(year as SpagYear, topic, 10)));
+  return (
+    <GenericChoiceWorksheet
+      title={cewOnly || year === 1 ? `Year ${year} Common Exception Words` : `Year ${year} SPaG Practice`}
+      items={qs.map((q) => ({ prompt: q.prompt, sub: q.sentence, choices: q.choices, answer: q.answer }))}
+      onRegenerate={() => setQs(cewOnly || year === 1 ? generateCewDrill(year === 2 ? 2 : 1, 10) : generateYearSpag(year as SpagYear, topic, 10))}
+      onClose={onClose}
+    />
+  );
+}
+
+function ElevenPlusWorksheet({ topic, onClose }: { topic: ElevenPlusTopic; onClose: () => void }) {
+  const [qs, setQs] = useState(() => generateElevenPlusQuestions(topic, 10));
+  return (
+    <GenericChoiceWorksheet
+      title="11+ Reasoning Practice Sheet"
+      items={qs.map((q) => ({
+        prompt: q.prompt,
+        sub: q.clue,
+        choices: q.choices,
+        visual: q.diagram ? <NvrDiagram spec={q.diagram} uid={`ws-${q.id}`} /> : undefined,
+        answer: q.choices ? q.choices[q.answerIndex] : `Option ${q.answerIndex + 1}`,
+      }))}
+      onRegenerate={() => setQs(generateElevenPlusQuestions(topic, 10))}
+      onClose={onClose}
+    />
+  );
+}
+
+function BlastWorksheet({ year, onClose }: { year: BlastYear; onClose: () => void }) {
+  const [items, setItems] = useState(() => buildDailyBlast(year));
+  return (
+    <GenericChoiceWorksheet
+      title={`${YEAR_THEME[year].label} 5-Min Blast Sheet`}
+      items={items.map((it) => {
+        if (it.kind === "times_table") return { prompt: `${it.left} × ${it.right} =`, answer: String(it.answer) };
+        if (it.kind === "quick_maths") return { prompt: it.q.prompt, choices: it.q.choices, visual: hasQuickMathsVisual(it.q) ? <QuickMathsVisual q={it.q} compact /> : undefined, answer: it.q.answer };
+        if (it.kind === "phonics") return { prompt: `Read & write: ${it.word.word}`, answer: it.word.word };
+        if (it.kind === "spelling") return { prompt: "Spell the missing word", sub: it.entry.sentence, answer: it.entry.word };
+        if (it.kind === "y6_maths") return { prompt: it.q.prompt, answer: it.q.acceptedAnswers[0] ?? "" };
+        return { prompt: it.q.prompt, answer: it.q.explanation };
+      })}
+      onRegenerate={() => setItems(buildDailyBlast(year))}
+      onClose={onClose}
+    />
+  );
+}
+
+function ExploreWorksheet({ subject, stage, language, onClose }: { subject: ExploreSubject; stage: ExploreStage | "all"; language: LanguageChoice; onClose: () => void }) {
+  const [qs, setQs] = useState(() => generateExploreQuestions(subject, stage, language, 8));
+  return (
+    <GenericChoiceWorksheet
+      title={`Explore ${subject.charAt(0).toUpperCase() + subject.slice(1)} Practice Sheet`}
+      items={qs.map((q) => ({ prompt: q.prompt, choices: q.choices, answer: q.answer }))}
+      onRegenerate={() => setQs(generateExploreQuestions(subject, stage, language, 8))}
+      onClose={onClose}
+    />
+  );
+}
+
 export function WorksheetModal(props: WorksheetModalProps) {
   if (props.kind === "maths") {
     return (
@@ -315,6 +480,18 @@ export function WorksheetModal(props: WorksheetModalProps) {
         onClose={props.onClose}
       />
     );
+  }
+  if (props.kind === "spag") {
+    return <SpagWorksheet year={props.year} topic={props.topic} cewOnly={props.cewOnly} onClose={props.onClose} />;
+  }
+  if (props.kind === "elevenplus") {
+    return <ElevenPlusWorksheet topic={props.topic} onClose={props.onClose} />;
+  }
+  if (props.kind === "blast") {
+    return <BlastWorksheet year={props.year} onClose={props.onClose} />;
+  }
+  if (props.kind === "explore") {
+    return <ExploreWorksheet subject={props.subject} stage={props.stage} language={props.language} onClose={props.onClose} />;
   }
   return (
     <SpellingWorksheet

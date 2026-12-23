@@ -6,6 +6,7 @@ import { InstallShareRow } from "../../shared/InstallShareRow";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
 import { YEAR_THEME, type SchoolYear } from "../../shared/yearMeta";
+import { Ks1SatsApp } from "../../sats/ks1/Ks1SatsApp";
 import { TimesTablesApp } from "../TimesTablesApp";
 import { Year6App } from "../year6/Year6App";
 import { YearBaseMathsApp } from "./YearBaseMathsApp";
@@ -80,6 +81,34 @@ function getTilesForYear(year: SchoolYear): HubTile[] {
       },
     ];
   }
+  if (year === 2) {
+    return [
+      {
+        view: "base",
+        title: "Base Learning",
+        sub: "Bar models, 2×/5×/10×, coins & charts",
+        accent: theme.accent,
+        bg: theme.bg,
+        border: theme.border,
+      },
+      {
+        view: "sats",
+        title: "KS1 Mocks",
+        sub: "Original Y2 SATs-format mocks",
+        accent: "#1E293B",
+        bg: "#F1F5F9",
+        border: "#CBD5E1",
+      },
+      {
+        view: "blast",
+        title: "5-Min Blast",
+        sub: "Daily 10-question challenge",
+        accent: "#D97706",
+        bg: "#FFFBEB",
+        border: "#FDE68A",
+      },
+    ];
+  }
   const baseSub: Record<number, string> = {
     0: "Bonds to 5 & 10, doubles & 2D shapes",
     1: "Bonds, doubles, clocks, coins & shapes",
@@ -136,6 +165,10 @@ export function YearMathsHub({ year }: { year: SchoolYear }) {
 
   if (view === "mtc" && year === 4) {
     return <TimesTablesApp embedded onExit={() => setView("hub")} />;
+  }
+
+  if (view === "sats" && year === 2) {
+    return <Ks1SatsApp onExit={() => setView("hub")} />;
   }
 
   if (view === "base" && year !== 6) {

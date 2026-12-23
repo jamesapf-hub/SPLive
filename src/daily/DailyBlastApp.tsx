@@ -11,6 +11,8 @@ import { diagnoseY6Mistake } from "../maths/year6/diagnostics";
 import { checkY6Answer } from "../maths/year6/marking";
 import { A11yBar } from "../shared/A11yBar";
 import { CertificateModal } from "../shared/CertificateModal";
+import { WorksheetModal } from "../shared/WorksheetModal";
+import { clearLocalMastery, getWeakLocalSkills, recordLocalMastery } from "../shared/localMastery";
 import { InstallShareRow } from "../shared/InstallShareRow";
 import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import { TONAL_BTN_SHADOW } from "../shared/yearMeta";
@@ -28,6 +30,7 @@ import { speakSentence, speakWord, stopSpeaking } from "../words/lib/speech";
 import {
   BLAST_YEARS,
   BLAST_YEAR_META,
+  buildAdaptiveBlast,
   buildDailyBlast,
   buildDailyChallenge,
   formatShortDate,
@@ -128,8 +131,11 @@ export function DailyBlastApp({
   const [checked, setChecked] = useState<{ correct: boolean; marksAwarded: number; mistakeHint?: string } | null>(null);
   const [scores, setScores] = useState<ScoreRow[]>([]);
   const [showCert, setShowCert] = useState(false);
+  const [showSheet, setShowSheet] = useState(false);
+  const [focusGaps, setFocusGaps] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
   const phonicsAudioRef = useRef<HTMLAudioElement | null>(null);
+  const weakSkills = getWeakLocalSkills(year, 3);
 
   useEffect(() => {
     if (fixedYear !== undefined) return;
@@ -199,23 +205,43 @@ export function DailyBlastApp({
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  // Auto-play voice audio when arriving at a spelling question.
+  // Auto-play voice audio when arriving at a spelling question or when Read Aloud is ON.
   useEffect(() => {
     stopSpeaking();
     stopQuestionSpeech();
-    if (phase === "active" && cur?.kind === "spelling") {
-      speakWord(cur.entry.id, false);
+    if (phase === "active" && cur) {
+      if (cur.kind === "spelling") {
+        speakWord(cur.entry.id, false);
+      } else if (a11y.readAloud) {
+        const prompt =
+          cur.kind === "times_table"
+            ? `${cur.left} times ${cur.right}`
+            : cur.kind === "quick_maths"
+              ? cur.q.prompt
+              : cur.kind === "y6_maths"
+                ? cur.q.prompt
+                : cur.kind === "y6_gps"
+                  ? cur.q.prompt
+                  : "";
+        if (prompt) speakQuestionText(prompt, index + 1, a11y.readSpeed);
+      }
     }
     return () => {
       stopSpeaking();
       stopQuestionSpeech();
     };
-  }, [cur, phase]);
+  }, [cur, phase, index, a11y.readAloud, a11y.readSpeed]);
 
   const start = () => {
     const dateKey = getTodayDateKey();
     setActiveDateKey(dateKey);
-    setItems(mode === "daily" ? buildDailyChallenge(year, dateKey) : buildDailyBlast(year));
+    const nextItems =
+      mode === "daily"
+        ? buildDailyChallenge(year, dateKey)
+        : mode === "practice" && focusGaps && weakSkills.length > 0
+          ? buildAdaptiveBlast(year, weakSkills.map((w) => w.key))
+          : buildDailyBlast(year);
+    setItems(nextItems);
     setIndex(0);
     setElapsedSec(0);
     setFinishedAt("");
@@ -259,6 +285,17 @@ export function DailyBlastApp({
   };
 
   const recordAndMaybeAdvance = (row: ScoreRow) => {
+    if (cur) {
+      if (cur.kind === "times_table") {
+        recordLocalMastery(year, `table_${cur.left}`, `${cur.left}× table`, row.ok);
+      } else if (cur.kind === "quick_maths") {
+        recordLocalMastery(year, cur.q.topic, cur.q.topic.replace(/_/g, " "), row.ok);
+      } else if (cur.kind === "phonics") {
+        recordLocalMastery(year, "phonics", "Phonics", row.ok);
+      } else if (cur.kind === "spelling") {
+        recordLocalMastery(year, "spelling", "Spelling", row.ok);
+      }
+    }
     const nextScores = [...scores, row];
     if (isSilent) {
       resetInputs();
@@ -439,10 +476,44 @@ export function DailyBlastApp({
                 </button>
 
                 <div className="sub-actions-row">
+                  {mode === "practice" && weakSkills.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        className={`sub-chip${focusGaps ? " chip--purple" : ""}`}
+                        onClick={() => setFocusGaps((v) => !v)}
+                        title={`Targets: ${weakSkills.map((w) => w.label).join(", ")}`}
+                      >
+                        🎯 Focus Gaps ({weakSkills.length})
+                      </button>
+                      <button
+                        type="button"
+                        className="sub-chip"
+                        onClick={() => {
+                          clearLocalMastery(year);
+                          setFocusGaps(false);
+                        }}
+                        title="Clear local gap history on this device"
+                      >
+                        Reset Gaps
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    className="sub-chip"
+                    onClick={() => setShowSheet(true)}
+                  >
+                    🖨 Sheet
+                  </button>
                   <a className="sub-chip tv-hub-link" href="/tv/?join=1&app=blast">
                     📺 TV
                   </a>
                 </div>
+
+                {showSheet && (
+                  <WorksheetModal kind="blast" year={year} onClose={() => setShowSheet(false)} />
+                )}
 
                 {!embedded && (
                   <InstallShareRow

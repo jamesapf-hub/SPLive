@@ -37,7 +37,7 @@ describe("TV Mode group quiz engine", () => {
   it("generates classroom quick-round questions across all supported topics", () => {
     const rng = createSeededRng("class-round-seed");
     expect(getTopicsForYear(0).map((t) => t.id)).toEqual(["blast", "quick_maths", "phonics"]);
-    expect(getTopicsForYear(6).map((t) => t.id)).toEqual(["blast", "times_tables", "gps"]);
+    expect(getTopicsForYear(6).map((t) => t.id)).toEqual(["blast", "times_tables", "spag", "friday_dictation", "gps"]);
 
     const cases: Array<[FamilyPlayerConfig["year"], "blast" | "times_tables" | "quick_maths" | "phonics" | "gps"]> = [
       [0, "phonics"],

@@ -34,6 +34,10 @@ const ALL_TOPIC_IDS: QuickMathsTopic[] = [
   "money",
   "fractions",
   "shapes",
+  "number_sense",
+  "measures",
+  "geometry",
+  "data",
 ];
 
 const PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];

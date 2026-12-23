@@ -21,6 +21,7 @@ import {
   type ReadingPassage,
 } from "./passages";
 import { loadReadingProgress, recordReadingScore, type ReadingProgressStore } from "./storage";
+import { ReadingSatsPaper } from "./ReadingSatsPaper";
 import { recordSkillBatch } from "../../shared/schoolSession";
 
 type Phase = "start" | "active" | "results";
@@ -72,6 +73,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   const [checked, setChecked] = useState<boolean | null>(null);
   const [scores, setScores] = useState<Array<{ qPrompt: string; ok: boolean }>>([]);
   const [showCert, setShowCert] = useState(false);
+  const [satsMockMode, setSatsMockMode] = useState(false);
 
   useEffect(() => {
     return () => stopReadingAudio();
@@ -221,6 +223,10 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   const cardYearCls =
     passage.year <= 1 ? " reading-card--y1" : passage.year === 2 ? " reading-card--y2" : "";
 
+  if (satsMockMode) {
+    return <ReadingSatsPaper onExit={() => setSatsMockMode(false)} />;
+  }
+
   return (
     <main className="app-shell">
       {!isOnline && <div className="offline-pill" role="status">Offline mode • ready to play</div>}
@@ -276,6 +282,15 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
             <button type="button" className="sub-chip reading-surprise-btn" onClick={pickSurprise}>
               🎲 Surprise Me
             </button>
+            {activeYear === 6 && (
+              <button
+                type="button"
+                className="sub-chip"
+                onClick={() => setSatsMockMode(true)}
+              >
+                📝 SATs-Format Mock
+              </button>
+            )}
           </div>
 
           <div

@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { DailyBlastApp } from "../daily/DailyBlastApp";
 import type { BlastYear } from "../daily/blastBuilder";
 import { Year6GpsApp } from "../english/gps/Year6GpsApp";
+import { YearSpagApp } from "../english/spag/YearSpagApp";
 import { PhonicsApp } from "../english/phonics/PhonicsApp";
 import { ReadingApp } from "../english/reading/ReadingApp";
 import { getReadingPassagesForYear } from "../english/reading/passages";
@@ -83,10 +84,18 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       {
         view: "phonics",
         title: "Year 1 Phonics",
-        sub: "Phase 5 & 2024–2025 Screening Check",
+        sub: "Phase 5 & Screening Check mocks",
         accent: theme.accent,
         bg: theme.bg,
         border: theme.border,
+      },
+      {
+        view: "spag",
+        title: "Common Words",
+        sub: "44 Year 1 exception words",
+        accent: "#7C3AED",
+        bg: "#F5F3FF",
+        border: "#DDD6FE",
       },
       readingTile,
       {
@@ -117,15 +126,15 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
         bg: theme.bg,
         border: theme.border,
       },
-      readingTile,
       {
-        view: "blast",
-        title: "5-Min Blast",
-        sub: "Daily 10-question challenge",
-        accent: "#D97706",
-        bg: "#FFFBEB",
-        border: "#FDE68A",
+        view: "spag",
+        title: "SPaG & Grammar",
+        sub: "Word classes, tenses & homophones",
+        accent: "#7C3AED",
+        bg: "#F5F3FF",
+        border: "#DDD6FE",
       },
+      readingTile,
     ];
   }
   if (year === 6) {
@@ -165,6 +174,14 @@ function getTilesForYear(year: SchoolYear, savedFriday: FridaySpellingList | nul
       accent: theme.accent,
       bg: theme.bg,
       border: theme.border,
+    },
+    {
+      view: "spag",
+      title: "SPaG & Grammar",
+      sub: "Punctuation, clauses & homophones",
+      accent: "#7C3AED",
+      bg: "#F5F3FF",
+      border: "#DDD6FE",
     },
     readingTile,
     {
@@ -252,6 +269,14 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
 
   if (view === "spag" && year === 6) {
     return <Year6GpsApp embedded onExit={() => setView("hub")} />;
+  }
+
+  if (view === "spag" && year === 1) {
+    return <YearSpagApp year={1} cewOnly onExit={() => setView("hub")} />;
+  }
+
+  if (view === "spag" && (year === 2 || year === 3 || year === 4 || year === 5)) {
+    return <YearSpagApp year={year} onExit={() => setView("hub")} />;
   }
 
   if (view === "reading") {

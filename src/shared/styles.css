@@ -1036,6 +1036,10 @@ body.exam-body {
   grid-column: 1 / -1;
 }
 
+.topic-grid--8 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .topic-grid--1-plus-4 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -6501,4 +6505,48 @@ body:has(.reading-card) #seasonal-canvas {
   max-width: none;
   padding: 9px 10px;
   font-size: 0.9rem;
+}
+
+.qm-timetable-wrap {
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+  background: #f8fafc;
+  border: 2px solid #cbd5e1;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.qm-timetable-title {
+  background: #1e293b;
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 800;
+  padding: 6px 10px;
+  text-align: center;
+}
+
+.qm-timetable {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.qm-timetable th,
+.qm-timetable td {
+  padding: 7px 10px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 0.9rem;
+}
+
+.qm-timetable th {
+  text-align: left;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.qm-timetable td {
+  text-align: center;
+  font-weight: 700;
+  color: #1e3a8a;
 }

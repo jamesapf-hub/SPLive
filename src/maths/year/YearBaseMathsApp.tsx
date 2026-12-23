@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { recordSkillBatch } from "../../shared/schoolSession";
+import { recordLocalMastery } from "../../shared/localMastery";
 import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
 import { WorksheetModal } from "../../shared/WorksheetModal";
@@ -70,14 +71,20 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
     });
   }, [phase, results, year, topic]);
 
-  const total = year === 5 ? y5Qs.length : quickQs.length;
+  const isVisualY5Topic = topic === "measures_data" || topic === "geometry_roman";
+  const total = y5Qs.length > 0 ? y5Qs.length : quickQs.length;
   const isLast = index + 1 >= total;
-  const qQuick = year !== 5 ? quickQs[index] : undefined;
-  const qY5 = year === 5 ? y5Qs[index] : undefined;
+  const qQuick = quickQs[index];
+  const qY5 = y5Qs[index];
 
   useEffect(() => {
     stopQuestionSpeech();
-  }, [index, phase]);
+    if (phase === "active" && a11y.readAloud) {
+      const text = qQuick?.prompt ?? qY5?.prompt;
+      if (text) speakQuestionText(text, index + 1, a11y.readSpeed);
+    }
+    return () => stopQuestionSpeech();
+  }, [index, phase, a11y.readAloud, a11y.readSpeed, qQuick?.prompt, qY5?.prompt]);
 
   useEffect(() => {
     if (phase !== "active" || !qQuick || qQuick.inputType !== "number") return undefined;
@@ -112,7 +119,7 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
   }, [phase, qQuick, checked, input, isLast]);
 
   const start = () => {
-    if (year === 5) {
+    if (year === 5 && !isVisualY5Topic) {
       setY5Qs(generateYear5Maths(topic, 10));
       setQuickQs([]);
     } else {
@@ -132,6 +139,7 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
     const ok = ans.trim() === qQuick.answer;
     setInput(ans);
     setChecked({ ok, hint: qQuick.explanation });
+    recordLocalMastery(year, qQuick.topic, qQuick.topic.replace(/_/g, " "), ok);
     setResults((prev) => [
       ...prev,
       { prompt: qQuick.prompt, user: ans.trim(), expected: qQuick.answer, ok },
@@ -287,12 +295,12 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
               Q{index + 1}/{total}
             </span>
             <div className="top-right">
-              {a11y.readAloud && (
+              {(a11y.readAloud || year <= 2) && (
                 <button
                   type="button"
                   className="sub-chip"
                   aria-label="Read question aloud"
-                  onClick={() => speakQuestionText(qQuick.prompt, index + 1)}
+                  onClick={() => speakQuestionText(qQuick.prompt, index + 1, a11y.readSpeed)}
                 >
                   🔊
                 </button>

@@ -5,7 +5,9 @@ export type SkillSubject =
   | "gps"
   | "reading"
   | "mtc"
-  | "blast";
+  | "blast"
+  | "elevenplus"
+  | "explore";
 
 export type SkillMode = "practice" | "check" | "blast" | "test";
 
@@ -87,6 +89,12 @@ export function formatSkillLabel(skillId: string): string {
   }
   if (parts.length === 2 && parts[0] === "reading") {
     return `Reading ${titleCaseToken(parts[1])}`;
+  }
+  if (parts.length >= 2 && parts[0] === "elevenplus") {
+    return `11+ ${titleCaseToken(parts.slice(1).join(" "))}`;
+  }
+  if (parts.length >= 2 && parts[0] === "explore") {
+    return `Explore ${titleCaseToken(parts.slice(1).join(" "))}`;
   }
   return titleCaseToken(parts.join(" "));
 }

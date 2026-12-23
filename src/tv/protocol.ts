@@ -100,6 +100,17 @@ export interface TvGroupQuestionPayload {
   money?: TvMoneySpec;
   fraction?: TvFractionSpec;
   shape?: TvShapeSpec;
+  subitise?: { count: number; layout?: "dice" | "pair" | "scatter" };
+  tenFrame?: { filled: number; secondColor?: number; frames?: 1 | 2 };
+  partWhole?: { whole: number | "?"; left: number | "?"; right: number | "?" };
+  numberLine?: { min: number; max: number; step: number; marker: number; hideMarkerLabel?: boolean };
+  barModel?: { whole: number | "?"; parts: Array<number | "?"> };
+  scale?: { kind: "ruler" | "jug" | "thermometer" | "weighing"; min: number; max: number; majorStep: number; value: number; unit: string };
+  timetable?: { title: string; stops: string[]; columns: string[][] };
+  shape3d?: { shape: "cube" | "cuboid" | "cylinder" | "cone" | "sphere" | "square_pyramid" | "triangular_prism" | "cube_net"; netPattern?: "t_shape" | "cross" | "l_row" | "bad_row" };
+  angle?: { degrees: number; kind: "classify" | "straight_line" | "triangle"; otherDeg?: number };
+  coords?: { quadrant: 1 | 4; point: [number, number]; label?: string };
+  chart?: { kind: "pictogram" | "bar" | "line" | "pie" | "venn"; title: string; labels: string[]; values: number[]; keyStep?: number; unit?: string };
   diagram?: unknown;
   phonicsWord?: {
     word: string;

@@ -1,4 +1,10 @@
-import type { FractionSpec, MoneySpec, ShapeSpec } from "./VisualMathsSvg";
+import type { QuickMathsVisualSpec } from "./VisualMathsSvg";
+import {
+  makeChartsAndRomanQuestion,
+  makeGeometry3dAnglesCoordsQuestion,
+  makeMeasuresScalesQuestion,
+} from "./measuresGeometryGenerator";
+import { makeNumberSenseQuestion } from "./numberSenseGenerator";
 import {
   makeUkMoneyQuestion,
   makeVisualFractionQuestion,
@@ -13,19 +19,19 @@ export type QuickMathsTopic =
   | "time"
   | "money"
   | "fractions"
-  | "shapes";
+  | "shapes"
+  | "number_sense"
+  | "measures"
+  | "geometry"
+  | "data";
 
-export interface QuickMathsQuestion {
+export interface QuickMathsQuestion extends QuickMathsVisualSpec {
   id: string;
   topic: Exclude<QuickMathsTopic, "mixed">;
   prompt: string;
   inputType: "number" | "choice";
   answer: string;
   choices?: string[];
-  clock?: { hours: number; minutes: number };
-  money?: MoneySpec;
-  fraction?: FractionSpec;
-  shape?: ShapeSpec;
   explanation: string;
 }
 
@@ -146,6 +152,10 @@ export function generateQuickMaths(
     else if (t === "time") out.push(makeTime(id, rng));
     else if (t === "money") out.push(makeUkMoneyQuestion(id, 4, rng));
     else if (t === "fractions") out.push(makeVisualFractionQuestion(id, 3, rng));
+    else if (t === "number_sense") out.push(makeNumberSenseQuestion(id, 2, rng));
+    else if (t === "measures") out.push(makeMeasuresScalesQuestion(id, 4, rng));
+    else if (t === "geometry") out.push(makeGeometry3dAnglesCoordsQuestion(id, 4, rng));
+    else if (t === "data") out.push(makeChartsAndRomanQuestion(id, 4, rng));
     else out.push(makeVisualShapeQuestion(id, 3, rng));
   }
   return out;

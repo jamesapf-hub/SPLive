@@ -1,0 +1,28 @@
+.explore-timeline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin: 12px auto 16px;
+  max-width: 560px;
+}
+
+.explore-era-pill {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 2px solid #cbd5e1;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.explore-era-pill--active {
+  background: #fef3c7;
+  border-color: #d97706;
+  color: #92400e;
+  min-width: 52px;
+  text-align: center;
+  font-size: 0.95rem;
+}

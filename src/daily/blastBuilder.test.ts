@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BLAST_YEARS, buildDailyBlast, buildDailyChallenge, formatShortDate } from "./blastBuilder";
+import { BLAST_YEARS, buildAdaptiveBlast, buildDailyBlast, buildDailyChallenge, createSeededRng, formatShortDate } from "./blastBuilder";
 
 describe("5-Min Blast Reception & Years 1–6 builder", () => {
   it("builds exactly 10 valid age-appropriate questions for Reception and every year 1–6", () => {
@@ -52,5 +52,12 @@ describe("5-Min Blast Reception & Years 1–6 builder", () => {
   it("formats YYYY-MM-DD date keys as compact British dates", () => {
     expect(formatShortDate("2026-12-20")).toBe("20 Dec");
     expect(formatShortDate("2026-01-05")).toBe("5 Jan");
+  });
+
+  it("builds a 10-question adaptive blast targeting weak local skills", () => {
+    const items = buildAdaptiveBlast(4, ["table_7", "time"], createSeededRng("adapt-4"));
+    expect(items).toHaveLength(10);
+    expect(items.some((it) => it.kind === "times_table" && it.left === 7)).toBe(true);
+    expect(items.some((it) => it.kind === "quick_maths" && it.q.topic === "time")).toBe(true);
   });
 });

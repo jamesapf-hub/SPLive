@@ -5,6 +5,10 @@ import {
   type BlastYear,
 } from "../daily/blastBuilder";
 import { generateGpsPractice } from "../english/gps/gpsGenerator";
+import { generateYearSpag } from "../english/spag/spagGenerator";
+import type { SpagYear } from "../english/spag/types";
+import { WORDS_BY_YEAR, type YearLevel } from "../words/data";
+import { loadFridayList } from "../words/lib/fridaySpellings";
 import { checkGpsAnswer, diagnoseGpsMistake } from "../english/gps/marking";
 import type { GpsQuestion } from "../english/gps/types";
 import { PHONICS_2024, PHONICS_2025 } from "../english/phonics/data";
@@ -48,7 +52,14 @@ export const DEFAULT_CLASS_TABLES: readonly TvTableScore[] = [
   { id: "yellow", label: "Yellow", color: "#F59E0B", score: 0 },
 ];
 
-export type ClassRoundTopic = "blast" | "times_tables" | "quick_maths" | "phonics" | "gps";
+export type ClassRoundTopic =
+  | "blast"
+  | "times_tables"
+  | "quick_maths"
+  | "phonics"
+  | "gps"
+  | "spag"
+  | "friday_dictation";
 
 export interface ClassTopicMeta {
   id: ClassRoundTopic;
@@ -62,6 +73,8 @@ export const CLASS_TOPICS: readonly ClassTopicMeta[] = [
   { id: "times_tables", label: "Times Tables", minYear: 2, maxYear: 6 },
   { id: "quick_maths", label: "Quick Maths", minYear: 0, maxYear: 5 },
   { id: "phonics", label: "Phonics", minYear: 0, maxYear: 2 },
+  { id: "spag", label: "SPaG Quick-Fire", minYear: 2, maxYear: 6 },
+  { id: "friday_dictation", label: "Friday Dictation", minYear: 2, maxYear: 6 },
   { id: "gps", label: "Y6 SPaG", minYear: 6, maxYear: 6 },
 ];
 
@@ -133,6 +146,17 @@ export function blastItemToGroupQuestion(item: BlastItem, showButtons = true): G
         money: item.q.money,
         fraction: item.q.fraction,
         shape: item.q.shape,
+        subitise: item.q.subitise,
+        tenFrame: item.q.tenFrame,
+        partWhole: item.q.partWhole,
+        numberLine: item.q.numberLine,
+        barModel: item.q.barModel,
+        scale: item.q.scale,
+        timetable: item.q.timetable,
+        shape3d: item.q.shape3d,
+        angle: item.q.angle,
+        coords: item.q.coords,
+        chart: item.q.chart,
         expectedAnswer: item.q.answer,
       },
     };
@@ -305,6 +329,55 @@ export function buildClassRoundQuestions(
     return shuffle(pool, rng)
       .slice(0, target)
       .map((word) => blastItemToGroupQuestion({ kind: "phonics", word }));
+  }
+
+  if (topic === "spag" && year >= 2 && year <= 5) {
+    return generateYearSpag(year as SpagYear, "mixed", target, rng).map((sq, idx) => ({
+      rawBlast: {
+        kind: "y6_gps",
+        q: {
+          id: sq.id,
+          number: idx + 1,
+          source: "Practice Generator",
+          domain: "G1",
+          kind: "choice",
+          prompt: sq.prompt,
+          context: sq.sentence,
+          options: sq.choices,
+          correctIndex: Math.max(0, sq.choices.indexOf(sq.answer)),
+          marks: 1,
+          explanation: sq.explanation,
+        },
+      },
+      inputMode: "choice",
+      payload: {
+        kind: "y6_gps",
+        prompt: sq.prompt,
+        context: sq.sentence,
+        choices: sq.choices,
+        expectedAnswer: sq.answer,
+        explanation: sq.explanation,
+      },
+    }));
+  }
+
+  if (topic === "friday_dictation" && year >= 2) {
+    const saved = typeof window !== "undefined" ? loadFridayList(year) : null;
+    const pool =
+      saved && saved.items.length > 0
+        ? saved.items.map((it) => ({
+            id: `fri-${it.word}`,
+            word: it.word,
+            year: year as YearLevel,
+            sentence: it.sentence || `Write the word _____.`,
+            clue: "Friday spelling dictation",
+            palette: "sky" as const,
+            alt: "Friday spelling word",
+          }))
+        : shuffle(WORDS_BY_YEAR[year as YearLevel], rng);
+    return pool.slice(0, target).map((entry) =>
+      blastItemToGroupQuestion({ kind: "spelling", entry, year: year as YearLevel })
+    );
   }
 
   // gps (Y6) — prefer choice + short_text so reveal reads crisply on a whiteboard.

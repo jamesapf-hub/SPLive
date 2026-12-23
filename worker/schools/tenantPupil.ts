@@ -17,7 +17,7 @@ const LOCKOUT_MS = 120_000;
 const MAX_ATTEMPTS_PER_REQUEST = 50;
 const MAX_RECENT_ENTRIES = 10;
 
-const VALID_SUBJECTS = new Set(["maths", "words", "phonics", "gps", "reading", "mtc", "blast"]);
+const VALID_SUBJECTS = new Set(["maths", "words", "phonics", "gps", "reading", "mtc", "blast", "elevenplus", "explore"]);
 const VALID_MODES = new Set(["practice", "check", "blast", "test"]);
 const SKILL_ID_RE = /^[a-z0-9._-]{2,64}$/;
 

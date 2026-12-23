@@ -1,4 +1,14 @@
 import { ClockSvg } from "./ClockSvg";
+import {
+  MeasuresAndGeometryVisual,
+  hasMeasuresGeometryVisual,
+  type MeasuresGeometryVisualSpec,
+} from "./MeasuresAndGeometrySvg";
+import {
+  NumberSenseVisual,
+  hasNumberSenseVisual,
+  type NumberSenseVisualSpec,
+} from "./NumberSenseSvg";
 
 export type UkCoin = 1 | 2 | 5 | 10 | 20 | 50 | 100 | 200;
 
@@ -29,7 +39,9 @@ export interface ShapeSpec {
   showSymmetry?: boolean;
 }
 
-export interface QuickMathsVisualSpec {
+export interface QuickMathsVisualSpec
+  extends NumberSenseVisualSpec,
+    MeasuresGeometryVisualSpec {
   clock?: { hours: number; minutes: number };
   money?: MoneySpec;
   fraction?: FractionSpec;
@@ -37,7 +49,14 @@ export interface QuickMathsVisualSpec {
 }
 
 export function hasQuickMathsVisual(q: QuickMathsVisualSpec): boolean {
-  return Boolean(q.clock || q.money || q.fraction || q.shape);
+  return Boolean(
+    q.clock ||
+      q.money ||
+      q.fraction ||
+      q.shape ||
+      hasNumberSenseVisual(q) ||
+      hasMeasuresGeometryVisual(q)
+  );
 }
 
 function regularPolygonPoints(cx: number, cy: number, r: number, sides: number, startDeg = -90): string {
@@ -465,6 +484,12 @@ export function QuickMathsVisual({
   }
   if (q.shape) {
     return <ShapeSvg {...q.shape} compact={compact} />;
+  }
+  if (hasNumberSenseVisual(q)) {
+    return <NumberSenseVisual spec={q} compact={compact} />;
+  }
+  if (hasMeasuresGeometryVisual(q)) {
+    return <MeasuresAndGeometryVisual spec={q} compact={compact} />;
   }
   return null;
 }

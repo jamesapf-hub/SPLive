@@ -12,6 +12,11 @@ import {
   type ClassRoundTopic,
   type GroupQuestionItem,
 } from "./groupQuiz";
+import {
+  MORNING_STARTER_PRESETS,
+  resolveStarterYear,
+  type MorningStarterPreset,
+} from "./morningStarters";
 import type { ClientToServerMsg, TvScreenState, TvTableScore } from "./protocol";
 
 interface RemoteClassRoundControllerProps {
@@ -37,6 +42,7 @@ export function RemoteClassRoundController({
   const [questionCount, setQuestionCount] = useState<(typeof COUNT_OPTIONS)[number]>(10);
   const [timerSec, setTimerSec] = useState<(typeof TIMER_OPTIONS)[number]>(15);
   const [scoringMode, setScoringMode] = useState<ScoringMode>("tables");
+  const [autoAudio, setAutoAudio] = useState(false);
 
   const [questions, setQuestions] = useState<GroupQuestionItem[]>([]);
   const [index, setIndex] = useState(0);
@@ -117,16 +123,48 @@ export function RemoteClassRoundController({
     };
   }, []);
 
-  const startRound = () => {
-    const generated = buildClassRoundQuestions(year, topic, questionCount);
+  const startRound = (override?: {
+    year: BlastYear;
+    topic: ClassRoundTopic;
+    count: (typeof COUNT_OPTIONS)[number];
+    timer: (typeof TIMER_OPTIONS)[number];
+    scoring: ScoringMode;
+    autoAudio?: boolean;
+  }) => {
+    const targetYear = override ? override.year : year;
+    const targetTopic = override ? override.topic : topic;
+    const targetCount = override ? override.count : questionCount;
+    const targetTimer = override ? override.timer : timerSec;
+    const targetScoring = override ? override.scoring : scoringMode;
+    if (override) {
+      setYear(targetYear);
+      setTopic(targetTopic);
+      setQuestionCount(targetCount);
+      setTimerSec(targetTimer);
+      setScoringMode(targetScoring);
+      setAutoAudio(Boolean(override.autoAudio));
+    }
+    const generated = buildClassRoundQuestions(targetYear, targetTopic, targetCount);
     setQuestions(generated);
     setIndex(0);
-    setRemainingSec(timerSec);
+    setRemainingSec(targetTimer);
     setPaused(false);
     setRevealed(false);
     setClassCorrect(0);
     setTableScores(DEFAULT_CLASS_TABLES.map((t) => ({ ...t })));
     setPhase("active");
+  };
+
+  const launchMorningStarter = (preset: MorningStarterPreset) => {
+    const targetYear = resolveStarterYear(preset, year);
+    startRound({
+      year: targetYear,
+      topic: preset.topic,
+      count: preset.questionCount,
+      timer: preset.timerSec,
+      scoring: preset.scoringMode,
+      autoAudio: preset.autoAudio,
+    });
   };
 
   const nextQuestion = () => {
@@ -146,6 +184,26 @@ export function RemoteClassRoundController({
       prev.map((t) => (t.id === tableId ? { ...t, score: t.score + 1 } : t))
     );
   };
+
+  useEffect(() => {
+    if (phase !== "active" || !autoAudio || !cur) return;
+    if (!cur.audioUrl && !cur.audioWordId) return;
+    const id = window.setTimeout(() => {
+      if (cur.audioUrl) {
+        if (!localMode && send) send({ type: "audio", action: "url", url: cur.audioUrl });
+        else {
+          const audio = audioRef.current ?? new Audio();
+          audioRef.current = audio;
+          audio.src = resolveVoiceAudioUrl(cur.audioUrl);
+          audio.play().catch(() => {});
+        }
+      } else if (cur.audioWordId) {
+        if (!localMode && send) send({ type: "audio", action: "word", wordId: cur.audioWord });
+        else speakWord(cur.audioWordId, false);
+      }
+    }, 350);
+    return () => window.clearTimeout(id);
+  }, [autoAudio, cur, index, localMode, phase, send]);
 
   const playQuestionAudio = () => {
     if (!cur) return;
@@ -192,6 +250,26 @@ export function RemoteClassRoundController({
         </p>
 
         <div className="blast-controls-col" style={{ maxWidth: 520 }}>
+          <div style={{ width: "100%", textAlign: "left" }}>
+            <p style={{ margin: "0 0 6px", fontSize: "0.78rem", fontWeight: 800, color: "#475569", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              ⚡ 1-Tap 5-Min Morning Starters
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+              {MORNING_STARTER_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className="sub-chip"
+                  style={{ justifyContent: "flex-start", textAlign: "left", padding: "9px 11px", fontWeight: 700 }}
+                  onClick={() => launchMorningStarter(preset)}
+                  title={preset.description}
+                >
+                  {preset.emoji} {preset.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="topic-grid topic-grid--7">
             {BLAST_YEARS.map((y) => {
               const meta = BLAST_YEAR_META[y];
@@ -276,7 +354,7 @@ export function RemoteClassRoundController({
             ))}
           </div>
 
-          <button type="button" className="btn-primary" style={{ maxWidth: "none" }} onClick={startRound}>
+          <button type="button" className="btn-primary" style={{ maxWidth: "none" }} onClick={() => startRound()}>
             Start Class Round
           </button>
         </div>
@@ -407,7 +485,7 @@ export function RemoteClassRoundController({
         <button type="button" className="btn-secondary" onClick={() => setPhase("setup")}>
           Change Setup
         </button>
-        <button type="button" className="btn-primary" onClick={startRound}>
+        <button type="button" className="btn-primary" onClick={() => startRound()}>
           New Round
         </button>
         <button type="button" className="btn-secondary" onClick={onExit}>

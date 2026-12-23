@@ -1,5 +1,11 @@
 import { generateQuickMaths, type QuickMathsQuestion } from "../quick/generator";
 import {
+  makeChartsAndRomanQuestion,
+  makeGeometry3dAnglesCoordsQuestion,
+  makeMeasuresScalesQuestion,
+} from "../quick/measuresGeometryGenerator";
+import { makeNumberSenseQuestion } from "../quick/numberSenseGenerator";
+import {
   makeUkMoneyQuestion,
   makeVisualFractionQuestion,
   makeVisualShapeQuestion,
@@ -18,6 +24,7 @@ export const YEAR_MATHS_TOPICS: Record<YearMathsLevel, YearMathsTopicMeta[]> = {
   0: [
     { id: "mixed", label: "Mixed (10)" },
     { id: "bonds", label: "Bonds to 5 & 10" },
+    { id: "number_sense", label: "Dots & Ten-Frames" },
     { id: "more_less", label: "1 More / 1 Less" },
     { id: "doubles", label: "Doubles to 10" },
     { id: "add_sub", label: "Add & Take Away" },
@@ -26,6 +33,7 @@ export const YEAR_MATHS_TOPICS: Record<YearMathsLevel, YearMathsTopicMeta[]> = {
   1: [
     { id: "mixed", label: "Mixed (10)" },
     { id: "bonds", label: "Bonds to 20" },
+    { id: "number_sense", label: "Frames & Lines" },
     { id: "doubles", label: "Doubles" },
     { id: "time", label: "O'clock & Half" },
     { id: "money", label: "UK Coins" },
@@ -34,9 +42,11 @@ export const YEAR_MATHS_TOPICS: Record<YearMathsLevel, YearMathsTopicMeta[]> = {
   2: [
     { id: "mixed", label: "Mixed (10)" },
     { id: "bonds", label: "Bonds" },
+    { id: "number_sense", label: "Bar & Part-Whole" },
     { id: "tables", label: "2×, 5×, 10×" },
     { id: "time", label: "Time" },
     { id: "money", label: "UK Money" },
+    { id: "measures_data", label: "Scales & Charts" },
     { id: "shapes_fractions", label: "Fractions & Shapes" },
   ],
   3: [
@@ -46,15 +56,17 @@ export const YEAR_MATHS_TOPICS: Record<YearMathsLevel, YearMathsTopicMeta[]> = {
     { id: "time", label: "Time" },
     { id: "money", label: "UK Money" },
     { id: "fractions", label: "Fractions" },
-    { id: "shapes", label: "2D Shapes" },
+    { id: "measures_data", label: "Scales & Charts" },
+    { id: "geometry_roman", label: "3D & Angles" },
   ],
   4: [
     { id: "mixed", label: "Mixed (10)" },
     { id: "bonds", label: "Bonds" },
-    { id: "doubles", label: "Doubles" },
     { id: "division", label: "Division" },
     { id: "time", label: "Time" },
     { id: "money", label: "UK Money" },
+    { id: "measures_data", label: "Scales & Charts" },
+    { id: "geometry_roman", label: "3D, Angles & Roman" },
     { id: "shapes_fractions", label: "Fractions & Shapes" },
   ],
   5: [
@@ -63,16 +75,18 @@ export const YEAR_MATHS_TOPICS: Record<YearMathsLevel, YearMathsTopicMeta[]> = {
     { id: "fractions", label: "Fractions" },
     { id: "decimals", label: "Decimals" },
     { id: "place_value", label: "Place Value" },
+    { id: "measures_data", label: "Scales & Charts" },
+    { id: "geometry_roman", label: "Angles & Coords" },
   ],
 };
 
 export const YEAR_MATHS_SUMMARY: Record<YearMathsLevel, string> = {
-  0: "Bonds to 5 & 10, doubles, ± within 10 & 2D shapes.",
-  1: "Bonds to 20, doubles, clocks, UK coins & shapes.",
-  2: "Bonds, 2×/5×/10×, clocks, UK money & fractions.",
-  3: "2, 3, 4, 5, 8, 10×, division, money, fractions & shapes.",
-  4: "Bonds, doubles, division, clocks, money & symmetry.",
-  5: "Arithmetic, fractions, decimals & place value.",
+  0: "Dots, ten-frames, bonds to 10, doubles & 2D shapes.",
+  1: "Ten-frames, bonds to 20, clocks, UK coins & shapes.",
+  2: "Bar models, 2×/5×/10×, scales, charts & fractions.",
+  3: "Tables, ÷, money, scales, charts, 3D & angles.",
+  4: "Div, clocks, timetables, charts, Roman & angles.",
+  5: "Arithmetic, fractions, decimals, scales & coordinates.",
 };
 
 function cryptoRng(): number {
@@ -259,7 +273,7 @@ function makeTableOrDiv(
 }
 
 export function generateYearQuickMaths(
-  year: 0 | 1 | 2 | 3 | 4,
+  year: 0 | 1 | 2 | 3 | 4 | 5,
   topic: string,
   count = 10,
   rng: () => number = cryptoRng
@@ -269,12 +283,29 @@ export function generateYearQuickMaths(
 
   for (let i = 0; i < count; i += 1) {
     const id = `ym-y${year}-${tag}-${i}`;
+    if (year === 5) {
+      if (topic === "geometry_roman") {
+        out.push(
+          rng() < 0.35
+            ? makeChartsAndRomanQuestion(id, 5, rng)
+            : makeGeometry3dAnglesCoordsQuestion(id, 5, rng)
+        );
+      } else {
+        out.push(
+          rng() < 0.5
+            ? makeMeasuresScalesQuestion(id, 5, rng)
+            : makeChartsAndRomanQuestion(id, 5, rng)
+        );
+      }
+      continue;
+    }
     if (year === 0) {
       const choice =
         topic === "mixed"
-          ? pick(rng, ["bonds", "more_less", "doubles", "add_sub", "shapes"] as const)
+          ? pick(rng, ["bonds", "number_sense", "more_less", "doubles", "add_sub", "shapes"] as const)
           : topic;
       if (choice === "bonds") out.push(makeRecBond(id, rng));
+      else if (choice === "number_sense") out.push(makeNumberSenseQuestion(id, 0, rng));
       else if (choice === "more_less") out.push(makeRecMoreLess(id, rng));
       else if (choice === "doubles") out.push(makeRecDouble(id, rng));
       else if (choice === "shapes") out.push(makeVisualShapeQuestion(id, 0, rng));
@@ -282,9 +313,10 @@ export function generateYearQuickMaths(
     } else if (year === 1) {
       const choice =
         topic === "mixed"
-          ? pick(rng, ["bonds", "doubles", "time", "money", "shapes_fractions"] as const)
+          ? pick(rng, ["bonds", "number_sense", "doubles", "time", "money", "shapes_fractions"] as const)
           : topic;
       if (choice === "bonds") out.push(makeY1Bond(id, rng));
+      else if (choice === "number_sense") out.push(makeNumberSenseQuestion(id, 1, rng));
       else if (choice === "doubles") out.push(makeY1Double(id, rng));
       else if (choice === "money") out.push(makeUkMoneyQuestion(id, 1, rng));
       else if (choice === "shapes_fractions") {
@@ -297,12 +329,19 @@ export function generateYearQuickMaths(
     } else if (year === 2) {
       const choice =
         topic === "mixed"
-          ? pick(rng, ["bonds", "tables", "time", "money", "shapes_fractions"] as const)
+          ? pick(rng, ["bonds", "number_sense", "tables", "time", "money", "measures_data", "shapes_fractions"] as const)
           : topic;
       if (choice === "bonds") out.push(generateQuickMaths("bonds", 1, rng)[0]);
+      else if (choice === "number_sense") out.push(makeNumberSenseQuestion(id, 2, rng));
       else if (choice === "tables") out.push(makeTableOrDiv(id, [2, 5, 10], rng, false));
       else if (choice === "money") out.push(makeUkMoneyQuestion(id, 2, rng));
-      else if (choice === "shapes_fractions") {
+      else if (choice === "measures_data") {
+        out.push(
+          rng() < 0.55
+            ? makeMeasuresScalesQuestion(id, 2, rng)
+            : makeChartsAndRomanQuestion(id, 2, rng)
+        );
+      } else if (choice === "shapes_fractions") {
         out.push(
           rng() < 0.5
             ? makeVisualFractionQuestion(id, 2, rng)
@@ -312,7 +351,7 @@ export function generateYearQuickMaths(
     } else if (year === 3) {
       const choice =
         topic === "mixed"
-          ? pick(rng, ["tables", "division", "bonds", "time", "money", "fractions", "shapes"] as const)
+          ? pick(rng, ["tables", "division", "bonds", "time", "money", "fractions", "measures_data", "geometry_roman"] as const)
           : topic;
       if (choice === "tables") out.push(makeTableOrDiv(id, [2, 3, 4, 5, 8, 10], rng, false));
       else if (choice === "division") out.push(makeTableOrDiv(id, [2, 3, 4, 5, 8, 10], rng, true));
@@ -320,18 +359,38 @@ export function generateYearQuickMaths(
       else if (choice === "money") out.push(makeUkMoneyQuestion(id, 3, rng));
       else if (choice === "fractions") out.push(makeVisualFractionQuestion(id, 3, rng));
       else if (choice === "shapes") out.push(makeVisualShapeQuestion(id, 3, rng));
-      else out.push(generateQuickMaths("time", 1, rng)[0]);
+      else if (choice === "measures_data") {
+        out.push(
+          rng() < 0.55
+            ? makeMeasuresScalesQuestion(id, 3, rng)
+            : makeChartsAndRomanQuestion(id, 3, rng)
+        );
+      } else if (choice === "geometry_roman") {
+        out.push(makeGeometry3dAnglesCoordsQuestion(id, 3, rng));
+      } else out.push(generateQuickMaths("time", 1, rng)[0]);
     } else {
       // Year 4
       const choice =
         topic === "mixed"
-          ? pick(rng, ["bonds", "doubles", "division", "time", "money", "shapes_fractions"] as const)
+          ? pick(rng, ["bonds", "doubles", "division", "time", "money", "measures_data", "geometry_roman", "shapes_fractions"] as const)
           : topic;
       if (choice === "bonds") out.push(generateQuickMaths("bonds", 1, rng)[0]);
       else if (choice === "doubles") out.push(generateQuickMaths("doubles", 1, rng)[0]);
       else if (choice === "division") out.push(generateQuickMaths("division", 1, rng)[0]);
       else if (choice === "money") out.push(makeUkMoneyQuestion(id, 4, rng));
-      else if (choice === "shapes_fractions") {
+      else if (choice === "measures_data") {
+        out.push(
+          rng() < 0.55
+            ? makeMeasuresScalesQuestion(id, 4, rng)
+            : makeChartsAndRomanQuestion(id, 4, rng)
+        );
+      } else if (choice === "geometry_roman") {
+        out.push(
+          rng() < 0.3
+            ? makeChartsAndRomanQuestion(id, 4, rng)
+            : makeGeometry3dAnglesCoordsQuestion(id, 4, rng)
+        );
+      } else if (choice === "shapes_fractions") {
         out.push(
           rng() < 0.5
             ? makeVisualFractionQuestion(id, 4, rng)
