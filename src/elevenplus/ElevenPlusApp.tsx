@@ -35,7 +35,8 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
   const [topic, setTopic] = useState<ElevenPlusTopic>("mixed");
   const [questions, setQuestions] = useState<ElevenPlusQuestion[]>([]);
   const [index, setIndex] = useState(0);
-  const [picked, setPicked] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [checked, setChecked] = useState<boolean | null>(null);
   const [remainingSec, setRemainingSec] = useState(600);
   const [results, setResults] = useState<Array<{ q: ElevenPlusQuestion; ok: boolean }>>([]);
   const [showSheet, setShowSheet] = useState(false);
@@ -102,21 +103,23 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
   const start = () => {
     setQuestions(generateElevenPlusQuestions(topic, mode === "mock" ? 12 : 10));
     setIndex(0);
-    setPicked(null);
+    setSelected(null);
+    setChecked(null);
     setRemainingSec(600);
     setResults([]);
     setPhase("active");
   };
 
-  const choose = (choiceIdx: number) => {
-    if (!q || picked !== null) return;
-    const ok = choiceIdx === q.answerIndex;
-    setPicked(choiceIdx);
+  const confirm = () => {
+    if (!q || checked !== null || selected === null) return;
+    const ok = selected === q.answerIndex;
+    setChecked(ok);
     setResults((prev) => [...prev, { q, ok }]);
   };
 
   const next = () => {
-    setPicked(null);
+    setSelected(null);
+    setChecked(null);
     if (isLast) setPhase("results");
     else setIndex((i) => i + 1);
   };
@@ -213,11 +216,11 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
 
       {phase === "active" && q && (() => {
         const shortChoices = Boolean(q.choices?.every((c) => c.length <= 24));
-        const isCorrect = picked !== null && picked === q.answerIndex;
+        const isCorrect = checked === true;
         return (
           <section
             className={`card ${isExamActive ? "card--exam" : "card--rainbow"} y6-q-card${
-              picked !== null ? (isCorrect ? " card--answer-correct" : " card--answer-wrong") : ""
+              checked !== null ? (isCorrect ? " card--answer-correct" : " card--answer-wrong") : ""
             }`}
             aria-label="11+ Question"
           >
@@ -251,17 +254,19 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
                     <div className="nvr-choice-grid">
                       {q.choiceTiles.map((tile, ci) => {
                         let cls = "nvr-choice-btn";
-                        if (picked !== null) {
+                        if (checked !== null) {
                           if (ci === q.answerIndex) cls += " nvr-choice-btn--correct";
-                          else if (ci === picked) cls += " nvr-choice-btn--wrong";
+                          else if (ci === selected) cls += " nvr-choice-btn--wrong";
+                        } else if (ci === selected) {
+                          cls += " nvr-choice-btn--selected";
                         }
                         return (
                           <button
                             key={ci}
                             type="button"
                             className={cls}
-                            disabled={picked !== null}
-                            onClick={() => choose(ci)}
+                            disabled={checked !== null}
+                            onClick={() => { if (checked === null) setSelected(ci); }}
                             aria-label={`Option ${ci + 1}`}
                           >
                             <NvrTileSvg tile={tile} size={82} uid={`${q.id}-c${ci}`} />
@@ -272,15 +277,16 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
                   ) : (
                     <div className={shortChoices ? "y6-choices y6-choices--grid" : "y6-choices y6-choices--stack"}>
                       {q.choices?.map((c, ci) => {
-                        const showOk = picked !== null && ci === q.answerIndex;
-                        const showBad = picked !== null && ci === picked && ci !== q.answerIndex;
+                        const isActive = checked === null && ci === selected;
+                        const showOk = checked !== null && ci === q.answerIndex;
+                        const showBad = checked !== null && ci === selected && ci !== q.answerIndex;
                         return (
                           <button
                             key={c}
                             type="button"
-                            disabled={picked !== null}
-                            className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
-                            onClick={() => choose(ci)}
+                            disabled={checked !== null}
+                            className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                            onClick={() => { if (checked === null) setSelected(ci); }}
                           >
                             {showOk && <span className="y6-choice-check">✓</span>}
                             {showBad && <span className="y6-choice-check">✗</span>}
@@ -292,7 +298,7 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
                   )}
 
                   <div className="y6-feedback-slot y6-feedback-slot--choice">
-                    {picked !== null && (
+                    {checked !== null && (
                       <div
                         className={`feedback ${isCorrect ? "feedback--correct" : "feedback--wrong"}`}
                         role="status"
@@ -305,8 +311,17 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
                         <p className="y6-explanation">{q.explanation}</p>
                       </div>
                     )}
-                    {picked !== null && (
-                      <div className="y6-q-actions">
+                    <div className="y6-q-actions">
+                      {checked === null ? (
+                        <button
+                          type="button"
+                          className="btn-primary btn-primary--confirm"
+                          disabled={selected === null}
+                          onClick={confirm}
+                        >
+                          ✓ Check Answer
+                        </button>
+                      ) : (
                         <button
                           type="button"
                           className="btn-primary"
@@ -315,8 +330,8 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
                         >
                           {isLast ? "See Results →" : "Next Puzzle →"}
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

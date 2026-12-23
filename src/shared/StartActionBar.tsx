@@ -1,3 +1,43 @@
+export function TvIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2" y="4" width="20" height="14" rx="2" />
+      <line x1="8" y1="21" x2="16" y2="21" />
+      <line x1="12" y1="18" x2="12" y2="21" />
+    </svg>
+  );
+}
+
+export function SheetIcon() {
+  return (
+    <svg
+      width="15"
+      height="15"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <polyline points="6 9 6 2 18 2 18 9" />
+      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+      <rect x="6" y="14" width="12" height="8" />
+    </svg>
+  );
+}
+
 interface StartActionBarProps {
   onShare?: () => void;
   copied?: boolean;
@@ -75,7 +115,7 @@ export function StartActionBar({
               className="blast-action-btn blast-action-btn--share tv-hub-link"
               href={tvHref}
             >
-              <span aria-hidden="true">📺</span>
+              <TvIcon />
               <span>TV</span>
             </a>
           )}
@@ -86,7 +126,7 @@ export function StartActionBar({
               className="blast-action-btn blast-action-btn--share"
               onClick={onSheet}
             >
-              <span aria-hidden="true">🖨</span>
+              <SheetIcon />
               <span>Sheet</span>
             </button>
           )}

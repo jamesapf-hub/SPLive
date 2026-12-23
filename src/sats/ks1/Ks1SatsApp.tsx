@@ -57,6 +57,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
   const [readIdx, setReadIdx] = useState<{ p: number; q: number }>({ p: 0, q: 0 });
   const [index, setIndex] = useState(0);
   const [input, setInput] = useState("");
+  const [selectedReadIdx, setSelectedReadIdx] = useState<number | null>(null);
   const [checked, setChecked] = useState<boolean | null>(null);
   const [rows, setRows] = useState<ScoreRow[]>([]);
 
@@ -89,6 +90,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
     setIndex(0);
     setReadIdx({ p: 0, q: 0 });
     setInput("");
+    setSelectedReadIdx(null);
     setChecked(null);
     setRows([]);
     if (id === "maths_p1") {
@@ -179,6 +181,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
 
   const handleNext = () => {
     setInput("");
+    setSelectedReadIdx(null);
     setChecked(null);
     if (paperId === "reading") {
       if (!curPassage) return;
@@ -322,6 +325,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                     {qMaths.inputType === "choice" && qMaths.choices ? (
                       <div className="y6-choices y6-choices--grid">
                         {qMaths.choices.map((c) => {
+                          const isActive = checked === null && input === c;
                           const showOk = checked !== null && c === qMaths.answer;
                           const showBad = checked !== null && input === c && c !== qMaths.answer;
                           return (
@@ -329,8 +333,8 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                               key={c}
                               type="button"
                               disabled={checked !== null}
-                              className={`y6-choice-btn y6-choice-btn--center${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
-                              onClick={() => handleSubmitMaths(c)}
+                              className={`y6-choice-btn y6-choice-btn--center${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                              onClick={() => { if (checked === null) setInput(c); }}
                             >
                               {showOk && <span className="y6-choice-check">✓</span>}
                               {showBad && <span className="y6-choice-check">✗</span>}
@@ -397,7 +401,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                           </div>
                         </div>
                       )}
-                      {checked !== null && (
+                      {checked !== null ? (
                         <div className="y6-q-actions">
                           <button
                             type="button"
@@ -408,7 +412,18 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                             {currentNumber >= totalItems ? "Finish Paper" : "Next →"}
                           </button>
                         </div>
-                      )}
+                      ) : qMaths.inputType === "choice" && qMaths.choices ? (
+                        <div className="y6-q-actions">
+                          <button
+                            type="button"
+                            className="btn-primary btn-primary--confirm"
+                            disabled={!input}
+                            onClick={() => handleSubmitMaths(input)}
+                          >
+                            ✓ Check Answer
+                          </button>
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -430,6 +445,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                     <div className="y6-answer-panel">
                       <div className={shortChoices ? "y6-choices y6-choices--grid" : "y6-choices y6-choices--stack"}>
                         {qGps.choices.map((c) => {
+                          const isActive = checked === null && input === c;
                           const showOk = checked !== null && c === qGps.answer;
                           const showBad = checked !== null && input === c && c !== qGps.answer;
                           return (
@@ -437,8 +453,8 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                               key={c}
                               type="button"
                               disabled={checked !== null}
-                              className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
-                              onClick={() => handleSubmitGps(c)}
+                              className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                              onClick={() => { if (checked === null) setInput(c); }}
                             >
                               {showOk && <span className="y6-choice-check">✓</span>}
                               {showBad && <span className="y6-choice-check">✗</span>}
@@ -461,8 +477,17 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                             </div>
                           </div>
                         )}
-                        {checked !== null && (
-                          <div className="y6-q-actions">
+                        <div className="y6-q-actions">
+                          {checked === null ? (
+                            <button
+                              type="button"
+                              className="btn-primary btn-primary--confirm"
+                              disabled={!input}
+                              onClick={() => handleSubmitGps(input)}
+                            >
+                              ✓ Check Answer
+                            </button>
+                          ) : (
                             <button
                               type="button"
                               className="btn-primary"
@@ -471,8 +496,8 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                             >
                               {currentNumber >= totalItems ? "Finish Paper" : "Next →"}
                             </button>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -502,6 +527,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                       {curReadQ.kind === "choice" ? (
                         <div className={shortReadChoices ? "y6-choices y6-choices--grid" : "y6-choices y6-choices--stack"}>
                           {curReadQ.options.map((opt, oi) => {
+                            const isActive = checked === null && selectedReadIdx === oi;
                             const showOk = checked !== null && oi === curReadQ.correctIndex;
                             const showBad = checked !== null && input === opt && oi !== curReadQ.correctIndex;
                             return (
@@ -509,8 +535,8 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                                 key={opt}
                                 type="button"
                                 disabled={checked !== null}
-                                className={`y6-choice-btn ${shortReadChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
-                                onClick={() => handleSubmitRead(oi)}
+                                className={`y6-choice-btn ${shortReadChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                                onClick={() => { if (checked === null) setSelectedReadIdx(oi); }}
                               >
                                 {showOk && <span className="y6-choice-check">✓</span>}
                                 {showBad && <span className="y6-choice-check">✗</span>}
@@ -549,7 +575,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                             </div>
                           </div>
                         )}
-                        {checked !== null && (
+                        {checked !== null ? (
                           <div className="y6-q-actions">
                             <button
                               type="button"
@@ -560,7 +586,20 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                               {currentNumber >= totalItems ? "Finish Paper" : "Next →"}
                             </button>
                           </div>
-                        )}
+                        ) : curReadQ.kind === "choice" ? (
+                          <div className="y6-q-actions">
+                            <button
+                              type="button"
+                              className="btn-primary btn-primary--confirm"
+                              disabled={selectedReadIdx === null}
+                              onClick={() => {
+                                if (selectedReadIdx !== null) handleSubmitRead(selectedReadIdx);
+                              }}
+                            >
+                              ✓ Check Answer
+                            </button>
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   </div>

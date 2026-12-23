@@ -350,6 +350,7 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                   <div className="y6-choices y6-choices--grid">
                     {qQuick.choices.map((c) => {
                       const picked = input === c;
+                      const isActive = checked === null && picked;
                       const showOk = checked !== null && c === qQuick.answer;
                       const showBad = checked !== null && picked && c !== qQuick.answer;
                       return (
@@ -357,8 +358,8 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                           key={c}
                           type="button"
                           disabled={checked !== null}
-                          className={`y6-choice-btn y6-choice-btn--center${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
-                          onClick={() => submitQuick(c)}
+                          className={`y6-choice-btn y6-choice-btn--center${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                          onClick={() => { if (checked === null) setInput(c); }}
                         >
                           {showOk && <span className="y6-choice-check">✓</span>}
                           {showBad && <span className="y6-choice-check">✗</span>}
@@ -427,7 +428,7 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                     </div>
                   )}
 
-                  {checked !== null && (
+                  {checked !== null ? (
                     <div className="y6-q-actions">
                       <button
                         type="button"
@@ -438,7 +439,18 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                         {isLast ? "See Results →" : "Next Question →"}
                       </button>
                     </div>
-                  )}
+                  ) : qQuick.inputType === "choice" && qQuick.choices ? (
+                    <div className="y6-q-actions">
+                      <button
+                        type="button"
+                        className="btn-primary btn-primary--confirm"
+                        disabled={!input}
+                        onClick={() => submitQuick(input)}
+                      >
+                        ✓ Check Answer
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </div>

@@ -281,6 +281,7 @@ export function QuickMathsApp() {
                   <div className="y6-choices y6-choices--grid">
                     {q.choices?.map((c) => {
                       const isPicked = input === c;
+                      const isActive = checked === null && isPicked;
                       const showOk = checked !== null && c === q.answer;
                       const showBad = checked !== null && isPicked && c !== q.answer;
                       return (
@@ -288,8 +289,8 @@ export function QuickMathsApp() {
                           key={c}
                           type="button"
                           disabled={checked !== null}
-                          className={`y6-choice-btn y6-choice-btn--center${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
-                          onClick={() => submitAnswer(c)}
+                          className={`y6-choice-btn y6-choice-btn--center${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                          onClick={() => { if (checked === null) setInput(c); }}
                         >
                           {showOk && <span className="y6-choice-check">✓</span>}
                           {showBad && <span className="y6-choice-check">✗</span>}
@@ -355,13 +356,24 @@ export function QuickMathsApp() {
                     </div>
                   )}
 
-                  {checked !== null && (
+                  {checked !== null ? (
                     <div className="y6-q-actions">
                       <button type="button" className="btn-primary btn-primary--sky" onClick={next}>
                         {isLast ? "See Results →" : "Next →"}
                       </button>
                     </div>
-                  )}
+                  ) : q.inputType === "choice" && q.choices ? (
+                    <div className="y6-q-actions">
+                      <button
+                        type="button"
+                        className="btn-primary btn-primary--confirm"
+                        disabled={!input}
+                        onClick={() => submitAnswer(input)}
+                      >
+                        ✓ Check Answer
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               </div>
             </div>

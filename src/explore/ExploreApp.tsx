@@ -3,6 +3,7 @@ import { A11yBar } from "../shared/A11yBar";
 import { IconTileGrid } from "../shared/IconTileGrid";
 import { PageHeader } from "../shared/PageHeader";
 import { QuizResultsView } from "../shared/QuizResultsView";
+import { SheetIcon, TvIcon } from "../shared/StartActionBar";
 import type { TileIconName } from "../shared/TileIcon";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import {
@@ -66,7 +67,8 @@ export function ExploreApp({
   const [language, setLanguage] = useState<LanguageChoice>(initialLanguage);
   const [questions, setQuestions] = useState<ExploreQuestion[]>([]);
   const [index, setIndex] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [checked, setChecked] = useState<boolean | null>(null);
   const [results, setResults] = useState<Array<{ q: ExploreQuestion; ok: boolean }>>([]);
   const [showSheet, setShowSheet] = useState(false);
   const [a11y, setA11y] = useState<A11yPrefs>(() => loadA11yPrefs());
@@ -115,20 +117,22 @@ export function ExploreApp({
     setSubject(sub);
     setQuestions(generateExploreQuestions(sub, stage, safeLanguage, 8, undefined, allowedTopics));
     setIndex(0);
-    setPicked(null);
+    setSelected(null);
+    setChecked(null);
     setResults([]);
     setPhase("active");
   };
 
-  const choose = (choice: string) => {
-    if (!q || picked !== null) return;
-    const ok = choice === q.answer;
-    setPicked(choice);
+  const confirm = () => {
+    if (!q || checked !== null || !selected) return;
+    const ok = selected === q.answer;
+    setChecked(ok);
     setResults((prev) => [...prev, { q, ok }]);
   };
 
   const next = () => {
-    setPicked(null);
+    setSelected(null);
+    setChecked(null);
     if (isLast) setPhase("results");
     else setIndex((i) => i + 1);
   };
@@ -187,10 +191,10 @@ export function ExploreApp({
               </>
             )}
             <a className="sub-chip tv-hub-link" href="/tv/?join=1">
-              📺 TV
+              <TvIcon /> TV
             </a>
-            <button type="button" className="sub-chip" onClick={() => setShowSheet(true)}>
-              🖨 Sheet
+            <button type="button" className="sub-chip tv-hub-link" onClick={() => setShowSheet(true)}>
+              <SheetIcon /> Sheet
             </button>
           </div>
           {showSheet && (
@@ -230,11 +234,11 @@ export function ExploreApp({
 
       {phase === "active" && q && (() => {
         const shortChoices = q.choices.every((c) => c.length <= 24);
-        const isCorrect = picked !== null && picked === q.answer;
+        const isCorrect = checked === true;
         return (
           <section
             className={`card card--rainbow y6-q-card${
-              picked !== null ? (isCorrect ? " card--answer-correct" : " card--answer-wrong") : ""
+              checked !== null ? (isCorrect ? " card--answer-correct" : " card--answer-wrong") : ""
             }`}
             aria-label={meta.label}
           >
@@ -273,15 +277,16 @@ export function ExploreApp({
                 <div className="y6-answer-panel">
                   <div className={shortChoices ? "y6-choices y6-choices--grid" : "y6-choices y6-choices--stack"}>
                     {q.choices.map((c) => {
-                      const showOk = picked !== null && c === q.answer;
-                      const showBad = picked !== null && c === picked && c !== q.answer;
+                      const isActive = checked === null && selected === c;
+                      const showOk = checked !== null && c === q.answer;
+                      const showBad = checked !== null && c === selected && c !== q.answer;
                       return (
                         <button
                           key={c}
                           type="button"
-                          disabled={picked !== null}
-                          className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
-                          onClick={() => choose(c)}
+                          disabled={checked !== null}
+                          className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                          onClick={() => { if (checked === null) setSelected(c); }}
                         >
                           {showOk && <span className="y6-choice-check">✓</span>}
                           {showBad && <span className="y6-choice-check">✗</span>}
@@ -292,7 +297,7 @@ export function ExploreApp({
                   </div>
 
                   <div className="y6-feedback-slot y6-feedback-slot--choice">
-                    {picked !== null && (
+                    {checked !== null && (
                       <div
                         className={`feedback ${isCorrect ? "feedback--correct" : "feedback--wrong"}`}
                         role="status"
@@ -305,8 +310,17 @@ export function ExploreApp({
                         <p className="y6-explanation">{q.explanation}</p>
                       </div>
                     )}
-                    {picked !== null && (
-                      <div className="y6-q-actions">
+                    <div className="y6-q-actions">
+                      {checked === null ? (
+                        <button
+                          type="button"
+                          className="btn-primary btn-primary--confirm"
+                          disabled={!selected}
+                          onClick={confirm}
+                        >
+                          ✓ Check Answer
+                        </button>
+                      ) : (
                         <button
                           type="button"
                           className="btn-primary"
@@ -315,8 +329,8 @@ export function ExploreApp({
                         >
                           {isLast ? "See Results →" : "Next →"}
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

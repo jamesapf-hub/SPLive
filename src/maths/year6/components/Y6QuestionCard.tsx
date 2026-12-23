@@ -626,12 +626,11 @@ export function Y6QuestionCard({
               ) : question.inputType !== "self_mark" ? (
                 <button
                   type="button"
-                  className="btn-primary btn-primary--indigo"
-                  style={{ maxWidth: "none" }}
+                  className="btn-primary btn-primary--confirm"
                   disabled={!hasAnswer}
                   onClick={tryCheckPractice}
                 >
-                  Check Answer
+                  ✓ Check Answer
                 </button>
               ) : null}
             </div>

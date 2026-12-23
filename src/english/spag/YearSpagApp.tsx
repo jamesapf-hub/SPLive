@@ -121,13 +121,17 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
     setPhase("active");
   };
 
-  const handleChoose = (choice: string) => {
+  const handleSelect = (choice: string) => {
     if (!q || checked !== null) return;
-    const ok = choice === q.answer;
     setSelected(choice);
+  };
+
+  const handleConfirm = () => {
+    if (!q || checked !== null || !selected) return;
+    const ok = selected === q.answer;
     setChecked(ok);
     recordLocalMastery(year, q.topic, q.topic.replace(/_/g, " "), ok);
-    setResults((prev) => [...prev, { q, user: choice, ok }]);
+    setResults((prev) => [...prev, { q, user: selected, ok }]);
   };
 
   const next = () => {
@@ -136,6 +140,30 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
     if (isLast) setPhase("results");
     else setIndex((i) => i + 1);
   };
+
+  useEffect(() => {
+    if (phase !== "active" || !q) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target;
+      if (
+        target instanceof HTMLButtonElement ||
+        target instanceof HTMLInputElement ||
+        target instanceof HTMLTextAreaElement ||
+        target instanceof HTMLSelectElement
+      ) {
+        return;
+      }
+      e.preventDefault();
+      if (checked === null) {
+        if (selected) handleConfirm();
+      } else {
+        next();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   const formatClock = (s: number) =>
     `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -306,6 +334,7 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
                     {q.choices.map((c) => {
                       const isPick = selected === c;
                       const isAns = c === q.answer;
+                      const isActive = checked === null && isPick;
                       const showOk = checked !== null && isAns;
                       const showBad = checked !== null && isPick && !isAns;
                       return (
@@ -313,8 +342,8 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
                           key={c}
                           type="button"
                           disabled={checked !== null}
-                          className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
-                          onClick={() => handleChoose(c)}
+                          className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                          onClick={() => handleSelect(c)}
                         >
                           {showOk && <span className="y6-choice-check">✓</span>}
                           {showBad && <span className="y6-choice-check">✗</span>}
@@ -338,8 +367,17 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
                         <p className="y6-explanation">{q.explanation}</p>
                       </div>
                     )}
-                    {checked !== null && (
-                      <div className="y6-q-actions">
+                    <div className="y6-q-actions">
+                      {checked === null ? (
+                        <button
+                          type="button"
+                          className="btn-primary btn-primary--confirm"
+                          disabled={!selected}
+                          onClick={handleConfirm}
+                        >
+                          ✓ Check Answer
+                        </button>
+                      ) : (
                         <button
                           type="button"
                           className="btn-primary"
@@ -348,8 +386,8 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
                         >
                           {isLast ? "See Results →" : "Next Question →"}
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

@@ -920,6 +920,7 @@ export function DailyBlastApp({
                     <div className="y6-choices y6-choices--grid">
                       {cur.q.choices?.map((c) => {
                         const isPicked = numVal === c;
+                        const isActive = checked === null && isPicked;
                         const showOk = checked !== null && c === expected;
                         const showBad = checked !== null && isPicked && c !== expected;
                         return (
@@ -927,15 +928,9 @@ export function DailyBlastApp({
                             key={c}
                             type="button"
                             disabled={checked !== null}
-                            className={`y6-choice-btn y6-choice-btn--center${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
+                            className={`y6-choice-btn y6-choice-btn--center${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
                             onClick={() => {
-                              setNumVal(c);
-                              recordAndMaybeAdvance({
-                                label: promptText,
-                                user: c,
-                                expected,
-                                ok: c === expected,
-                              });
+                              if (checked === null) setNumVal(c);
                             }}
                           >
                             {showOk && <span className="y6-choice-check">✓</span>}
@@ -1008,13 +1003,32 @@ export function DailyBlastApp({
                         </div>
                       </div>
                     )}
-                    {checked && (
+                    {checked ? (
                       <div className="y6-q-actions">
                         <button type="button" className="btn-primary btn-primary--amber" onClick={advanceAfterFeedback}>
                           {isLast ? "See Results →" : "Next →"}
                         </button>
                       </div>
-                    )}
+                    ) : cur.kind === "quick_maths" && cur.q.inputType === "choice" ? (
+                      <div className="y6-q-actions">
+                        <button
+                          type="button"
+                          className="btn-primary btn-primary--confirm"
+                          disabled={!numVal}
+                          onClick={() => {
+                            if (!numVal) return;
+                            recordAndMaybeAdvance({
+                              label: promptText,
+                              user: numVal,
+                              expected,
+                              ok: numVal === expected,
+                            });
+                          }}
+                        >
+                          {isSilent ? (isLast ? "✓ Finish Test" : "✓ Next →") : "✓ Check Answer"}
+                        </button>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
               </div>

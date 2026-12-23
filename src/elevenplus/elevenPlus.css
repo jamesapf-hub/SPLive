@@ -74,6 +74,12 @@
   transform: translateY(-2px);
 }
 
+.nvr-choice-btn--selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+
 .nvr-choice-btn--correct {
   border-color: #16a34a;
   background: #dcfce7;

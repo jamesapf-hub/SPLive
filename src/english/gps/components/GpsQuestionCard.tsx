@@ -749,11 +749,11 @@ export function GpsQuestionCard({
             ) : question.kind !== "self_mark" ? (
               <button
                 type="button"
-                className="btn-primary btn-primary--teal"
+                className="btn-primary btn-primary--confirm"
                 disabled={!readyToCheck}
                 onClick={onCheckPractice}
               >
-                Check Answer
+                ✓ Check Answer
               </button>
             ) : null}
           </div>

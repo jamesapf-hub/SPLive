@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { IconTileGrid } from "../shared/IconTileGrid";
 import { PageHeader } from "../shared/PageHeader";
+import { TvIcon } from "../shared/StartActionBar";
 import { resolveSkillPracticeHref } from "../shared/curriculumSkills";
 import { registerRootServiceWorker } from "../shared/registerSw";
 import { isSchoolPortalHost } from "../shared/schoolSession";
@@ -144,7 +145,7 @@ function HomePage() {
             </a>
           )}
           <a className="sub-chip tv-hub-link" href="/tv/">
-            📺 TV Mode
+            <TvIcon /> TV Mode
           </a>
         </div>
       </section>

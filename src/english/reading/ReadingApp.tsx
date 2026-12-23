@@ -592,11 +592,11 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                 {checked === null ? (
                   <button
                     type="button"
-                    className="btn-primary btn-primary--purple"
+                    className="btn-primary btn-primary--confirm"
                     disabled={!canCheck}
                     onClick={check}
                   >
-                    Check Answer
+                    ✓ Check Answer
                   </button>
                 ) : (
                   <button type="button" className="btn-primary btn-primary--purple" onClick={next}>
