@@ -688,11 +688,17 @@ body.exam-body {
   font-size: clamp(0.92rem, 1.8dvh, 1.05rem);
   font-weight: 800;
   cursor: pointer;
-  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
 }
 
-.mode-btn:hover {
+.mode-btn:hover:not(.mode-btn--active):not(.mode-btn--exam-active):not(.mode-btn--daily-active) {
   color: var(--ink);
+}
+
+.mode-btn--active:hover,
+.mode-btn--exam-active:hover,
+.mode-btn--daily-active:hover {
+  filter: brightness(1.06);
 }
 
 .mode-btn--active {
@@ -1158,12 +1164,24 @@ body.exam-body {
   font-size: clamp(0.8rem, 1.5dvh, 0.9rem);
   font-weight: 800;
   cursor: pointer;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, filter 0.14s ease;
 }
 
-.chip:hover {
+.chip:hover:not(.chip--active):not(.chip--coral-active):not(.chip--indigo):not(.chip--teal):not(.chip--orange):not(.chip--sky):not(.chip--purple):not(.chip--amber):not(.chip--audio):not(.chip--audio-active):not(.chip--dictation) {
   border-color: var(--border-strong);
   color: var(--ink);
+}
+
+.chip--active:hover,
+.chip--coral-active:hover,
+.chip--indigo:hover,
+.chip--teal:hover,
+.chip--orange:hover,
+.chip--sky:hover,
+.chip--purple:hover,
+.chip--amber:hover {
+  color: #ffffff;
+  filter: brightness(1.06);
 }
 
 .chip--active {
