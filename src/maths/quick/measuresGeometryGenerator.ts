@@ -351,11 +351,11 @@ export function makeChartsAndRomanQuestion(
       id,
       topic: "data",
       prompt: askBoth
-        ? "How many children like BOTH football and swim?"
+        ? "How many children like both football and swimming?"
         : "How many children like football altogether?",
       inputType: "number",
       answer: String(ans),
-      chart: { kind: "venn", title: "Class Sports", labels: ["Football", "Swim"], values: [a, both, b] },
+      chart: { kind: "venn", title: "Class Sports", labels: ["Football", "Swimming"], values: [a, both, b] },
       explanation: askBoth
         ? `The middle overlap shows ${both}.`
         : `Include the middle overlap: ${a} + ${both} = ${a + both}.`,

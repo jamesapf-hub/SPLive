@@ -94,16 +94,29 @@ export function makeUkMoneyQuestion(
           : 500;
     const change = paid - total;
     const answer = formatUkMoney(change);
+    const priceLabel = formatUkMoney(total);
+    const paidLabel = formatUkMoney(paid);
+    const shopItems = [
+      "Book",
+      "Pencil case",
+      "Snack",
+      "Sticker pack",
+      "Toy",
+      "Comic",
+      "Football",
+      "Water bottle",
+    ];
+    const item = pick(rng, shopItems);
     const deltas = level === 2 ? [-10, -5, -2, 2, 5, 10, 15, 20] : [-50, -20, -10, 10, 20, 50, 100];
     return {
       id,
       topic: "money",
-      prompt: `You pay with ${formatUkMoney(paid)}. How much change?`,
+      prompt: `A ${item.toLowerCase()} costs ${priceLabel}. You pay with ${paidLabel}. How much change?`,
       inputType: "choice",
       answer,
       choices: uniqueMoneyChoices(change, deltas, rng),
-      money: { coins },
-      explanation: `Total is ${sumLabel} = ${formatUkMoney(total)}. ${formatUkMoney(paid)} − ${formatUkMoney(total)} = ${answer}.`,
+      money: { priceTag: { item, price: priceLabel, paid: paidLabel } },
+      explanation: `${paidLabel} − ${priceLabel} = ${answer}.`,
     };
   }
 
@@ -117,7 +130,7 @@ export function makeUkMoneyQuestion(
   return {
     id,
     topic: "money",
-    prompt: "How much money is shown?",
+    prompt: "How much money is shown altogether?",
     inputType: "choice",
     answer,
     choices: uniqueMoneyChoices(total, deltas, rng),
@@ -177,7 +190,7 @@ export function makeVisualFractionQuestion(
     return {
       id,
       topic: "fractions",
-      prompt: "Which simplest fraction is shaded?",
+      prompt: "What fraction is shaded? (simplest form)",
       inputType: "choice",
       answer,
       choices: shuffle(Array.from(pool), rng),

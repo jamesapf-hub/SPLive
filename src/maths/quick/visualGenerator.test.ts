@@ -23,13 +23,17 @@ describe("Visual Maths generators (UK Money, Fractions, 2D Shapes)", () => {
         const q = makeUkMoneyQuestion(`m-${level}-${i}`, level, rng);
         expect(q.topic).toBe("money");
         expect(q.inputType).toBe("choice");
-        expect(q.money?.coins.length).toBeGreaterThanOrEqual(2);
         expect(q.choices).toHaveLength(4);
         expect(new Set(q.choices).size).toBe(4);
         expect(q.choices).toContain(q.answer);
         if (q.prompt.startsWith("How much money is shown")) {
-          const sum = q.money!.coins.reduce((acc, c) => acc + c, 0);
+          expect(q.money?.coins?.length).toBeGreaterThanOrEqual(2);
+          const sum = q.money!.coins!.reduce((acc, c) => acc + c, 0);
           expect(q.answer).toBe(formatUkMoney(sum));
+        } else {
+          expect(q.money?.priceTag).toBeDefined();
+          expect(q.prompt).toContain(q.money!.priceTag!.price);
+          expect(q.prompt).toContain(q.money!.priceTag!.paid);
         }
       }
     }
