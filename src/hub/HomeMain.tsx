@@ -12,18 +12,9 @@ interface WeeklyFocusBanner {
   done: boolean;
 }
 
-interface SmartPracticeSummary {
-  dueReviewCount: number;
-  weakSkillCount: number;
-  freshnessCount: number;
-  hasWeeklyFocus: boolean;
-  weeklyFocusLabel: string | null;
-}
-
 function HomePage() {
   const isSchool = isSchoolPortalHost();
   const [weeklyFocus, setWeeklyFocus] = useState<WeeklyFocusBanner | null>(null);
-  const [smartSummary, setSmartSummary] = useState<SmartPracticeSummary | null>(null);
   const [schoolName, setSchoolName] = useState("");
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
 
@@ -48,47 +39,31 @@ function HomePage() {
         }
       )
       .catch(() => undefined);
-    fetch("/api/school/pupil/smart-session?summaryOnly=1", { credentials: "same-origin", cache: "no-store" })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { summary?: SmartPracticeSummary } | null) => {
-        if (active && data?.summary) setSmartSummary(data.summary);
-      })
-      .catch(() => undefined);
     return () => {
       active = false;
     };
   }, [isSchool]);
 
+  const hasBrand = isSchool && Boolean(logoUrl || schoolName);
+
   return (
     <main className="app-shell">
       <section className="card card--rainbow card--wide start-screen" aria-label="Primary Practice">
-        <div className="hub-nav-row hub-nav-row--end">
+        <div className={`hub-nav-row ${hasBrand ? "hub-nav-row--split" : "hub-nav-row--end"}`}>
+          {hasBrand && (
+            <div className="hub-school-brand">
+              {logoUrl && (
+                <img
+                  src={logoUrl}
+                  alt={schoolName ? `${schoolName} logo` : "School logo"}
+                  className="hub-school-logo"
+                />
+              )}
+              {schoolName && <span className="hub-school-name">{schoolName}</span>}
+            </div>
+          )}
           <A11yBar allowReadAloud={false} />
         </div>
-        {isSchool && (logoUrl || schoolName) && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 10,
-              marginBottom: 4,
-            }}
-          >
-            {logoUrl && (
-              <img
-                src={logoUrl}
-                alt={schoolName ? `${schoolName} logo` : "School logo"}
-                style={{ maxHeight: 40, maxWidth: 140, objectFit: "contain" }}
-              />
-            )}
-            {schoolName && (
-              <span style={{ fontSize: "0.95rem", fontWeight: 800, color: "#334155" }}>
-                {schoolName}
-              </span>
-            )}
-          </div>
-        )}
         <h1 className="title">Primary Practice</h1>
         <p className="subtitle">Pick a 5-minute blast, numbers, or words to start.</p>
 
@@ -124,39 +99,6 @@ function HomePage() {
             <span style={{ whiteSpace: "nowrap" }}>
               {weeklyFocus.done ? "✓ Done" : "Go →"}
             </span>
-          </a>
-        )}
-
-        {isSchool && (
-          <a
-            href="/blast/?mode=smart"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 12,
-              width: "100%",
-              maxWidth: 640,
-              margin: "0 auto 14px",
-              padding: "12px 16px",
-              borderRadius: 16,
-              background: "#F5F3FF",
-              border: "2px solid #C4B5FD",
-              color: "#4C1D95",
-              textDecoration: "none",
-              fontWeight: 800,
-              fontSize: "0.95rem",
-            }}
-          >
-            <span>
-              🧠 My Smart Practice
-              <span style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, opacity: 0.85 }}>
-                {smartSummary && (smartSummary.dueReviewCount > 0 || smartSummary.weakSkillCount > 0)
-                  ? `${smartSummary.dueReviewCount} quick review${smartSummary.dueReviewCount === 1 ? "" : "s"} & ${smartSummary.weakSkillCount} next step${smartSummary.weakSkillCount === 1 ? "" : "s"} ready · Coins + Free Water!`
-                  : "Balanced 70/30 mix tailored to your progress · earns Coins + Free Water!"}
-              </span>
-            </span>
-            <span style={{ whiteSpace: "nowrap" }}>Start →</span>
           </a>
         )}
 

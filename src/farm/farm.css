@@ -1,10 +1,14 @@
 .farm-stage {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   max-width: 920px;
   margin: 0 auto;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 2px;
 }
 
 .farm-hud {
@@ -93,6 +97,8 @@
 
 .farm-world {
   width: 100%;
+  max-width: 660px;
+  margin: 0 auto;
   border-radius: 18px;
   overflow: hidden;
   border: 2px solid #94a3b8;
@@ -107,20 +113,20 @@
 
 .farm-season--autumn .farm-horizon,
 .farm-season--autumn .farm-grid-stage {
-  filter: sepia(0.28) saturate(1.08) hue-rotate(-14deg);
+  filter: sepia(0.24) saturate(1.06) hue-rotate(-12deg);
 }
 
 .farm-season--winter .farm-horizon,
 .farm-season--winter .farm-grid-stage {
-  filter: saturate(0.55) hue-rotate(15deg) brightness(1.07);
+  filter: saturate(0.84) hue-rotate(8deg) brightness(1.04);
 }
 
 .farm-horizon {
   position: relative;
   width: 100%;
-  aspect-ratio: 960 / 95;
-  min-height: 44px;
-  max-height: 82px;
+  aspect-ratio: 1200 / 110;
+  min-height: 40px;
+  max-height: 66px;
   background: #b7def5;
   overflow: hidden;
 }
@@ -131,14 +137,7 @@
   height: 100%;
   object-fit: cover;
   object-position: center bottom;
-  image-rendering: pixelated;
-}
-
-.farm-house-tile {
-  grid-column: 1 / span 2;
-  grid-row: 1;
-  aspect-ratio: auto;
-  height: 100%;
+  image-rendering: auto;
 }
 
 .farm-house-level-pip {
@@ -156,16 +155,16 @@
 }
 
 .farm-grid-stage {
-  padding: clamp(8px, 1.5vw, 16px);
+  padding: clamp(6px, 1.2vw, 12px);
   background: #84bd4f;
 }
 
 .farm-grid {
   display: grid;
-  gap: clamp(2px, 0.5vw, 5px);
-  max-width: 720px;
+  gap: clamp(2px, 0.45vw, 4px);
+  max-width: 636px;
   margin: 0 auto;
-  padding: 6px;
+  padding: 5px;
   border-radius: 12px;
   background: #77af43;
 }
@@ -187,6 +186,13 @@
   overflow: hidden;
   cursor: pointer;
   transition: transform 0.1s ease, border-color 0.12s ease;
+}
+
+.farm-tile-btn.farm-house-tile {
+  grid-column: 1 / span 2;
+  grid-row: 1;
+  aspect-ratio: 2 / 1;
+  height: 100%;
 }
 
 .farm-tile-btn:hover {
@@ -225,7 +231,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  image-rendering: pixelated;
+  image-rendering: auto;
 }
 
 .farm-ripe-pip {

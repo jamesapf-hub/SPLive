@@ -5030,12 +5030,47 @@ body.exam-body {
 .hub-nav-row--split {
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+}
+
+.hub-school-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 60%;
+}
+
+.hub-school-logo {
+  max-height: 28px;
+  max-width: 110px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.hub-school-name {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #334155;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .a11y-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
+  gap: 6px;
+}
+
+.a11y-pupil-slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.a11y-pupil-slot:empty {
+  display: none;
 }
 
 .a11y-trigger {

@@ -187,33 +187,6 @@
   text-decoration: underline;
 }
 
-#splive-pupil-pill {
-  position: fixed;
-  top: 10px;
-  right: 12px;
-  z-index: 9500;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 2px solid #bfdbfe;
-  border-radius: 999px;
-  padding: 5px 6px 5px 12px;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
-  font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: #1e3a8a;
-}
-
-.pupil-pill-pending {
-  background: #fef3c7;
-  color: #92400e;
-  border-radius: 999px;
-  padding: 2px 7px;
-  font-size: 0.72rem;
-}
-
 .pupil-gate-brand {
   display: flex;
   flex-direction: column;
@@ -233,68 +206,239 @@
   color: #334155;
 }
 
-.pupil-pill-logo {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-  border-radius: 4px;
-  background: #ffffff;
-}
-
-.pupil-pill-rewards {
+.pupil-avatar-wrap {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  transition: transform 0.2s ease;
+  font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-.pupil-pill-rewards--pulse {
+.pupil-avatar-wrap--fallback {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 9500;
+}
+
+.pupil-avatar-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 2px 2px;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #1e3a8a;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.pupil-avatar-trigger:hover {
+  border-color: #93c5fd;
+  background: #f8fafc;
+}
+
+.pupil-avatar-trigger--pulse {
   transform: scale(1.08);
 }
 
-.pupil-pill-coin,
-.pupil-pill-water,
-.pupil-pill-bonus {
+.pupil-avatar-circle {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #eff6ff;
+  border: 2px solid #bfdbfe;
+  color: #1e3a8a;
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+
+.pupil-avatar-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.pupil-avatar-caret {
+  font-size: 0.7rem;
+  color: #64748b;
+  padding-right: 1px;
+}
+
+.pupil-avatar-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 45;
+  min-width: 236px;
+  max-width: calc(100vw - 24px);
+  padding: 10px;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 2px solid #cbd5e1;
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.pupil-avatar-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 2px 4px;
+}
+
+.pupil-avatar-logo {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #ffffff;
+  flex-shrink: 0;
+}
+
+.pupil-avatar-identity {
+  min-width: 0;
+  flex: 1;
+}
+
+.pupil-avatar-name {
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #1e293b;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pupil-avatar-school {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pupil-avatar-pending {
+  background: #fef3c7;
+  color: #92400e;
   border-radius: 999px;
   padding: 2px 7px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.pupil-avatar-wallet {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.pupil-avatar-stat {
+  border-radius: 999px;
+  padding: 3px 8px;
   font-size: 0.74rem;
   font-weight: 800;
   white-space: nowrap;
 }
 
-.pupil-pill-coin {
+.pupil-avatar-stat--coin {
   background: #fef3c7;
   color: #92400e;
 }
 
-.pupil-pill-water {
+.pupil-avatar-stat--water {
   background: #e0f2fe;
   color: #0369a1;
 }
 
-.pupil-pill-bonus {
+.pupil-avatar-stat--bonus {
   background: #dcfce7;
   color: #166534;
 }
 
-.pupil-pill-farm {
-  text-decoration: none;
-  border-radius: 999px;
-  background: #ecfdf5;
-  color: #047857;
-  border: 1px solid #a7f3d0;
-  padding: 2px 8px;
-  font-size: 0.74rem;
-  font-weight: 800;
-  white-space: nowrap;
+.pupil-avatar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
-.pupil-pill-farm:hover {
+.pupil-avatar-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.pupil-avatar-item--farm {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #a7f3d0;
+}
+
+.pupil-avatar-item--farm:hover {
   background: #d1fae5;
 }
 
-body.exam-body .pupil-pill-rewards {
-  display: none !important;
+.pupil-avatar-item--stuff {
+  background: #f5f3ff;
+  color: #5b21b6;
+  border-color: #ddd6fe;
+}
+
+.pupil-avatar-item--stuff:hover {
+  background: #ede9fe;
+}
+
+.pupil-avatar-divider {
+  height: 1px;
+  background: #e2e8f0;
+  margin: 0 2px;
+}
+
+.pupil-avatar-item--logout {
+  background: #f8fafc;
+  color: #334155;
+  border-color: #e2e8f0;
+  justify-content: center;
+}
+
+.pupil-avatar-item--logout:hover {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fecaca;
 }
 
 .pupil-pill-switch {
@@ -313,8 +457,18 @@ body.exam-body .pupil-pill-rewards {
   background: #dbeafe;
 }
 
+body.exam-body .pupil-avatar-rewards {
+  display: none !important;
+}
+
+@media (max-width: 520px) {
+  .pupil-avatar-coins {
+    display: none;
+  }
+}
+
 @media print {
-  #splive-pupil-pill,
+  .pupil-avatar-wrap,
   .pupil-gate-backdrop {
     display: none !important;
   }

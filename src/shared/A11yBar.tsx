@@ -48,7 +48,12 @@ export function A11yBar({ allowReadAloud = false, onPrefsChange, extraTools }: A
   useEffect(() => {
     if (!open) return undefined;
     const onDocClick = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        !wrapRef.current ||
+        !wrapRef.current.contains(target) ||
+        (target instanceof Element && target.closest("[data-splive-pupil-slot]"))
+      ) {
         setOpen(false);
       }
     };
@@ -88,6 +93,7 @@ export function A11yBar({ allowReadAloud = false, onPrefsChange, extraTools }: A
       >
         Aa
       </button>
+      <span className="a11y-pupil-slot" data-splive-pupil-slot="1" />
 
       {open && (
         <div className="a11y-popover" role="dialog" aria-label="Reading options">

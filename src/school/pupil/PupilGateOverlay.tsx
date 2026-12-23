@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import {
   bindOnlineFlush,
   flushQueuedBatches,
@@ -40,6 +41,14 @@ function formatHandleLabel(handle: string): string {
     .join(" ");
 }
 
+function getHandleInitials(handle: string): string {
+  const parts = handle.split("-").filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return handle.slice(0, 2).toUpperCase() || "SP";
+}
+
 export function PupilGateOverlay() {
   const [checking, setChecking] = useState(true);
   const [pupil, setPupil] = useState<PupilProfile | null>(null);
@@ -52,6 +61,8 @@ export function PupilGateOverlay() {
   const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [showProfile, setShowProfile] = useState(false);
   const [equippedFrame, setEquippedFrame] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
 
   // Login step state
   const [step, setStep] = useState<"handle" | "pin">("handle");
@@ -64,11 +75,13 @@ export function PupilGateOverlay() {
   const [busy, setBusy] = useState(false);
 
   const lastActivityRef = useRef(Date.now());
+  const menuWrapRef = useRef<HTMLDivElement | null>(null);
 
   const resetToHandle = useCallback((message = "") => {
     setPupil(null);
     setWallet(null);
     setBonusActive(false);
+    setMenuOpen(false);
     setStep("handle");
     setLookupHandle("");
     setSelectedIcons([]);
@@ -195,6 +208,41 @@ export function PupilGateOverlay() {
     };
   }, []);
 
+  // Keep portal slot synced with whichever card's A11yBar is currently mounted.
+  useEffect(() => {
+    if (!pupil) {
+      setSlotEl(null);
+      return undefined;
+    }
+    const syncSlot = () => {
+      const next = document.querySelector<HTMLElement>("[data-splive-pupil-slot]");
+      setSlotEl((prev) => (prev === next ? prev : next));
+    };
+    syncSlot();
+    const observer = new MutationObserver(syncSlot);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [pupil]);
+
+  // Close compact avatar menu on outside click or Escape.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onDocMouseDown = (e: MouseEvent) => {
+      if (menuWrapRef.current && !menuWrapRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDocMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDocMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
   // Shared-iPad 20-minute inactivity auto-logout.
   useEffect(() => {
     if (!pupil) return undefined;
@@ -294,7 +342,8 @@ export function PupilGateOverlay() {
     void submitLogin(lookupHandle, wordPin);
   }
 
-  async function handleSwitchPupil() {
+  async function handleLogout() {
+    setMenuOpen(false);
     await fetch("/api/school/pupil/logout", {
       method: "POST",
       credentials: "same-origin",
@@ -307,79 +356,132 @@ export function PupilGateOverlay() {
 
   if (pupil) {
     const frameColor = equippedFrame ? FRAME_COLORS[equippedFrame] : undefined;
-    return (
-      <>
+    const handleLabel = formatHandleLabel(pupil.handle);
+    const avatarInitials = getHandleInitials(pupil.handle);
+    const avatarMenu = (
       <div
-        id="splive-pupil-pill"
-        style={frameColor ? { borderColor: frameColor, boxShadow: `0 0 0 2px ${frameColor}33` } : undefined}
+        className={`pupil-avatar-wrap${slotEl ? "" : " pupil-avatar-wrap--fallback"}`}
+        ref={menuWrapRef}
       >
-        {logoUrl && (
-          <img
-            src={logoUrl}
-            alt=""
-            className="pupil-pill-logo"
-          />
-        )}
-        <span>{formatHandleLabel(pupil.handle)}</span>
-        <span className={`pupil-pill-rewards${rewardPulse ? " pupil-pill-rewards--pulse" : ""}`}>
-          <span className="pupil-pill-coin" title="Pocket Coins">
+        <button
+          id="splive-pupil-avatar-btn"
+          type="button"
+          className={`pupil-avatar-trigger${rewardPulse ? " pupil-avatar-trigger--pulse" : ""}`}
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
+          aria-label={`Account menu for ${handleLabel}`}
+          onClick={() => setMenuOpen((prev) => !prev)}
+        >
+          <span
+            className="pupil-avatar-circle"
+            aria-hidden="true"
+            style={
+              frameColor
+                ? { borderColor: frameColor, boxShadow: `0 0 0 2px ${frameColor}33` }
+                : undefined
+            }
+          >
+            {avatarInitials}
+          </span>
+          <span className="pupil-avatar-coins pupil-avatar-rewards" title="Pocket Coins">
             🪙 {wallet?.pocketCoins ?? 0}
           </span>
-          <span className="pupil-pill-water" title="Free Water Drops">
-            💧 {wallet?.waterDrops ?? 0}
+          <span className="pupil-avatar-caret" aria-hidden="true">
+            ▾
           </span>
-          {bonusActive && (
-            <span className="pupil-pill-bonus" title="Extra Coins bonus active!">
-              ⚡ Bonus
-            </span>
-          )}
-          <a className="pupil-pill-farm" href="/farm/">
-            🌱 Farm
-          </a>
-          <button
-            type="button"
-            className="pupil-pill-farm"
-            style={{ background: "#f5f3ff", color: "#5b21b6", borderColor: "#ddd6fe", cursor: "pointer" }}
-            onClick={() => setShowProfile(true)}
-          >
-            🏅 My Stuff
-          </button>
-        </span>
-        {pendingCount > 0 && (
-          <span className="pupil-pill-pending" title="Waiting for Wi-Fi to save progress">
-            Syncing {pendingCount}
-          </span>
-        )}
-        <button
-          type="button"
-          className="pupil-pill-switch"
-          onClick={() => void handleSwitchPupil()}
-        >
-          Switch Pupil
         </button>
+
+        {menuOpen && (
+          <div className="pupil-avatar-menu" role="menu" aria-label="Pupil menu">
+            <div className="pupil-avatar-menu-head">
+              {logoUrl && <img src={logoUrl} alt="" className="pupil-avatar-logo" />}
+              <div className="pupil-avatar-identity">
+                <div className="pupil-avatar-name">{handleLabel}</div>
+                {schoolName && <div className="pupil-avatar-school">{schoolName}</div>}
+              </div>
+              {pendingCount > 0 && (
+                <span className="pupil-avatar-pending" title="Waiting for Wi-Fi to save progress">
+                  Syncing {pendingCount}
+                </span>
+              )}
+            </div>
+
+            <div className="pupil-avatar-wallet pupil-avatar-rewards">
+              <span className="pupil-avatar-stat pupil-avatar-stat--coin">
+                🪙 {wallet?.pocketCoins ?? 0} Coins
+              </span>
+              <span className="pupil-avatar-stat pupil-avatar-stat--water">
+                💧 {wallet?.waterDrops ?? 0} Water
+              </span>
+              {bonusActive && (
+                <span className="pupil-avatar-stat pupil-avatar-stat--bonus" title="Extra Coins bonus active!">
+                  ⚡ Bonus
+                </span>
+              )}
+            </div>
+
+            <div className="pupil-avatar-links pupil-avatar-rewards">
+              <a
+                role="menuitem"
+                className="pupil-avatar-item pupil-avatar-item--farm"
+                href="/farm/"
+                onClick={() => setMenuOpen(false)}
+              >
+                🌱 My Farm
+              </a>
+              <button
+                type="button"
+                role="menuitem"
+                className="pupil-avatar-item pupil-avatar-item--stuff"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setShowProfile(true);
+                }}
+              >
+                🏅 My Stuff &amp; Stickers
+              </button>
+            </div>
+
+            <div className="pupil-avatar-divider" role="separator" />
+
+            <button
+              type="button"
+              role="menuitem"
+              className="pupil-avatar-item pupil-avatar-item--logout"
+              onClick={() => void handleLogout()}
+            >
+              Log Out
+            </button>
+          </div>
+        )}
       </div>
-      {showProfile && (
-        <PupilProfileDrawer
-          onPrefsSynced={(p) => {
-            setEquippedFrame(p.equippedFrame);
-            try {
-              if (p.equippedCelebration) {
-                window.sessionStorage.setItem("splive_pupil_celebration", p.equippedCelebration);
-              } else {
-                window.sessionStorage.removeItem("splive_pupil_celebration");
+    );
+
+    return (
+      <>
+        {slotEl ? createPortal(avatarMenu, slotEl) : avatarMenu}
+        {showProfile && (
+          <PupilProfileDrawer
+            onPrefsSynced={(p) => {
+              setEquippedFrame(p.equippedFrame);
+              try {
+                if (p.equippedCelebration) {
+                  window.sessionStorage.setItem("splive_pupil_celebration", p.equippedCelebration);
+                } else {
+                  window.sessionStorage.removeItem("splive_pupil_celebration");
+                }
+                if (p.equippedSticker) {
+                  window.sessionStorage.setItem("splive_pupil_sticker", JSON.stringify(p.equippedSticker));
+                } else {
+                  window.sessionStorage.removeItem("splive_pupil_sticker");
+                }
+              } catch {
+                // Ignore storage errors.
               }
-              if (p.equippedSticker) {
-                window.sessionStorage.setItem("splive_pupil_sticker", JSON.stringify(p.equippedSticker));
-              } else {
-                window.sessionStorage.removeItem("splive_pupil_sticker");
-              }
-            } catch {
-              // Ignore storage errors.
-            }
-          }}
-          onClose={() => setShowProfile(false)}
-        />
-      )}
+            }}
+            onClose={() => setShowProfile(false)}
+          />
+        )}
       </>
     );
   }
