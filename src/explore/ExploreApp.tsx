@@ -176,9 +176,11 @@ export function ExploreApp({
     setPhase("active");
   };
 
-  const confirm = () => {
-    if (!q || checked !== null || !selected) return;
-    const ok = selected === q.answer;
+  const confirm = (choiceOverride?: string) => {
+    const pick = choiceOverride ?? selected;
+    if (!q || checked !== null || !pick) return;
+    setSelected(pick);
+    const ok = pick === q.answer;
     setChecked(ok);
     setResults((prev) => [...prev, { q, ok }]);
   };
@@ -372,6 +374,7 @@ export function ExploreApp({
                           disabled={checked !== null}
                           className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
                           onClick={() => { if (checked === null) setSelected(c); }}
+                          onDoubleClick={() => confirm(c)}
                         >
                           {showOk && <span className="y6-choice-check">✓</span>}
                           {showBad && <span className="y6-choice-check">✗</span>}
@@ -400,16 +403,17 @@ export function ExploreApp({
                         <button
                           type="button"
                           className="btn-primary btn-primary--confirm"
+                          style={{ background: meta.accent, boxShadow: TONAL_BTN_SHADOW }}
                           disabled={!selected}
-                          onClick={confirm}
+                          onClick={() => confirm()}
                         >
-                          ✓ Check Answer
+                          Check Answer
                         </button>
                       ) : (
                         <button
                           type="button"
-                          className="btn-primary"
-                          style={{ background: meta.accent, boxShadow: TONAL_BTN_SHADOW }}
+                          className={`btn-primary${isCorrect ? " btn-primary--mint" : ""}`}
+                          style={!isCorrect ? { background: meta.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                           onClick={next}
                         >
                           {isLast ? "See Results →" : "Next →"}

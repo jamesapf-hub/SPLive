@@ -620,17 +620,22 @@ export function Y6QuestionCard({
                   )}
                 </>
               ) : showPracticeFeedback ? (
-                <button type="button" className="btn-primary btn-primary--mint" style={{ maxWidth: "none" }} onClick={onNext}>
+                <button
+                  type="button"
+                  className={`btn-primary ${checkedResult?.correct ? "btn-primary--mint" : "btn-primary--indigo"}`}
+                  style={{ maxWidth: "none" }}
+                  onClick={onNext}
+                >
                   {isLast ? "See Results →" : "Next Question →"}
                 </button>
               ) : question.inputType !== "self_mark" ? (
                 <button
                   type="button"
-                  className="btn-primary btn-primary--confirm"
+                  className="btn-primary btn-primary--indigo btn-primary--confirm"
                   disabled={!hasAnswer}
                   onClick={tryCheckPractice}
                 >
-                  ✓ Check Answer
+                  Check Answer
                 </button>
               ) : null}
             </div>

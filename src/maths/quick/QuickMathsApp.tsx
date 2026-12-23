@@ -291,6 +291,7 @@ export function QuickMathsApp() {
                           disabled={checked !== null}
                           className={`y6-choice-btn y6-choice-btn--center${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
                           onClick={() => { if (checked === null) setInput(c); }}
+                          onDoubleClick={() => submitAnswer(c)}
                         >
                           {showOk && <span className="y6-choice-check">✓</span>}
                           {showBad && <span className="y6-choice-check">✗</span>}
@@ -358,7 +359,11 @@ export function QuickMathsApp() {
 
                   {checked !== null ? (
                     <div className="y6-q-actions">
-                      <button type="button" className="btn-primary btn-primary--sky" onClick={next}>
+                      <button
+                        type="button"
+                        className={`btn-primary ${checked ? "btn-primary--mint" : "btn-primary--sky"}`}
+                        onClick={next}
+                      >
                         {isLast ? "See Results →" : "Next →"}
                       </button>
                     </div>
@@ -366,11 +371,11 @@ export function QuickMathsApp() {
                     <div className="y6-q-actions">
                       <button
                         type="button"
-                        className="btn-primary btn-primary--confirm"
+                        className="btn-primary btn-primary--sky btn-primary--confirm"
                         disabled={!input}
                         onClick={() => submitAnswer(input)}
                       >
-                        ✓ Check Answer
+                        Check Answer
                       </button>
                     </div>
                   ) : null}

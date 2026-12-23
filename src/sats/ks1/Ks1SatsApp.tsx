@@ -335,6 +335,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                               disabled={checked !== null}
                               className={`y6-choice-btn y6-choice-btn--center${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
                               onClick={() => { if (checked === null) setInput(c); }}
+                              onDoubleClick={() => handleSubmitMaths(c)}
                             >
                               {showOk && <span className="y6-choice-check">✓</span>}
                               {showBad && <span className="y6-choice-check">✗</span>}
@@ -405,8 +406,8 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                         <div className="y6-q-actions">
                           <button
                             type="button"
-                            className="btn-primary"
-                            style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
+                            className={`btn-primary${checked ? " btn-primary--mint" : ""}`}
+                            style={!checked && !isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                             onClick={handleNext}
                           >
                             {currentNumber >= totalItems ? "Finish Paper" : "Next →"}
@@ -417,10 +418,11 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                           <button
                             type="button"
                             className="btn-primary btn-primary--confirm"
+                            style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                             disabled={!input}
                             onClick={() => handleSubmitMaths(input)}
                           >
-                            ✓ Check Answer
+                            Check Answer
                           </button>
                         </div>
                       ) : null}
@@ -455,6 +457,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                               disabled={checked !== null}
                               className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
                               onClick={() => { if (checked === null) setInput(c); }}
+                              onDoubleClick={() => handleSubmitGps(c)}
                             >
                               {showOk && <span className="y6-choice-check">✓</span>}
                               {showBad && <span className="y6-choice-check">✗</span>}
@@ -482,16 +485,17 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                             <button
                               type="button"
                               className="btn-primary btn-primary--confirm"
+                              style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                               disabled={!input}
                               onClick={() => handleSubmitGps(input)}
                             >
-                              ✓ Check Answer
+                              Check Answer
                             </button>
                           ) : (
                             <button
                               type="button"
-                              className="btn-primary"
-                              style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
+                              className={`btn-primary${checked ? " btn-primary--mint" : ""}`}
+                              style={!checked && !isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                               onClick={handleNext}
                             >
                               {currentNumber >= totalItems ? "Finish Paper" : "Next →"}
@@ -537,6 +541,11 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                                 disabled={checked !== null}
                                 className={`y6-choice-btn ${shortReadChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
                                 onClick={() => { if (checked === null) setSelectedReadIdx(oi); }}
+                                onDoubleClick={() => {
+                                  if (checked !== null) return;
+                                  setSelectedReadIdx(oi);
+                                  handleSubmitRead(oi);
+                                }}
                               >
                                 {showOk && <span className="y6-choice-check">✓</span>}
                                 {showBad && <span className="y6-choice-check">✗</span>}
@@ -579,8 +588,8 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                           <div className="y6-q-actions">
                             <button
                               type="button"
-                              className="btn-primary"
-                              style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
+                              className={`btn-primary${checked ? " btn-primary--mint" : ""}`}
+                              style={!checked && !isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                               onClick={handleNext}
                             >
                               {currentNumber >= totalItems ? "Finish Paper" : "Next →"}
@@ -591,12 +600,13 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                             <button
                               type="button"
                               className="btn-primary btn-primary--confirm"
+                              style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                               disabled={selectedReadIdx === null}
                               onClick={() => {
                                 if (selectedReadIdx !== null) handleSubmitRead(selectedReadIdx);
                               }}
                             >
-                              ✓ Check Answer
+                              Check Answer
                             </button>
                           </div>
                         ) : null}

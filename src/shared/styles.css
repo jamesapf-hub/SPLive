@@ -873,24 +873,16 @@ body.exam-body {
 
 .btn-primary--confirm {
   max-width: none;
-  background: linear-gradient(180deg, #34d399 0%, var(--mint) 100%);
-  color: #ffffff;
-  box-shadow: 0 4px 0 var(--mint-dark), 0 8px 18px rgba(16, 185, 129, 0.24);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
 
-.btn-primary--confirm:active:not(:disabled) {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 var(--mint-dark);
-}
-
 .btn-primary--confirm:disabled {
-  background: #e2e8f0;
-  color: #94a3b8;
-  box-shadow: 0 3px 0 #cbd5e1;
+  background: #e2e8f0 !important;
+  color: #94a3b8 !important;
+  box-shadow: 0 3px 0 #cbd5e1 !important;
   opacity: 1;
   cursor: not-allowed;
 }
@@ -3744,7 +3736,7 @@ body.exam-body {
   width: 100%;
   max-width: 540px;
   margin: 0 auto;
-  padding-bottom: 4px;
+  padding-bottom: 0;
 }
 
 .y6-choice-btn--center {
@@ -3774,16 +3766,16 @@ body.exam-body {
 .y6-choices--stack {
   flex: 0 0 auto;
   grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
+  gap: 8px;
   overflow: visible;
   width: 100%;
   max-width: 540px;
   margin: 0 auto;
-  padding-bottom: 4px;
+  padding-bottom: 0;
 }
 
 .y6-choice-btn--sentence {
-  padding: clamp(11px, 1.8dvh, 16px) 16px;
+  padding: clamp(10px, 1.45dvh, 13px) 15px;
   font-size: clamp(0.92rem, 1.85dvh, 1.06rem);
   font-weight: 700;
   line-height: 1.35;
@@ -4670,7 +4662,7 @@ body.exam-body {
   }
 
   .y6-q-body {
-    --q-stage-h: clamp(370px, 50dvh, 430px);
+    --q-stage-h: clamp(416px, 55dvh, 468px);
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: minmax(0, 1fr);
     gap: 0;
@@ -4717,7 +4709,7 @@ body.exam-body {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 14px;
+    gap: 12px;
   }
 
   .y6-answer-panel > .y6-keypad {
@@ -4727,7 +4719,7 @@ body.exam-body {
 
   .y6-answer-panel > .y6-feedback-slot--choice {
     flex: 1 1 auto;
-    min-height: 184px;
+    min-height: 176px;
     margin-top: auto;
     justify-content: flex-end;
     gap: 10px;

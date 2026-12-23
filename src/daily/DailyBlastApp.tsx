@@ -932,6 +932,16 @@ export function DailyBlastApp({
                             onClick={() => {
                               if (checked === null) setNumVal(c);
                             }}
+                            onDoubleClick={() => {
+                              if (checked !== null) return;
+                              setNumVal(c);
+                              recordAndMaybeAdvance({
+                                label: promptText,
+                                user: c,
+                                expected,
+                                ok: c === expected,
+                              });
+                            }}
                           >
                             {showOk && <span className="y6-choice-check">✓</span>}
                             {showBad && <span className="y6-choice-check">✗</span>}
@@ -1005,7 +1015,11 @@ export function DailyBlastApp({
                     )}
                     {checked ? (
                       <div className="y6-q-actions">
-                        <button type="button" className="btn-primary btn-primary--amber" onClick={advanceAfterFeedback}>
+                        <button
+                          type="button"
+                          className={`btn-primary ${checked.correct ? "btn-primary--mint" : "btn-primary--amber"}`}
+                          onClick={advanceAfterFeedback}
+                        >
                           {isLast ? "See Results →" : "Next →"}
                         </button>
                       </div>
@@ -1013,7 +1027,7 @@ export function DailyBlastApp({
                       <div className="y6-q-actions">
                         <button
                           type="button"
-                          className="btn-primary btn-primary--confirm"
+                          className="btn-primary btn-primary--amber btn-primary--confirm"
                           disabled={!numVal}
                           onClick={() => {
                             if (!numVal) return;
@@ -1025,7 +1039,7 @@ export function DailyBlastApp({
                             });
                           }}
                         >
-                          {isSilent ? (isLast ? "✓ Finish Test" : "✓ Next →") : "✓ Check Answer"}
+                          {isSilent ? (isLast ? "Finish Test" : "Next →") : "Check Answer"}
                         </button>
                       </div>
                     ) : null}

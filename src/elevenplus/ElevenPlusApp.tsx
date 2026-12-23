@@ -110,9 +110,11 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
     setPhase("active");
   };
 
-  const confirm = () => {
-    if (!q || checked !== null || selected === null) return;
-    const ok = selected === q.answerIndex;
+  const confirm = (choiceOverride?: number) => {
+    const pick = choiceOverride ?? selected;
+    if (!q || checked !== null || pick === null) return;
+    setSelected(pick);
+    const ok = pick === q.answerIndex;
     setChecked(ok);
     setResults((prev) => [...prev, { q, ok }]);
   };
@@ -267,6 +269,7 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
                             className={cls}
                             disabled={checked !== null}
                             onClick={() => { if (checked === null) setSelected(ci); }}
+                            onDoubleClick={() => confirm(ci)}
                             aria-label={`Option ${ci + 1}`}
                           >
                             <NvrTileSvg tile={tile} size={82} uid={`${q.id}-c${ci}`} />
@@ -287,6 +290,7 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
                             disabled={checked !== null}
                             className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
                             onClick={() => { if (checked === null) setSelected(ci); }}
+                            onDoubleClick={() => confirm(ci)}
                           >
                             {showOk && <span className="y6-choice-check">✓</span>}
                             {showBad && <span className="y6-choice-check">✗</span>}
@@ -316,16 +320,17 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
                         <button
                           type="button"
                           className="btn-primary btn-primary--confirm"
+                          style={!isExamActive ? { background: ACCENT, boxShadow: TONAL_BTN_SHADOW } : undefined}
                           disabled={selected === null}
-                          onClick={confirm}
+                          onClick={() => confirm()}
                         >
-                          ✓ Check Answer
+                          Check Answer
                         </button>
                       ) : (
                         <button
                           type="button"
-                          className="btn-primary"
-                          style={!isExamActive ? { background: ACCENT, boxShadow: TONAL_BTN_SHADOW } : undefined}
+                          className={`btn-primary${isCorrect ? " btn-primary--mint" : ""}`}
+                          style={!isCorrect && !isExamActive ? { background: ACCENT, boxShadow: TONAL_BTN_SHADOW } : undefined}
                           onClick={next}
                         >
                           {isLast ? "See Results →" : "Next Puzzle →"}

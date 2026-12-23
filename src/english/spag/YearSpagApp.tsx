@@ -126,12 +126,14 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
     setSelected(choice);
   };
 
-  const handleConfirm = () => {
-    if (!q || checked !== null || !selected) return;
-    const ok = selected === q.answer;
+  const handleConfirm = (choiceOverride?: string) => {
+    const pick = choiceOverride ?? selected;
+    if (!q || checked !== null || !pick) return;
+    setSelected(pick);
+    const ok = pick === q.answer;
     setChecked(ok);
     recordLocalMastery(year, q.topic, q.topic.replace(/_/g, " "), ok);
-    setResults((prev) => [...prev, { q, user: selected, ok }]);
+    setResults((prev) => [...prev, { q, user: pick, ok }]);
   };
 
   const next = () => {
@@ -344,6 +346,7 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
                           disabled={checked !== null}
                           className={`y6-choice-btn ${shortChoices ? "y6-choice-btn--center" : "y6-choice-btn--sentence"}${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
                           onClick={() => handleSelect(c)}
+                          onDoubleClick={() => handleConfirm(c)}
                         >
                           {showOk && <span className="y6-choice-check">✓</span>}
                           {showBad && <span className="y6-choice-check">✗</span>}
@@ -372,16 +375,17 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
                         <button
                           type="button"
                           className="btn-primary btn-primary--confirm"
+                          style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                           disabled={!selected}
-                          onClick={handleConfirm}
+                          onClick={() => handleConfirm()}
                         >
-                          ✓ Check Answer
+                          Check Answer
                         </button>
                       ) : (
                         <button
                           type="button"
-                          className="btn-primary"
-                          style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
+                          className={`btn-primary${checked ? " btn-primary--mint" : ""}`}
+                          style={!checked && !isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                           onClick={next}
                         >
                           {isLast ? "See Results →" : "Next Question →"}

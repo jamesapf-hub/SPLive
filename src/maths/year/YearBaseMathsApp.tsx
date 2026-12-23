@@ -360,6 +360,7 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                           disabled={checked !== null}
                           className={`y6-choice-btn y6-choice-btn--center${isActive ? " y6-choice-btn--active" : ""}${showOk ? " gps-choice-btn--ok" : ""}${showBad ? " gps-choice-btn--bad" : ""}`}
                           onClick={() => { if (checked === null) setInput(c); }}
+                          onDoubleClick={() => submitQuick(c)}
                         >
                           {showOk && <span className="y6-choice-check">✓</span>}
                           {showBad && <span className="y6-choice-check">✗</span>}
@@ -432,8 +433,8 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                     <div className="y6-q-actions">
                       <button
                         type="button"
-                        className="btn-primary blast-start-btn"
-                        style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
+                        className={`btn-primary blast-start-btn${checked.ok ? " btn-primary--mint" : ""}`}
+                        style={!checked.ok ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                         onClick={next}
                       >
                         {isLast ? "See Results →" : "Next Question →"}
@@ -444,10 +445,11 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                       <button
                         type="button"
                         className="btn-primary btn-primary--confirm"
+                        style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
                         disabled={!input}
                         onClick={() => submitQuick(input)}
                       >
-                        ✓ Check Answer
+                        Check Answer
                       </button>
                     </div>
                   ) : null}

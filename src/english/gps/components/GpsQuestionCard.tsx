@@ -743,17 +743,21 @@ export function GpsQuestionCard({
                 )}
               </>
             ) : showPracticeFeedback ? (
-              <button type="button" className="btn-primary btn-primary--teal" onClick={onNext}>
+              <button
+                type="button"
+                className={`btn-primary ${checkedResult?.correct ? "btn-primary--mint" : "btn-primary--teal"}`}
+                onClick={onNext}
+              >
                 {isLast ? "See Results →" : "Next Question →"}
               </button>
             ) : question.kind !== "self_mark" ? (
               <button
                 type="button"
-                className="btn-primary btn-primary--confirm"
+                className="btn-primary btn-primary--teal btn-primary--confirm"
                 disabled={!readyToCheck}
                 onClick={onCheckPractice}
               >
-                ✓ Check Answer
+                Check Answer
               </button>
             ) : null}
           </div>
