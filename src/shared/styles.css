@@ -195,7 +195,7 @@ body.exam-body {
   align-items: center;
   gap: 5px;
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: 10px;
   color: var(--ink-muted);
   font-size: 0.88rem;
   font-weight: 800;
@@ -220,7 +220,7 @@ body.exam-body {
   display: grid;
   grid-template-columns: 1fr;
   grid-template-rows: 1fr 1fr;
-  gap: clamp(10px, 1.8dvh, 18px);
+  gap: var(--hub-gap, clamp(10px, 1.8dvh, 18px));
   margin-top: 2px;
 }
 
@@ -364,6 +364,7 @@ body.exam-body {
 }
 
 .start-screen {
+  --hub-gap: clamp(10px, 1.8dvh, 18px);
   text-align: center;
   display: flex;
   flex-direction: column;
@@ -456,12 +457,40 @@ body.exam-body {
 
 .hub-footer-controls {
   width: 100%;
-  max-width: 420px;
+  max-width: 320px;
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 6px;
+}
+
+.hub-footer-controls .blast-utility-row--pair {
+  width: 100%;
+  max-width: none;
   gap: 8px;
+}
+
+.hub-footer-controls .blast-utility-row--pair > .blast-action-btn {
+  width: 100%;
+  min-width: 0;
+}
+
+.hub-footer-controls .blast-action-btn {
+  height: 36px;
+  padding: 0 10px;
+  gap: 5px;
+  font-size: 0.8rem;
+}
+
+.hub-footer-controls .blast-action-btn svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.hub-footer-controls .blast-utility-row--single .blast-action-btn {
+  min-width: 132px;
 }
 
 .blast-controls-col .mode-toggle,
@@ -520,7 +549,7 @@ body.exam-body {
   gap: 7px;
   height: 44px;
   padding: 0 14px;
-  border-radius: 999px;
+  border-radius: 12px;
   font-family: var(--font-body);
   font-size: clamp(0.82rem, 1.55dvh, 0.92rem);
   font-weight: 800;
@@ -861,7 +890,7 @@ body.exam-body {
 
 .btn-ghost {
   padding: 5px 11px;
-  border-radius: 999px;
+  border-radius: 10px;
   border: 2px solid transparent;
   background: transparent;
   color: var(--ink-muted);
@@ -883,7 +912,7 @@ body.exam-body {
   height: 34px;
   display: grid;
   place-items: center;
-  border-radius: 999px;
+  border-radius: 10px;
   border: 2px solid var(--border);
   background: var(--surface);
   font-size: 0.95rem;
@@ -899,7 +928,7 @@ body.exam-body {
 .btn-install {
   flex: 0 0 auto;
   padding: clamp(6px, 1dvh, 9px) 16px;
-  border-radius: 999px;
+  border-radius: 12px;
   border: 2px solid #bfdbfe;
   background: var(--blue-soft);
   color: var(--blue-deep);
@@ -1099,7 +1128,7 @@ body.exam-body {
 
 .chip {
   padding: clamp(6px, 1dvh, 8px) clamp(11px, 1.6vw, 14px);
-  border-radius: 999px;
+  border-radius: 12px;
   border: 2px solid var(--border);
   background: var(--surface-soft);
   color: var(--ink-muted);
@@ -2508,7 +2537,7 @@ body.exam-body {
 
 .sub-chip {
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: 10px;
   border: 1.5px solid var(--border-strong);
   background: var(--surface);
   color: var(--ink);
@@ -3001,7 +3030,7 @@ body.exam-body {
 
 .tv-mini-btn {
   padding: 5px 12px;
-  border-radius: 999px;
+  border-radius: 10px;
   border: 1.5px solid var(--border-strong);
   background: var(--surface);
   color: var(--ink-muted);
@@ -5095,8 +5124,14 @@ body.exam-body {
 }
 
 .a11y-trigger {
+  min-width: 38px;
+  height: 34px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-weight: 900;
-  padding: 5px 10px;
+  line-height: 1;
 }
 
 .a11y-popover {
@@ -6032,6 +6067,32 @@ body:has(.reading-card) #seasonal-canvas {
   .hub-grid--three {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: 1fr;
+  }
+
+  .hub-footer-controls {
+    width: calc((100% - 2 * var(--hub-gap, clamp(10px, 1.8dvh, 18px))) / 3);
+    max-width: none;
+    gap: 8px;
+  }
+
+  .hub-footer-controls .blast-utility-row--pair {
+    gap: 10px;
+  }
+
+  .hub-footer-controls .blast-action-btn {
+    height: 44px;
+    padding: 0 10px;
+    gap: 6px;
+    font-size: clamp(0.78rem, 1.2vw, 0.92rem);
+  }
+
+  .hub-footer-controls .blast-action-btn svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .hub-footer-controls .blast-utility-row--single .blast-action-btn {
+    min-width: 160px;
   }
 
   .hub-grid--four {
