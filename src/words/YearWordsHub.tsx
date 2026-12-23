@@ -254,9 +254,9 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
     }
   }, [view, year]);
 
-  // Pre-cache spelling audio for Years 2–6 as soon as the parent/child opens the Year Words PWA.
+  // Pre-cache spelling audio for Years 2–6 silently in the background.
   const audioYear = (year >= 2 ? year : 3) as YearLevel;
-  const offlineAudio = useOfflineAudio(audioYear, year >= 2 && isOnline, voice);
+  useOfflineAudio(audioYear, year >= 2 && isOnline, voice);
 
   const tiles = getTilesForYear(year, savedFriday, yearCurriculum);
 
@@ -368,8 +368,8 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
           }))}
         />
 
-        <div className="hub-footer-controls">
-          {!isInstalled && (
+        {!isInstalled && (
+          <div className="hub-footer-controls">
             <InstallShareRow
               isInstalled={isInstalled}
               canPromptInstall={canPromptInstall}
@@ -378,19 +378,8 @@ export function YearWordsHub({ year }: { year: SchoolYear }) {
               onShare={() => void handleShare()}
               copied={copied}
             />
-          )}
-
-          {year >= 2 && offlineAudio.status === "ready" && (
-            <span className="audio-sync-pill audio-sync-pill--ready" role="status">
-              Offline audio ready ✓
-            </span>
-          )}
-          {year >= 2 && offlineAudio.status === "caching" && (
-            <span className="audio-sync-pill" role="status" aria-live="polite">
-              Saving Year {year} audio {offlineAudio.cachedCount}/{offlineAudio.totalCount}…
-            </span>
-          )}
-        </div>
+          </div>
+        )}
       </section>
     </main>
   );
