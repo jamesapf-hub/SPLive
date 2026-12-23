@@ -3,6 +3,7 @@ import { A11yBar } from "../shared/A11yBar";
 import { CertificateModal } from "../shared/CertificateModal";
 import { IconTileGrid } from "../shared/IconTileGrid";
 import { PageHeader } from "../shared/PageHeader";
+import type { TileIconName } from "../shared/TileIcon";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { CelebrationEffect, getWellDoneMessage } from "../shared/WellDone";
 import {
@@ -22,12 +23,12 @@ import "./explore.css";
 
 const SUBJECT_META: Record<
   ExploreSubject,
-  { label: string; emoji: string; accent: string; bg: string; border: string; sub: string }
+  { label: string; icon: TileIconName; accent: string; bg: string; border: string; sub: string }
 > = {
-  science: { label: "Science", emoji: "🔬", accent: "#059669", bg: "#ECFDF5", border: "#A7F3D0", sub: "Circuits, states, magnets & plants" },
-  geography: { label: "Geography", emoji: "🗺", accent: "#0284C7", bg: "#F0F9FF", border: "#BAE6FD", sub: "Compass, OS symbols, UK & oceans" },
-  history: { label: "History", emoji: "🏛", accent: "#B45309", bg: "#FFFBEB", border: "#FDE68A", sub: "Timelines, Romans, Tudors & more" },
-  languages: { label: "Languages", emoji: "🌍", accent: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE", sub: "KS2 French & Spanish with audio" },
+  science: { label: "Science", icon: "flask", accent: "#059669", bg: "#ECFDF5", border: "#A7F3D0", sub: "Circuits, states, magnets & plants" },
+  geography: { label: "Geography", icon: "compass", accent: "#0284C7", bg: "#F0F9FF", border: "#BAE6FD", sub: "Compass, OS symbols, UK & oceans" },
+  history: { label: "History", icon: "clock", accent: "#B45309", bg: "#FFFBEB", border: "#FDE68A", sub: "Timelines, Romans, Tudors & more" },
+  languages: { label: "Languages", icon: "chat", accent: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE", sub: "KS2 French & Spanish with audio" },
 };
 
 interface ExploreAppProps {
@@ -139,7 +140,7 @@ export function ExploreApp({
   return (
     <main className="app-shell">
       {phase === "hub" && (
-        <section className="card card--rainbow card--wide start-screen" aria-label="Explore Foundation Subjects">
+        <section className="card card--rainbow card--wide start-screen" aria-label="Topics">
           <PageHeader
             left={
               onExit ? (
@@ -154,8 +155,8 @@ export function ExploreApp({
             onPrefsChange={setA11y}
           />
 
-          <h1 className="title">Explore Subjects</h1>
-          <p className="subtitle">Bite-sized UK Primary Science, Geography, History &amp; KS2 Languages.</p>
+          <h1 className="title">Topics</h1>
+          <p className="subtitle">Science, Geography, History &amp; KS2 Languages.</p>
 
           <div className="reading-filter-row" style={{ marginBottom: 12 }}>
             {!yearCurriculum &&
@@ -216,7 +217,7 @@ export function ExploreApp({
                 : m.sub;
               return {
                 id: key,
-                icon: m.emoji,
+                icon: m.icon,
                 title: m.label,
                 sub: subText || m.sub,
                 accent: m.accent,

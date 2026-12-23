@@ -1,10 +1,11 @@
 import type { CSSProperties } from "react";
+import { TileIcon, type TileIconName } from "./TileIcon";
 
 export interface IconTileItem {
   id: string;
   title: string;
   sub?: string;
-  icon: string;
+  icon: TileIconName;
   accent: string;
   bg: string;
   border: string;
@@ -45,7 +46,7 @@ export function IconTileGrid({ items, ariaLabel }: IconTileGridProps) {
         const content = (
           <>
             <span className="hub-icon-box hub-icon-box--custom" aria-hidden="true">
-              {item.icon}
+              <TileIcon name={item.icon} />
             </span>
             <span className="hub-card-title" style={{ color: item.accent }}>
               {item.title}

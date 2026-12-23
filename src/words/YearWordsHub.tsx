@@ -12,6 +12,7 @@ import type { YearCurriculumConfig } from "../explore/curriculumConfig";
 import { IconTileGrid } from "../shared/IconTileGrid";
 import { InstallShareRow } from "../shared/InstallShareRow";
 import { PageHeader } from "../shared/PageHeader";
+import type { TileIconName } from "../shared/TileIcon";
 import { useSchoolYearCurriculum } from "../shared/schoolCurriculum";
 import { copyShareUrl } from "../shared/shareLink";
 import { usePwa } from "../shared/usePwa";
@@ -31,7 +32,7 @@ type View = "hub" | "base" | "phonics" | "spag" | "reading" | "friday" | "blast"
 
 interface HubTile {
   view: Exclude<View, "hub">;
-  icon: string;
+  icon: TileIconName;
   title: string;
   sub: string;
   accent: string;
@@ -44,10 +45,9 @@ function getTilesForYear(
   savedFriday: FridaySpellingList | null,
   curriculum: YearCurriculumConfig
 ): HubTile[] {
-  const theme = YEAR_THEME[year];
   const blastTile: HubTile = {
     view: "blast",
-    icon: "⚡",
+    icon: "bolt",
     title: "5-Min Blast",
     sub: "Daily 10-question challenge",
     accent: "#D97706",
@@ -58,18 +58,18 @@ function getTilesForYear(
   if (curriculum.exploreEnabled && curriculum.exploreTopics.length > 0) {
     extras.push({
       view: "explore",
-      icon: "🌍",
-      title: "Explore",
+      icon: "bulb",
+      title: "Topics",
       sub: year <= 2 ? "KS1 Science, Geography & History" : "Science, Geography, History & Languages",
-      accent: "#0284C7",
-      bg: "#F0F9FF",
-      border: "#BAE6FD",
+      accent: "#7C3AED",
+      bg: "#F5F3FF",
+      border: "#DDD6FE",
     });
   }
   if (curriculum.elevenPlusEnabled) {
     extras.push({
       view: "elevenplus",
-      icon: "🧩",
+      icon: "puzzle",
       title: "11+ Prep",
       sub: "Non-verbal, spatial & verbal reasoning",
       accent: "#4F46E5",
@@ -90,7 +90,7 @@ function getTilesForYear(
             : `${readingCount} classic & themed extracts`;
   const readingTile: HubTile = {
     view: "reading",
-    icon: "📖",
+    icon: "book",
     title: "Quick-Fire Reading",
     sub: readingSub,
     accent: "#0D9488",
@@ -106,12 +106,12 @@ function getTilesForYear(
       blastTile,
       {
         view: "phonics",
-        icon: "🔤",
+        icon: "sound",
         title: "Reception Phonics",
         sub: "Phases 2–4 words, tricky & flashcards",
-        accent: theme.accent,
-        bg: theme.bg,
-        border: theme.border,
+        accent: "#0284C7",
+        bg: "#F0F9FF",
+        border: "#BAE6FD",
       },
       readingTile,
       ...extras,
@@ -122,21 +122,21 @@ function getTilesForYear(
       blastTile,
       {
         view: "phonics",
-        icon: "🔤",
+        icon: "sound",
         title: "Year 1 Phonics",
         sub: "Phase 5 & Screening Check mocks",
-        accent: theme.accent,
-        bg: theme.bg,
-        border: theme.border,
+        accent: "#0284C7",
+        bg: "#F0F9FF",
+        border: "#BAE6FD",
       },
       {
         view: "spag",
-        icon: "✏️",
+        icon: "pen",
         title: "Common Words",
         sub: "44 Year 1 exception words",
-        accent: "#7C3AED",
-        bg: "#F5F3FF",
-        border: "#DDD6FE",
+        accent: "#DB2777",
+        bg: "#FDF2F8",
+        border: "#FBCFE8",
       },
       readingTile,
       ...extras,
@@ -147,30 +147,30 @@ function getTilesForYear(
       blastTile,
       {
         view: "phonics",
-        icon: "🔤",
+        icon: "sound",
         title: "Phase 6 Phonics",
         sub: "Fluency, suffixes & word building",
-        accent: "#0891B2",
-        bg: "#ECFEFF",
-        border: "#A5F3FC",
+        accent: "#0284C7",
+        bg: "#F0F9FF",
+        border: "#BAE6FD",
       },
       {
         view: "base",
-        icon: "A",
+        icon: "letters",
         title: "Year 2 Spelling",
         sub: spellingSub("50 common exception words & Friday list"),
-        accent: theme.accent,
-        bg: theme.bg,
-        border: theme.border,
+        accent: "#059669",
+        bg: "#ECFDF5",
+        border: "#A7F3D0",
       },
       {
         view: "spag",
-        icon: "✏️",
+        icon: "pen",
         title: "SPaG & Grammar",
         sub: "Word classes, tenses & homophones",
-        accent: "#7C3AED",
-        bg: "#F5F3FF",
-        border: "#DDD6FE",
+        accent: "#DB2777",
+        bg: "#FDF2F8",
+        border: "#FBCFE8",
       },
       readingTile,
       ...extras,
@@ -181,19 +181,19 @@ function getTilesForYear(
       blastTile,
       {
         view: "base",
-        icon: "A",
+        icon: "letters",
         title: "Year 6 Spelling",
         sub: spellingSub("50 statutory words & Friday list"),
-        accent: theme.accent,
-        bg: theme.bg,
-        border: theme.border,
+        accent: "#059669",
+        bg: "#ECFDF5",
+        border: "#A7F3D0",
       },
       {
         view: "spag",
-        icon: "✏️",
+        icon: "pen",
         title: "SATs SPaG",
         sub: "SATs-format mocks & drills",
-        accent: "#1E293B",
+        accent: "#334155",
         bg: "#F1F5F9",
         border: "#CBD5E1",
       },
@@ -205,21 +205,21 @@ function getTilesForYear(
     blastTile,
     {
       view: "base",
-      icon: "A",
+      icon: "letters",
       title: `Year ${year} Spelling`,
       sub: spellingSub(`50 Year ${year} words & Friday list`),
-      accent: theme.accent,
-      bg: theme.bg,
-      border: theme.border,
+      accent: "#059669",
+      bg: "#ECFDF5",
+      border: "#A7F3D0",
     },
     {
       view: "spag",
-      icon: "✏️",
+      icon: "pen",
       title: "SPaG & Grammar",
       sub: "Punctuation, clauses & homophones",
-      accent: "#7C3AED",
-      bg: "#F5F3FF",
-      border: "#DDD6FE",
+      accent: "#DB2777",
+      bg: "#FDF2F8",
+      border: "#FBCFE8",
     },
     readingTile,
     ...extras,

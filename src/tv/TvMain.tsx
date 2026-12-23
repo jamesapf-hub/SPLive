@@ -111,7 +111,7 @@ function TvEntry() {
           items={[
             {
               id: "display",
-              icon: "📺",
+              icon: "tv",
               title: "TV Display",
               sub: "Show questions on a TV or board (get code)",
               accent: "#2563EB",
@@ -122,7 +122,7 @@ function TvEntry() {
             },
             {
               id: "remote",
-              icon: "📱",
+              icon: "phone",
               title: "Phone Remote",
               sub: "Control a TV Display from your phone",
               accent: "#7C3AED",
@@ -132,7 +132,7 @@ function TvEntry() {
             },
             {
               id: "local_family",
-              icon: "🎉",
+              icon: "users",
               title: "Family Quiz",
               sub: "2–8 players • mixed years on this screen",
               accent: "#D97706",
@@ -142,7 +142,7 @@ function TvEntry() {
             },
             {
               id: "local_class",
-              icon: "🏫",
+              icon: "board",
               title: "Class Round",
               sub: "Whole-class whiteboard quick-rounds",
               accent: "#059669",

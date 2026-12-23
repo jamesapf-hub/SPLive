@@ -110,7 +110,7 @@ function HomePage() {
             {
               id: "blast",
               href: "/blast/",
-              icon: "⚡",
+              icon: "bolt",
               title: "5-Min Blast",
               accent: "#D97706",
               bg: "#FFFBEB",
@@ -119,19 +119,19 @@ function HomePage() {
             {
               id: "maths",
               href: "/maths/",
-              icon: "×",
+              icon: "multiply",
               title: "Numbers",
               accent: "#2563EB",
-              bg: "#F8FBFF",
+              bg: "#EFF6FF",
               border: "#BFDBFE",
             },
             {
               id: "english",
               href: "/english/",
-              icon: "A",
+              icon: "letters",
               title: "Words",
               accent: "#059669",
-              bg: "#F6FEFB",
+              bg: "#ECFDF5",
               border: "#A7F3D0",
             },
           ]}

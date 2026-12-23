@@ -6684,13 +6684,21 @@ body:has(.reading-card) #seasonal-canvas {
 }
 
 .hub-icon-box--custom {
-  background-color: var(--tile-accent, #2563eb);
-  background: linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--tile-accent, #3b82f6) 72%, #ffffff),
-    var(--tile-accent, #2563eb)
-  );
+  background: var(--tile-accent, #2563eb);
   color: #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.hub-icon-box svg {
+  width: clamp(24px, 4.2dvh, 34px);
+  height: clamp(24px, 4.2dvh, 34px);
+  display: block;
+}
+
+.hub-grid--five .hub-icon-box svg,
+.hub-grid--six .hub-icon-box svg {
+  width: clamp(20px, 3.4dvh, 28px);
+  height: clamp(20px, 3.4dvh, 28px);
 }
 
 .start-screen > .mode-toggle {

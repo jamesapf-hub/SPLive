@@ -245,7 +245,7 @@ export function CurriculumTab() {
               }
             />
             <span className="curriculum-topic-copy">
-              <strong>🌍 Explore Hub</strong>
+              <strong>Topics Hub</strong>
               <span className="muted">Show Science, Geography, History &amp; Languages tile in {yearGroupLabel(selectedYear)}.</span>
             </span>
           </label>
@@ -324,7 +324,7 @@ export function CurriculumTab() {
         <div className="panel-header" style={{ marginBottom: 12 }}>
           <div>
             <h3 style={{ margin: 0, fontSize: "0.95rem" }}>
-              {yearGroupLabel(selectedYear)} Explore Topics ({yearConfig.exploreTopics.length} enabled)
+              {yearGroupLabel(selectedYear)} Topics ({yearConfig.exploreTopics.length} enabled)
             </h3>
             <p className="muted" style={{ margin: "2px 0 0" }}>
               Pupils only see questions from checked topics. UK default badges show typical National Curriculum placement.

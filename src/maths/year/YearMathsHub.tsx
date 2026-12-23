@@ -7,6 +7,7 @@ import type { YearCurriculumConfig } from "../../explore/curriculumConfig";
 import { IconTileGrid } from "../../shared/IconTileGrid";
 import { InstallShareRow } from "../../shared/InstallShareRow";
 import { PageHeader } from "../../shared/PageHeader";
+import type { TileIconName } from "../../shared/TileIcon";
 import { useSchoolYearCurriculum } from "../../shared/schoolCurriculum";
 import { copyShareUrl } from "../../shared/shareLink";
 import { usePwa } from "../../shared/usePwa";
@@ -21,7 +22,7 @@ type View = "hub" | "base" | "mtc" | "sats" | "blast" | "explore" | "elevenplus"
 
 interface HubTile {
   view: Exclude<View, "hub">;
-  icon: string;
+  icon: TileIconName;
   title: string;
   sub: string;
   accent: string;
@@ -30,10 +31,9 @@ interface HubTile {
 }
 
 function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): HubTile[] {
-  const theme = YEAR_THEME[year];
   const blastTile: HubTile = {
     view: "blast",
-    icon: "⚡",
+    icon: "bolt",
     title: "5-Min Blast",
     sub: "Daily 10-question challenge",
     accent: "#D97706",
@@ -44,18 +44,18 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
   if (curriculum.exploreEnabled && curriculum.exploreTopics.length > 0) {
     extras.push({
       view: "explore",
-      icon: "🌍",
-      title: "Explore",
+      icon: "bulb",
+      title: "Topics",
       sub: year <= 2 ? "KS1 Science, Geography & History" : "Science, Geography, History & Languages",
-      accent: "#0284C7",
-      bg: "#F0F9FF",
-      border: "#BAE6FD",
+      accent: "#7C3AED",
+      bg: "#F5F3FF",
+      border: "#DDD6FE",
     });
   }
   if (curriculum.elevenPlusEnabled) {
     extras.push({
       view: "elevenplus",
-      icon: "🧩",
+      icon: "puzzle",
       title: "11+ Prep",
       sub: "Non-verbal, spatial & verbal reasoning",
       accent: "#4F46E5",
@@ -69,16 +69,16 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
       blastTile,
       {
         view: "base",
-        icon: "➕",
+        icon: "plus",
         title: "Base Learning",
         sub: "Bonds, ÷, clocks, coins & shapes",
-        accent: theme.accent,
-        bg: theme.bg,
-        border: theme.border,
+        accent: "#2563EB",
+        bg: "#EFF6FF",
+        border: "#BFDBFE",
       },
       {
         view: "mtc",
-        icon: "×",
+        icon: "multiply",
         title: "Times Tables",
         sub: "1–12× MTC, practice & heat map",
         accent: "#0D9488",
@@ -93,19 +93,19 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
       blastTile,
       {
         view: "base",
-        icon: "➕",
+        icon: "plus",
         title: "Base Learning",
         sub: "Arithmetic & reasoning drills",
-        accent: theme.accent,
-        bg: theme.bg,
-        border: theme.border,
+        accent: "#2563EB",
+        bg: "#EFF6FF",
+        border: "#BFDBFE",
       },
       {
         view: "sats",
-        icon: "📝",
+        icon: "paper",
         title: "SATs Papers",
         sub: "Papers 1–3 SATs-format mocks",
-        accent: "#1E293B",
+        accent: "#334155",
         bg: "#F1F5F9",
         border: "#CBD5E1",
       },
@@ -117,21 +117,21 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
       blastTile,
       {
         view: "base",
-        icon: "➕",
+        icon: "plus",
         title: "Base Learning",
         sub: "Bar models, 2×/5×/10×, coins & charts",
-        accent: theme.accent,
-        bg: theme.bg,
-        border: theme.border,
+        accent: "#2563EB",
+        bg: "#EFF6FF",
+        border: "#BFDBFE",
       },
       ...(curriculum.ks1MocksEnabled
         ? [
             {
               view: "sats" as const,
-              icon: "📝",
+              icon: "paper" as const,
               title: "KS1 Mocks",
               sub: "Original Y2 SATs-format mocks",
-              accent: "#1E293B",
+              accent: "#334155",
               bg: "#F1F5F9",
               border: "#CBD5E1",
             },
@@ -151,12 +151,12 @@ function getTilesForYear(year: SchoolYear, curriculum: YearCurriculumConfig): Hu
     blastTile,
     {
       view: "base",
-      icon: "➕",
+      icon: "plus",
       title: "Base Learning",
       sub: baseSub[year] ?? "Quick-fire maths practice",
-      accent: theme.accent,
-      bg: theme.bg,
-      border: theme.border,
+      accent: "#2563EB",
+      bg: "#EFF6FF",
+      border: "#BFDBFE",
     },
     ...extras,
   ];

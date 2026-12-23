@@ -9,6 +9,7 @@ import { A11yBar } from "../../shared/A11yBar";
 import { CertificateModal } from "../../shared/CertificateModal";
 import { IconTileGrid } from "../../shared/IconTileGrid";
 import { PageHeader } from "../../shared/PageHeader";
+import type { TileIconName } from "../../shared/TileIcon";
 import { CelebrationEffect, getWellDoneMessage } from "../../shared/WellDone";
 import { loadA11yPrefs, speakQuestionText, type A11yPrefs } from "../../shared/a11y";
 import { recordSkillBatch } from "../../shared/schoolSession";
@@ -36,11 +37,11 @@ interface ScoreRow {
 
 const PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
-const KS1_PAPER_STYLE: Record<Ks1PaperId, { icon: string; accent: string; bg: string; border: string }> = {
-  maths_p1: { icon: "➕", accent: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
-  maths_p2: { icon: "🧠", accent: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
-  gps: { icon: "✏️", accent: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
-  reading: { icon: "📖", accent: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
+const KS1_PAPER_STYLE: Record<Ks1PaperId, { icon: TileIconName; accent: string; bg: string; border: string }> = {
+  maths_p1: { icon: "plus", accent: "#2563EB", bg: "#EFF6FF", border: "#BFDBFE" },
+  maths_p2: { icon: "puzzle", accent: "#7C3AED", bg: "#F5F3FF", border: "#DDD6FE" },
+  gps: { icon: "pen", accent: "#D97706", bg: "#FFFBEB", border: "#FDE68A" },
+  reading: { icon: "book", accent: "#059669", bg: "#ECFDF5", border: "#A7F3D0" },
 };
 
 export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
