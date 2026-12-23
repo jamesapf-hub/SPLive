@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { A11yBar } from "../../../shared/A11yBar";
 import { loadA11yPrefs, speakQuestionText, stopQuestionSpeech, type A11yPrefs } from "../../../shared/a11y";
 import { formatGpsExpectedAnswer, isGpsDraftComplete } from "../marking";
@@ -184,6 +184,13 @@ export function GpsQuestionCard({
   const isFlagged = flaggedSet.has(index);
   const showPracticeFeedback = !isTest && checkedResult !== null;
   const readyToCheck = isGpsDraftComplete(question, draft);
+  const firstBlankRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (question.kind !== "short_text" || showPracticeFeedback) return undefined;
+    const raf = window.requestAnimationFrame(() => firstBlankRef.current?.focus());
+    return () => window.cancelAnimationFrame(raf);
+  }, [question.id, question.kind, showPracticeFeedback]);
 
   const toggleWord = (tokenIdx: number) => {
     if (showPracticeFeedback || question.kind !== "tap_words") return;
@@ -643,6 +650,7 @@ export function GpsQuestionCard({
                     <label key={blank.label} className="gps-blank-row">
                       <span className="gps-blank-label">{blank.label}</span>
                       <input
+                        ref={bi === 0 ? firstBlankRef : undefined}
                         type="text"
                         className="word-input gps-blank-input"
                         value={val}

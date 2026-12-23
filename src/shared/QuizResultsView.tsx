@@ -224,7 +224,10 @@ export function QuizResultsView({
   const [localCopied, setLocalCopied] = useState(false);
 
   const pct = total > 0 ? Math.round((score / total) * 100) : 0;
-  const resolvedHeading = heading ?? getWellDoneMessage(score, Math.max(1, total));
+  const rawHeading = heading ?? getWellDoneMessage(score, Math.max(1, total));
+  const resolvedHeading = rawHeading
+    .replace(/\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]+$/gu, "")
+    .trim();
   const resolvedMeta = metaLine ?? `${pct}%`;
   const isCopied = shareCopied ?? localCopied;
 
@@ -271,7 +274,7 @@ export function QuizResultsView({
           center={<span className="qrv-header-title">{headerTitle}</span>}
         />
 
-        <div className="qrv-body">
+        <div className={`qrv-body ${stretchRows ? "qrv-body--compact" : "qrv-body--scroll"}`}>
           <div className="qrv-summary">
             <div className="qrv-hero">
               <ScoreRing score={score} total={total} pct={pct} />

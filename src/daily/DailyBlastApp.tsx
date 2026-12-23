@@ -150,6 +150,7 @@ export function DailyBlastApp({
   const [smartSlots, setSmartSlots] = useState<SmartSlot[]>([]);
   const reviewOutcomesRef = useRef<ReviewOutcomeInput[]>([]);
   const qStartAtRef = useRef<number>(Date.now());
+  const spellInputRef = useRef<HTMLInputElement | null>(null);
   const isSchool = isSchoolPortalHost();
 
   useEffect(() => {
@@ -256,6 +257,13 @@ export function DailyBlastApp({
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   });
+
+  // Auto-focus spelling input on arrival so pupils can type and press Enter immediately.
+  useEffect(() => {
+    if (phase !== "active" || cur?.kind !== "spelling" || checked !== null) return undefined;
+    const raf = window.requestAnimationFrame(() => spellInputRef.current?.focus());
+    return () => window.cancelAnimationFrame(raf);
+  }, [phase, index, cur?.kind, checked]);
 
   // Auto-play voice audio when arriving at a spelling question or when Read Aloud is ON.
   useEffect(() => {
@@ -782,10 +790,24 @@ export function DailyBlastApp({
               </div>
 
               <div className="audio-row">
-                <button type="button" className="sub-chip" onClick={() => speakWord(cur.entry.id, false)}>
+                <button
+                  type="button"
+                  className="sub-chip"
+                  onClick={() => {
+                    speakWord(cur.entry.id, false);
+                    spellInputRef.current?.focus();
+                  }}
+                >
                   🔊 Say word
                 </button>
-                <button type="button" className="sub-chip" onClick={() => speakSentence(cur.entry.id)}>
+                <button
+                  type="button"
+                  className="sub-chip"
+                  onClick={() => {
+                    speakSentence(cur.entry.id);
+                    spellInputRef.current?.focus();
+                  }}
+                >
                   🗣️ Hear sentence
                 </button>
               </div>
@@ -810,6 +832,7 @@ export function DailyBlastApp({
                 }}
               >
                 <input
+                  ref={spellInputRef}
                   type="text"
                   autoFocus
                   className="word-input"
