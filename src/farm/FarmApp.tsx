@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { A11yBar } from "../shared/A11yBar";
-import { FarmZonesPanel, type FarmZonesData } from "./FarmZonesPanel";
+import { FarmTileOverlay, type BarnZonesSummary } from "./FarmTileOverlay";
 import { GrownUpGateModal } from "./GrownUpGateModal";
 import {
   type FarmCropId,
   type FarmTileKind,
-  HOUSE_LABEL,
   MeadowPixelGrid,
   type MeadowTile,
-  PLACEABLE_META,
+  seasonClassForDate,
 } from "./MeadowPixelGrid";
 import { MiniBurstModal } from "./MiniBurstModal";
 import { SavingsJarDrawer, type FarmGoalDef, type FarmWalletState } from "./SavingsJarDrawer";
@@ -32,7 +31,7 @@ interface FarmPayload {
     unlocks: string[];
     unplacedItems: PlaceableId[];
   };
-  zones?: FarmZonesData;
+  zones?: BarnZonesSummary;
   wallet: FarmWalletState & { lifetimeCoins: number; lifetimeHarvests: number };
   policy: {
     context: "school" | "home";
@@ -59,27 +58,17 @@ interface FarmPayload {
   };
 }
 
-const STAGE_LABEL = [
-  "Bare soil",
-  "Tilled soil",
-  "Planted seeds",
-  "Sprout",
-  "Growing",
-  "Tall plant",
-  "Ripe — ready to harvest!",
-];
-
 export function FarmApp() {
   const [data, setData] = useState<FarmPayload | null>(null);
   const [yearGroup, setYearGroup] = useState(4);
-  const [selectedIdx, setSelectedIdx] = useState<number | "house" | null>(0);
+  const [selectedIdx, setSelectedIdx] = useState<number | "house" | null>(null);
   const [movingFromIdx, setMovingFromIdx] = useState<number | null>(null);
+  const [miniBurstTileIdx, setMiniBurstTileIdx] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
 
   const [showJar, setShowJar] = useState(false);
-  const [showMiniBurst, setShowMiniBurst] = useState(false);
   const [showGrownUp, setShowGrownUp] = useState(false);
 
   const loadFarm = useCallback(async () => {
@@ -103,6 +92,13 @@ export function FarmApp() {
   useEffect(() => {
     void loadFarm();
   }, [loadFarm]);
+
+  // Auto-dismiss transient toast feedback pill.
+  useEffect(() => {
+    if (!toast) return undefined;
+    const t = window.setTimeout(() => setToast(""), 2800);
+    return () => window.clearTimeout(t);
+  }, [toast]);
 
   // 1-minute farmyard-only time heartbeat (paused if quiet mode or cap reached).
   useEffect(() => {
@@ -131,7 +127,11 @@ export function FarmApp() {
     return () => window.clearInterval(timer);
   }, [data?.policy.quietModeActive, data?.capReached]);
 
-  async function postAction(body: Record<string, unknown>, okMsg?: string) {
+  async function postAction(
+    body: Record<string, unknown>,
+    okMsg?: string,
+    closeAfter = false
+  ) {
     setBusy(true);
     setError("");
     setToast("");
@@ -151,6 +151,7 @@ export function FarmApp() {
       else if (json.coinsEarned && json.harvestedCrop) {
         setToast(`Harvested ${json.harvestedCrop}! +${json.coinsEarned} 🪙`);
       }
+      if (closeAfter) setSelectedIdx(null);
       await loadFarm();
     } catch {
       setError("Network error — try again in a moment.");
@@ -203,16 +204,18 @@ export function FarmApp() {
       if (dest?.kind === "grass") {
         const src = movingFromIdx;
         setMovingFromIdx(null);
-        setSelectedIdx(idx);
-        void postAction({ action: "move_tile", fromIndex: src, toIndex: idx }, "Moved!");
+        setSelectedIdx(null);
+        void postAction({ action: "move_tile", fromIndex: src, toIndex: idx }, "Moved!", true);
       } else {
         setError("Tap any green grass tile to move your item there.");
       }
       return;
     }
+    setError("");
     setSelectedIdx(idx);
   }
 
+  const seasonCls = seasonClassForDate();
   const selectedHouse = selectedIdx === "house";
   const selectedTile =
     data && typeof selectedIdx === "number" ? data.farm.tiles[selectedIdx] ?? null : null;
@@ -242,400 +245,182 @@ export function FarmApp() {
 
   return (
     <main className="app-shell">
-      <section className="card card--rainbow card--wide start-screen" aria-label="My Farmyard">
-        <div className="hub-nav-row hub-nav-row--split">
-          <a className="back-link" href="/">← Home</a>
-          <A11yBar allowReadAloud={false} />
-        </div>
+      <section className="card card--rainbow card--wide farm-card" aria-label="My Farmyard">
+        <div className={`farm-world ${seasonCls}`}>
+          {/* Full-bleed countryside horizon with floating single-row HUD */}
+          <header className="farm-horizon-band">
+            <div className="farm-horizon-art" aria-hidden="true">
+              <img
+                src="/farm/horizon.png"
+                alt=""
+                className="farm-horizon-bg"
+                draggable={false}
+              />
+            </div>
 
-        <div className="farm-stage">
-          <div className="farm-hud">
-            <h1 className="title" style={{ margin: 0, fontSize: "1.6rem" }}>🌱 My Farm</h1>
-            {data && (
-              <div className="farm-hud-pills">
-                <span className="farm-stat-pill farm-stat-pill--coin">🪙 {data.wallet.pocketCoins}</span>
-                <span className="farm-stat-pill farm-stat-pill--jar">🏺 {data.wallet.savingsCoins}</span>
-                <span className="farm-stat-pill farm-stat-pill--water">💧 {data.wallet.waterDrops}</span>
-                {data.policy.remainingMins !== null && (
-                  <span className="farm-stat-pill farm-stat-pill--time">
-                    ⏱ {data.policy.remainingMins}m left
+            <div className="farm-hud-overlay">
+              <a className="farm-hud-chip" href="/">← Home</a>
+
+              {data && (
+                <div className="farm-hud-pills">
+                  <span className="farm-stat-pill farm-stat-pill--coin" title="Pocket Coins">
+                    🪙 {data.wallet.pocketCoins}
                   </span>
-                )}
-                <button type="button" className="sub-chip" onClick={() => setShowJar(true)}>
-                  🏺 Savings Jar &amp; Goals
-                </button>
-              </div>
-            )}
-          </div>
-
-          {error && <div className="banner banner--error" role="alert">{error}</div>}
-          {toast && <div className="banner banner--success" role="status">{toast}</div>}
-
-          {!data ? (
-            <p className="subtitle">Loading your meadow…</p>
-          ) : data.policy.quietModeActive ? (
-            <div className="farm-rest-card">
-              <h2 style={{ margin: 0 }}>Classroom Quiet Mode</h2>
-              <p style={{ margin: 0, fontWeight: 700, color: "#334155" }}>
-                Complete {data.policy.quietModeUnlockAfterRounds} practice round
-                {data.policy.quietModeUnlockAfterRounds === 1 ? "" : "s"} first to open your farm during school hours. You are still earning Coins &amp; Free Water!
-              </p>
-              <a className="btn-primary" href="/blast/">Go to 5-Min Blast →</a>
-            </div>
-          ) : data.capReached ? (
-            <div className="farm-rest-card">
-              <h2 style={{ margin: 0 }}>Your farm is resting until tomorrow</h2>
-              <p style={{ margin: 0, fontWeight: 700, color: "#334155" }}>
-                You can still practise and save Coins &amp; Water Drops — your crops never wilt!
-              </p>
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
-                <a className="btn-primary" href="/blast/">Keep Practising →</a>
-                {data.canUseGrownupExtend && (
-                  <button type="button" className="btn-secondary" onClick={() => setShowGrownUp(true)}>
-                    Ask a grown-up for +20 mins
-                  </button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <>
-              {pinnedGoal && (
-                <div className="farm-goal-strip">
-                  <div className="farm-goal-head">
-                    <span>📌 Goal: {pinnedGoal.icon} {pinnedGoal.label}</span>
-                    <span>
-                      {Math.min(data.wallet.savingsCoins + data.wallet.pocketCoins, pinnedGoal.cost)} / {pinnedGoal.cost} 🪙
+                  <span className="farm-stat-pill farm-stat-pill--jar" title="Savings Jar">
+                    🏺 {data.wallet.savingsCoins}
+                  </span>
+                  <span className="farm-stat-pill farm-stat-pill--water" title="Free Water Drops">
+                    💧 {data.wallet.waterDrops}
+                  </span>
+                  {data.policy.remainingMins !== null && (
+                    <span className="farm-stat-pill farm-stat-pill--time" title="Time remaining today">
+                      ⏱ {data.policy.remainingMins}m
                     </span>
-                  </div>
-                  <div className="farm-progress-track">
-                    <div
-                      className="farm-progress-fill"
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round(((data.wallet.savingsCoins + data.wallet.pocketCoins) / pinnedGoal.cost) * 100)
-                        )}%`,
-                      }}
-                    />
-                  </div>
+                  )}
+                  {pinnedGoal && (
+                    <button
+                      type="button"
+                      className="farm-hud-chip farm-hud-chip--goal"
+                      onClick={() => setShowJar(true)}
+                      title={`Goal: ${pinnedGoal.label}`}
+                    >
+                      📌 {pinnedGoal.icon} {Math.min(data.wallet.savingsCoins + data.wallet.pocketCoins, pinnedGoal.cost)}/{pinnedGoal.cost}
+                    </button>
+                  )}
+                  {data.farm.unplacedItems.length > 0 && (
+                    <span className="farm-stat-pill farm-stat-pill--coin" title="Tap any grass tile to place">
+                      📦 {data.farm.unplacedItems.length} to place
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="farm-hud-chip"
+                    onClick={() => setShowJar(true)}
+                  >
+                    🏺 Goals
+                  </button>
                 </div>
               )}
 
+              <A11yBar allowReadAloud={false} />
+            </div>
+          </header>
+
+          {/* Main full-bleed meadow */}
+          {!data ? (
+            <div className="farm-state-stage">
+              <p className="subtitle" style={{ color: "#ffffff", textShadow: "0 1px 3px rgba(15,23,42,0.45)" }}>
+                Loading your meadow…
+              </p>
+            </div>
+          ) : data.policy.quietModeActive ? (
+            <div className="farm-state-stage">
+              <div className="farm-rest-card">
+                <h2 style={{ margin: 0 }}>Classroom Quiet Mode</h2>
+                <p style={{ margin: 0, fontWeight: 700, color: "#334155" }}>
+                  Complete {data.policy.quietModeUnlockAfterRounds} practice round
+                  {data.policy.quietModeUnlockAfterRounds === 1 ? "" : "s"} first to open your farm during school hours. You are still earning Coins &amp; Free Water!
+                </p>
+                <a className="btn-primary" href="/blast/">Go to 5-Min Blast →</a>
+              </div>
+            </div>
+          ) : data.capReached ? (
+            <div className="farm-state-stage">
+              <div className="farm-rest-card">
+                <h2 style={{ margin: 0 }}>Your farm is resting until tomorrow</h2>
+                <p style={{ margin: 0, fontWeight: 700, color: "#334155" }}>
+                  You can still practise and save Coins &amp; Water Drops — your crops never wilt!
+                </p>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
+                  <a className="btn-primary" href="/blast/">Keep Practising →</a>
+                  {data.canUseGrownupExtend && (
+                    <button type="button" className="btn-secondary" onClick={() => setShowGrownUp(true)}>
+                      Ask a grown-up for +20 mins
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <MeadowPixelGrid
+              cols={data.farm.cols}
+              rows={data.farm.rows}
+              houseLevel={data.farm.houseLevel}
+              tiles={data.farm.tiles}
+              unlocks={data.farm.unlocks}
+              selectedTileIndex={typeof selectedIdx === "number" ? selectedIdx : null}
+              selectedHouse={selectedHouse}
+              movingFromIndex={movingFromIdx}
+              onSelectTile={handleTileClick}
+              onSelectHouse={() => {
+                setMovingFromIdx(null);
+                setError("");
+                setSelectedIdx("house");
+              }}
+            />
+          )}
+
+          {/* Floating bottom status pills (Move mode / Toast / Error) */}
+          {(movingFromIdx !== null || error || toast) && (
+            <div className="farm-floating-stack">
               {movingFromIdx !== null && (
-                <div className="banner banner--info" role="status" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                <div className="farm-float-pill farm-float-pill--info" role="status">
                   <span>Tap any green grass tile to move Plot {movingFromIdx + 1} there.</span>
                   <button type="button" className="sub-chip" onClick={() => setMovingFromIdx(null)}>
                     Cancel
                   </button>
                 </div>
               )}
-
-              <MeadowPixelGrid
-                cols={data.farm.cols}
-                rows={data.farm.rows}
-                houseLevel={data.farm.houseLevel}
-                tiles={data.farm.tiles}
-                unlocks={data.farm.unlocks}
-                selectedTileIndex={typeof selectedIdx === "number" ? selectedIdx : null}
-                selectedHouse={selectedHouse}
-                movingFromIndex={movingFromIdx}
-                onSelectTile={handleTileClick}
-                onSelectHouse={() => {
-                  setMovingFromIdx(null);
-                  setSelectedIdx("house");
-                }}
-              />
-
-              {selectedHouse && (
-                <div className="farm-action-bar">
-                  <div>
-                    <strong>🏠 {HOUSE_LABEL[data.farm.houseLevel]}</strong> (Level {data.farm.houseLevel} of 3)
-                  </div>
-                  <div className="farm-action-btns">
-                    {nextHouseGoal ? (
-                      <button
-                        type="button"
-                        className="btn-primary"
-                        disabled={busy || data.wallet.pocketCoins + data.wallet.savingsCoins < nextHouseGoal.cost}
-                        onClick={() =>
-                          void postAction(
-                            { action: "buy_goal", goalId: nextHouseGoal.id },
-                            `Upgraded to ${nextHouseGoal.label}!`
-                          )
-                        }
-                      >
-                        ⬆️ Upgrade to {nextHouseGoal.label} ({nextHouseGoal.cost}🪙)
-                      </button>
-                    ) : (
-                      <span className="farm-stat-pill farm-stat-pill--coin">✨ Max Level Homestead!</span>
-                    )}
-                    {expandLabel && data.catalog.expandPlotCost > 0 && (
-                      <button
-                        type="button"
-                        className="sub-chip"
-                        disabled={busy || data.wallet.pocketCoins < data.catalog.expandPlotCost}
-                        onClick={() =>
-                          void postAction(
-                            { action: "expand_plot" },
-                            `Expanded to ${data.catalog.nextExpandSize === 22 ? "6×4" : "5×4"}!`
-                          )
-                        }
-                      >
-                        {expandLabel} ({data.catalog.expandPlotCost}🪙)
-                      </button>
-                    )}
-                  </div>
+              {error && (
+                <div className="farm-float-pill farm-float-pill--error" role="alert">
+                  <span>{error}</span>
+                  <button type="button" className="farm-float-dismiss" aria-label="Dismiss" onClick={() => setError("")}>
+                    ✕
+                  </button>
                 </div>
               )}
-
-              {selectedTile && (
-                <div className="farm-action-bar">
-                  <div>
-                    <strong>Tile {selectedTile.index + 1}:</strong>{" "}
-                    {selectedTile.kind === "grass"
-                      ? "Open grass meadow"
-                      : selectedTile.kind === "crop"
-                        ? `${STAGE_LABEL[selectedTile.stage] ?? ""}${selectedTile.crop ? ` (${selectedTile.crop})` : ""}`
-                        : `${PLACEABLE_META[selectedTile.kind].icon} ${PLACEABLE_META[selectedTile.kind].label}`}
-                  </div>
-
-                  <div className="farm-action-btns">
-                    {/* Open Grass Tile Actions */}
-                    {selectedTile.kind === "grass" && (
-                      <>
-                        <button
-                          type="button"
-                          className="btn-primary"
-                          disabled={busy}
-                          onClick={() => void postAction({ action: "dig_plot", tileIndex: selectedTile.index }, "Crop bed dug!")}
-                        >
-                          ⛏ Dig Crop Plot (Free)
-                        </button>
-                        {data.farm.unplacedItems.map((itemId) => (
-                          <button
-                            key={itemId}
-                            type="button"
-                            className="btn-secondary"
-                            disabled={busy}
-                            onClick={() =>
-                              void postAction(
-                                { action: "place_item", tileIndex: selectedTile.index, item: itemId },
-                                `Placed ${PLACEABLE_META[itemId].label}!`
-                              )
-                            }
-                          >
-                            {PLACEABLE_META[itemId].icon} Place {PLACEABLE_META[itemId].label}
-                          </button>
-                        ))}
-                      </>
-                    )}
-
-                    {/* Crop Bed Actions */}
-                    {selectedTile.kind === "crop" && (
-                      <>
-                        {selectedTile.stage === 0 && (
-                          <button
-                            type="button"
-                            className="btn-primary"
-                            disabled={busy}
-                            onClick={() => void postAction({ action: "till", tileIndex: selectedTile.index }, "Soil tilled!")}
-                          >
-                            ⛏ Till Soil
-                          </button>
-                        )}
-                        {selectedTile.stage === 1 &&
-                          data.catalog.crops.map((crop) => (
-                            <button
-                              key={crop.id}
-                              type="button"
-                              className="btn-secondary"
-                              disabled={busy || data.wallet.pocketCoins < crop.seedCost}
-                              onClick={() =>
-                                void postAction(
-                                  { action: "plant", tileIndex: selectedTile.index, crop: crop.id },
-                                  `Planted ${crop.label}!`
-                                )
-                              }
-                            >
-                              Plant {crop.label} ({crop.seedCost === 0 ? "Free" : `${crop.seedCost}🪙`})
-                            </button>
-                          ))}
-                        {selectedTile.stage >= 2 && selectedTile.stage < 6 && (
-                          <>
-                            {data.wallet.waterDrops > 0 && (
-                              <button
-                                type="button"
-                                className="btn-primary"
-                                disabled={busy}
-                                onClick={() =>
-                                  void postAction(
-                                    { action: "water_free", tileIndex: selectedTile.index },
-                                    "Watered with Free Water Drop!"
-                                  )
-                                }
-                              >
-                                💧 Free Water ({data.wallet.waterDrops})
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              disabled={busy || data.wallet.pocketCoins < data.catalog.waterBuyCost}
-                              onClick={() =>
-                                void postAction(
-                                  { action: "water_buy", tileIndex: selectedTile.index },
-                                  "Watered!"
-                                )
-                              }
-                            >
-                              Buy Water ({data.catalog.waterBuyCost}🪙)
-                            </button>
-                            <button
-                              type="button"
-                              className="btn-secondary"
-                              disabled={busy}
-                              onClick={() => setShowMiniBurst(true)}
-                            >
-                              ⚡ 3-Q Mini-Burst
-                            </button>
-                          </>
-                        )}
-                        {selectedTile.stage === 6 && (
-                          <button
-                            type="button"
-                            className="btn-primary"
-                            disabled={busy}
-                            onClick={() => void postAction({ action: "harvest", tileIndex: selectedTile.index })}
-                          >
-                            🌾 Harvest Crop!
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="sub-chip"
-                          disabled={busy}
-                          onClick={() => setMovingFromIdx(selectedTile.index)}
-                        >
-                          ↔️ Move
-                        </button>
-                        {selectedTile.stage === 0 && (
-                          <button
-                            type="button"
-                            className="sub-chip"
-                            disabled={busy}
-                            onClick={() => void postAction({ action: "clear_tile", tileIndex: selectedTile.index }, "Cleared back to grass.")}
-                          >
-                            🌿 Clear
-                          </button>
-                        )}
-                      </>
-                    )}
-
-                    {/* Placed Building / Path / Orchard Actions */}
-                    {selectedTile.kind !== "grass" && selectedTile.kind !== "crop" && (() => {
-                      const placedKind = selectedTile.kind;
-                      const meta = PLACEABLE_META[placedKind];
-                      return (
-                        <>
-                          {(placedKind === "coop" ||
-                            placedKind === "sheep" ||
-                            placedKind === "cows") && (
-                            <button
-                              type="button"
-                              className="btn-primary"
-                              disabled={busy}
-                              onClick={() => void postAction({ action: "feed_paddock" }, "Animals fed! Bonus coins earned!")}
-                            >
-                              {meta.icon} Feed Animals
-                            </button>
-                          )}
-                          {placedKind === "windmill" && (
-                            <button
-                              type="button"
-                              className="btn-primary"
-                              disabled={busy}
-                              onClick={() => void postAction({ action: "mill_grain" }, "Milled golden corn into flour! +25🪙")}
-                            >
-                              🌬️ Mill Corn
-                            </button>
-                          )}
-                          {placedKind === "greenhouse" && (
-                            <button
-                              type="button"
-                              className="btn-primary"
-                              disabled={busy}
-                              onClick={() => void postAction({ action: "greenhouse_grow" })}
-                            >
-                              🌿 Greenhouse Grow
-                            </button>
-                          )}
-                          {placedKind === "tractor" && (
-                            <button
-                              type="button"
-                              className="btn-primary"
-                              disabled={busy}
-                              onClick={() =>
-                                void postAction(
-                                  { action: "tractor_row", rowIndex: selectedRow },
-                                  `Tractor ran across Row ${selectedRow + 1}!`
-                                )
-                              }
-                            >
-                              🚜 Run Row {selectedRow + 1}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="btn-secondary"
-                            disabled={busy}
-                            onClick={() => setMovingFromIdx(selectedTile.index)}
-                          >
-                            ↔️ Move
-                          </button>
-                          <button
-                            type="button"
-                            className="sub-chip"
-                            disabled={busy}
-                            onClick={() =>
-                              void postAction(
-                                { action: "clear_tile", tileIndex: selectedTile.index },
-                                `${meta.label} packed away safely.`
-                              )
-                            }
-                          >
-                            📦 Pack Away
-                          </button>
-                        </>
-                      );
-                    })()}
-
-                    {expandLabel && data.catalog.expandPlotCost > 0 && (
-                      <button
-                        type="button"
-                        className="sub-chip"
-                        disabled={busy || data.wallet.pocketCoins < data.catalog.expandPlotCost}
-                        onClick={() =>
-                          void postAction({ action: "expand_plot" }, `Expanded to ${data.catalog.nextExpandSize === 22 ? "6×4" : "5×4"}!`)
-                        }
-                      >
-                        {expandLabel} ({data.catalog.expandPlotCost}🪙)
-                      </button>
-                    )}
-                  </div>
+              {toast && (
+                <div className="farm-float-pill farm-float-pill--success" role="status">
+                  {toast}
                 </div>
               )}
-
-              {data.zones && (
-                <FarmZonesPanel
-                  rowsCount={data.farm.rows}
-                  unlocks={data.farm.unlocks}
-                  zones={data.zones}
-                  busy={busy}
-                  onZoneAction={postAction}
-                />
-              )}
-            </>
+            </div>
           )}
+
+          {/* Contextual click-to-act overlay popup */}
+          {data &&
+            !data.policy.quietModeActive &&
+            !data.capReached &&
+            movingFromIdx === null &&
+            selectedIdx !== null && (
+              <FarmTileOverlay
+                selectedHouse={selectedHouse}
+                selectedTile={selectedTile}
+                selectedRow={selectedRow}
+                houseLevel={data.farm.houseLevel}
+                nextHouseGoal={nextHouseGoal}
+                expandLabel={expandLabel}
+                expandPlotCost={data.catalog.expandPlotCost}
+                nextExpandSize={data.catalog.nextExpandSize}
+                wallet={data.wallet}
+                crops={data.catalog.crops}
+                waterBuyCost={data.catalog.waterBuyCost}
+                unplacedItems={data.farm.unplacedItems}
+                unlocks={data.farm.unlocks}
+                zones={data.zones}
+                busy={busy}
+                onAction={postAction}
+                onStartMove={(idx) => {
+                  setSelectedIdx(null);
+                  setMovingFromIdx(idx);
+                }}
+                onOpenMiniBurst={(idx) => {
+                  setSelectedIdx(null);
+                  setMiniBurstTileIdx(idx);
+                }}
+                onClose={() => setSelectedIdx(null)}
+              />
+            )}
         </div>
       </section>
 
@@ -653,20 +438,21 @@ export function FarmApp() {
         />
       )}
 
-      {showMiniBurst && selectedTile && (
+      {miniBurstTileIdx !== null && (
         <MiniBurstModal
           yearGroup={yearGroup}
           onComplete={(correct, total) => {
-            if (correct >= 2) {
+            const tileIdx = miniBurstTileIdx;
+            if (correct >= 2 && tileIdx !== null) {
               void postAction({
                 action: "mini_burst_advance",
-                tileIndex: selectedTile.index,
+                tileIndex: tileIdx,
                 correct,
                 total,
               });
             }
           }}
-          onClose={() => setShowMiniBurst(false)}
+          onClose={() => setMiniBurstTileIdx(null)}
         />
       )}
 

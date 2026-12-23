@@ -71,57 +71,61 @@ export function GrownUpGateModal({ onSuccess, onClose }: GrownUpGateModalProps) 
 
   return (
     <div className="farm-modal-backdrop" role="dialog" aria-modal="true" aria-label="Grown-Up Gate">
-      <div className="farm-modal-card" style={{ maxWidth: 420, textAlign: "center" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div className="farm-modal-card">
+        <div className="farm-modal-head">
           <h2 style={{ margin: 0, fontSize: "1.18rem" }}>Ask a Grown-Up (+20 mins)</h2>
           <button type="button" className="sub-chip" onClick={onClose}>
             Close
           </button>
         </div>
 
-        <p style={{ margin: 0, color: "#475569", fontSize: "0.9rem", fontWeight: 700 }}>
-          At home only: hold to verify, then answer a quick adult check to unlock 20 extra minutes on the farm today.
-        </p>
+        <div className="farm-modal-body farm-modal-body--centered">
+          <div style={{ width: "100%", maxWidth: 380, display: "flex", flexDirection: "column", gap: 14 }}>
+            <p style={{ margin: 0, color: "#475569", fontSize: "0.9rem", fontWeight: 700 }}>
+              At home only: hold to verify, then answer a quick adult check to unlock 20 extra minutes on the farm today.
+            </p>
 
-        {error && (
-          <div style={{ background: "#fef2f2", color: "#991b1b", padding: "8px 12px", borderRadius: 10, fontWeight: 700, fontSize: "0.86rem" }}>
-            {error}
+            {error && (
+              <div style={{ background: "#fef2f2", color: "#991b1b", padding: "8px 12px", borderRadius: 10, fontWeight: 700, fontSize: "0.86rem" }}>
+                {error}
+              </div>
+            )}
+
+            <button
+              type="button"
+              className="btn-secondary farm-hold-btn"
+              onPointerDown={startHold}
+              onPointerUp={stopHold}
+              onPointerLeave={stopHold}
+              onPointerCancel={stopHold}
+              disabled={unlocked}
+            >
+              <span className="farm-hold-progress" style={{ width: `${holdPct}%` }} aria-hidden="true" />
+              <span style={{ position: "relative" }}>
+                {unlocked ? "✓ Verified" : "Hold for 2 seconds"}
+              </span>
+            </button>
+
+            <form onSubmit={(e) => void handleSubmit(e)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              <label style={{ fontWeight: 800, fontSize: "1.1rem" }}>
+                What is {problem.a} × {problem.b}?
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  className="pupil-gate-input"
+                  style={{ marginTop: 8 }}
+                  value={answer}
+                  onChange={(e) => setAnswer(e.target.value)}
+                  placeholder="Answer"
+                  required
+                />
+              </label>
+              <button type="submit" className="btn-primary" disabled={busy || !unlocked}>
+                {busy ? "Unlocking…" : "Unlock +20 Minutes Today"}
+              </button>
+            </form>
           </div>
-        )}
-
-        <button
-          type="button"
-          className="btn-secondary farm-hold-btn"
-          onPointerDown={startHold}
-          onPointerUp={stopHold}
-          onPointerLeave={stopHold}
-          onPointerCancel={stopHold}
-          disabled={unlocked}
-        >
-          <span className="farm-hold-progress" style={{ width: `${holdPct}%` }} aria-hidden="true" />
-          <span style={{ position: "relative" }}>
-            {unlocked ? "✓ Verified" : "Hold for 2 seconds"}
-          </span>
-        </button>
-
-        <form onSubmit={(e) => void handleSubmit(e)} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          <label style={{ fontWeight: 800, fontSize: "1.1rem" }}>
-            What is {problem.a} × {problem.b}?
-            <input
-              type="text"
-              inputMode="numeric"
-              className="pupil-gate-input"
-              style={{ marginTop: 8 }}
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              placeholder="Answer"
-              required
-            />
-          </label>
-          <button type="submit" className="btn-primary" disabled={busy || !unlocked}>
-            {busy ? "Unlocking…" : "Unlock +20 Minutes Today"}
-          </button>
-        </form>
+        </div>
       </div>
     </div>
   );

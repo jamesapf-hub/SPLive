@@ -174,56 +174,60 @@ export function MiniBurstModal({ yearGroup, onComplete, onClose }: MiniBurstModa
 
   return (
     <div className="farm-modal-backdrop" role="dialog" aria-modal="true" aria-label="3-Question Growth Mini-Burst">
-      <div className="farm-modal-card" style={{ maxWidth: 460, textAlign: "center" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div className="farm-modal-card">
+        <div className="farm-modal-head">
           <h2 style={{ margin: 0, fontSize: "1.2rem" }}>⚡ Grow with 3 Questions</h2>
           <button type="button" className="sub-chip" onClick={onClose}>
             Close
           </button>
         </div>
 
-        {!questions ? (
-          <p style={{ margin: "16px 0", fontWeight: 700, color: "#64748b" }}>
-            Picking 3 questions for you…
-          </p>
-        ) : done ? (
-          <>
-            <p style={{ fontSize: "1.2rem", fontWeight: 800, margin: "8px 0" }}>
-              You got {correctCount} / {questions.length}!
-            </p>
-            <p style={{ margin: 0, color: "#475569", fontWeight: 700 }}>
-              {correctCount >= 2
-                ? "🌱 Your crop grew a stage!"
-                : "Nice try! Get 2 out of 3 right to grow the crop."}
-            </p>
-            <button type="button" className="btn-primary" onClick={onClose}>
-              Back to Farm
-            </button>
-          </>
-        ) : (
-          <>
-            <p style={{ margin: 0, fontWeight: 800, color: "#64748b" }}>
-              Question {index + 1} of {questions.length} · Get 2/3 right to grow!
-              {targetedCount > 0 ? " · Smart Practice" : ""}
-            </p>
-            <div style={{ fontSize: "1.5rem", fontWeight: 900, padding: "12px 0" }}>
-              {questions[index].prompt}
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              {questions[index].choices.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  className="btn-secondary"
-                  style={{ fontSize: "1.15rem", padding: "14px 10px" }}
-                  onClick={() => handlePick(c)}
-                >
-                  {c}
+        <div className="farm-modal-body farm-modal-body--centered">
+          <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", gap: 14 }}>
+            {!questions ? (
+              <p style={{ margin: "16px 0", fontWeight: 700, color: "#64748b" }}>
+                Picking 3 questions for you…
+              </p>
+            ) : done ? (
+              <>
+                <p style={{ fontSize: "1.2rem", fontWeight: 800, margin: "8px 0" }}>
+                  You got {correctCount} / {questions.length}!
+                </p>
+                <p style={{ margin: 0, color: "#475569", fontWeight: 700 }}>
+                  {correctCount >= 2
+                    ? "🌱 Your crop grew a stage!"
+                    : "Nice try! Get 2 out of 3 right to grow the crop."}
+                </p>
+                <button type="button" className="btn-primary" onClick={onClose}>
+                  Back to Farm
                 </button>
-              ))}
-            </div>
-          </>
-        )}
+              </>
+            ) : (
+              <>
+                <p style={{ margin: 0, fontWeight: 800, color: "#64748b" }}>
+                  Question {index + 1} of {questions.length} · Get 2/3 right to grow!
+                  {targetedCount > 0 ? " · Smart Practice" : ""}
+                </p>
+                <div style={{ fontSize: "1.5rem", fontWeight: 900, padding: "12px 0" }}>
+                  {questions[index].prompt}
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  {questions[index].choices.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      className="btn-secondary"
+                      style={{ fontSize: "1.15rem", padding: "14px 10px" }}
+                      onClick={() => handlePick(c)}
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

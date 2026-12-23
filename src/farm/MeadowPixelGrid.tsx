@@ -55,7 +55,7 @@ export function spriteForTile(tile: MeadowTile): string {
   return `/farm/tiles/${crop}-ripe.png`;
 }
 
-function seasonClassForDate(): string {
+export function seasonClassForDate(): string {
   const s = detectSeasonForDate();
   if (s === "stargazing" || s === "winter") return "farm-season--winter";
   if (s === "backtoschool" || s === "halloween" || s === "sparklers") return "farm-season--autumn";
@@ -101,29 +101,18 @@ export function MeadowPixelGrid({
   onSelectHouse,
 }: MeadowPixelGridProps) {
   const hasFence = unlocks.includes("fence");
-  const seasonCls = seasonClassForDate();
   const isMoving = movingFromIndex !== null;
 
   return (
-    <div className={`farm-world ${seasonCls}`} role="group" aria-label="My Farmyard meadow">
-      {/* Slim scenic countryside treeline rim */}
-      <div className="farm-horizon">
-        <img
-          src="/farm/horizon.png"
-          alt=""
-          aria-hidden="true"
-          className="farm-horizon-bg"
-          draggable={false}
-        />
-      </div>
-
-      {/* Flush Placeable Tile Grid with Farmhouse integrated in the top-left 2×1 corner */}
-      <div className="farm-grid-stage">
+    <div className="farm-grid-stage" role="group" aria-label="My Farmyard meadow">
+      <div className="farm-grid-canvas">
         <div
           className={`farm-grid ${hasFence ? "farm-grid--fenced" : ""}`}
           style={{
             gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+            ["--farm-cols" as string]: cols,
+            ["--farm-rows" as string]: rows,
           }}
         >
           <button
