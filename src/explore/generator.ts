@@ -1,3 +1,4 @@
+import { pickSmartQuestions } from "../shared/questionHistory";
 import { GEOGRAPHY_QUESTIONS } from "./geographyData";
 import { HISTORY_QUESTIONS } from "./historyData";
 import { LANGUAGES_QUESTIONS } from "./languagesData";
@@ -32,7 +33,8 @@ export function generateExploreQuestions(
   count = 8,
   rng: () => number = cryptoRng,
   allowedTopics?: readonly ExploreTopicId[],
-  year?: number
+  year?: number,
+  historyBucket: string | null = null
 ): ExploreQuestion[] {
   let pool: ExploreQuestion[];
   if (subject === "science") pool = SCIENCE_QUESTIONS;
@@ -66,17 +68,23 @@ export function generateExploreQuestions(
     const yearMatched = pool.filter((q) => !q.years || q.years.includes(year));
     const target = Math.min(count, pool.length);
     if (yearMatched.length >= target) {
-      selected = shuffle(yearMatched, rng).slice(0, target);
+      selected = pickSmartQuestions(yearMatched, target, (q) => q.id, historyBucket, rng);
     } else {
       const matchedIds = new Set(yearMatched.map((q) => q.id));
       const extras = pool.filter((q) => !matchedIds.has(q.id));
       selected = [
-        ...shuffle(yearMatched, rng),
-        ...shuffle(extras, rng).slice(0, Math.max(0, target - yearMatched.length)),
+        ...pickSmartQuestions(yearMatched, yearMatched.length, (q) => q.id, historyBucket, rng),
+        ...pickSmartQuestions(
+          extras,
+          Math.max(0, target - yearMatched.length),
+          (q) => q.id,
+          historyBucket,
+          rng
+        ),
       ];
     }
   } else {
-    selected = shuffle(pool, rng).slice(0, Math.min(count, pool.length));
+    selected = pickSmartQuestions(pool, count, (q) => q.id, historyBucket, rng);
   }
 
   return selected.map((q) => ({ ...q, choices: shuffle(q.choices, rng) }));

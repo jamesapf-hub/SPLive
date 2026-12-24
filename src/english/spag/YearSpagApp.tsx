@@ -6,6 +6,7 @@ import { StartActionBar } from "../../shared/StartActionBar";
 import { copyShareUrl } from "../../shared/shareLink";
 import { WorksheetModal } from "../../shared/WorksheetModal";
 import { recordLocalMastery } from "../../shared/localMastery";
+import { recordQuestionOutcome } from "../../shared/questionHistory";
 import {
   loadA11yPrefs,
   speakQuestionText,
@@ -111,7 +112,7 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
         ? generateCewDrill(year === 2 ? 2 : 1, 10)
         : topic === "cew_affixes" && year === 2
           ? generateCewDrill(2, 10)
-          : generateYearSpag(year as SpagYear, topic, 10);
+          : generateYearSpag(year as SpagYear, topic, 10, undefined, `spag-y${year}`);
     setQuestions(qs);
     setIndex(0);
     setSelected(null);
@@ -133,6 +134,7 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
     const ok = pick === q.answer;
     setChecked(ok);
     recordLocalMastery(year, q.topic, q.topic.replace(/_/g, " "), ok);
+    recordQuestionOutcome(`spag-y${year}`, q.id, ok);
     setResults((prev) => [...prev, { q, user: pick, ok }]);
   };
 

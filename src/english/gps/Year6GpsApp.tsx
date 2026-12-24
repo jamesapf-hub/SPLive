@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { recordSkillBatch } from "../../shared/schoolSession";
+import { recordQuestionOutcome } from "../../shared/questionHistory";
 import { usePwa } from "../../shared/usePwa";
 import { GpsQuestionCard } from "./components/GpsQuestionCard";
 import { GpsResultsScreen } from "./components/GpsResultsScreen";
@@ -156,6 +157,7 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
       for (const a of nextAttempts) {
         if (a.question.kind !== "self_mark") {
           cur = recordGpsDomainResult(cur, a.question.domain, a.correct);
+          recordQuestionOutcome("gps-y6", a.question.id, a.correct);
         }
       }
       return cur;
@@ -254,16 +256,19 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
 
     const label =
       GPS_PRACTICE_GROUPS.find((g) => g.id === practiceGroup)?.label ?? "Quick-Fire SPaG";
-    launchPractice(generateGpsPractice(practiceGroup, 10), label);
+    launchPractice(generateGpsPractice(practiceGroup, 10, undefined, "gps-y6"), label);
   }, [launchPractice, mode, practiceGroup, selectedPaper]);
 
   const handleDrillDomain = (domain: GpsDomain) => {
-    launchPractice(generateGpsByDomains([domain], 10), `${GPS_DOMAIN_META[domain].label} Practice`);
+    launchPractice(
+      generateGpsByDomains([domain], 10, undefined, "gps-y6"),
+      `${GPS_DOMAIN_META[domain].label} Practice`
+    );
   };
 
   const handlePracticeWeak = (domains: GpsDomain[]) => {
     if (domains.length === 0) return;
-    launchPractice(generateGpsByDomains(domains, 10), "Weak Topics Practice");
+    launchPractice(generateGpsByDomains(domains, 10, undefined, "gps-y6"), "Weak Topics Practice");
   };
 
   const currentQuestion = questions[currentIndex];
@@ -284,6 +289,7 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
       : diagnoseGpsMistake(currentQuestion, currentDraft) ?? undefined;
     setCheckedPractice({ ...res, mistakeHint });
     setTracker((prev) => recordGpsDomainResult(prev, currentQuestion.domain, res.correct));
+    recordQuestionOutcome("gps-y6", currentQuestion.id, res.correct);
     setPracticeAttempts((prev) => [
       ...prev,
       {
@@ -301,6 +307,7 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
     const res = { correct, marksAwarded: correct ? currentQuestion.marks : 0 };
     setCheckedPractice(res);
     setTracker((prev) => recordGpsDomainResult(prev, currentQuestion.domain, correct));
+    recordQuestionOutcome("gps-y6", currentQuestion.id, correct);
     setPracticeAttempts((prev) => [
       ...prev,
       {

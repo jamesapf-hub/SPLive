@@ -127,8 +127,16 @@ describe("Original SATs-format KS2 GPS Paper 1 & Paper 2", () => {
 });
 
 describe("GPS quick-fire bank & generators", () => {
-  it("every question in GPS_PRACTICE_BANK passes its canonical answer", () => {
-    expect(GPS_PRACTICE_BANK.length).toBeGreaterThanOrEqual(35);
+  it("every question in expanded GPS_PRACTICE_BANK (105+) passes its canonical answer with unique IDs", () => {
+    expect(GPS_PRACTICE_BANK.length).toBeGreaterThanOrEqual(105);
+    const allIds = [...PAPER1_GPS_SET_A, ...GPS_PRACTICE_BANK].map((q) => q.id);
+    expect(new Set(allIds).size).toBe(allIds.length);
+    for (const dom of ALL_GPS_DOMAINS) {
+      expect(
+        GPS_PRACTICE_BANK.filter((q) => q.domain === dom).length,
+        `domain ${dom}`
+      ).toBeGreaterThanOrEqual(12);
+    }
     for (const q of GPS_PRACTICE_BANK) {
       assertQuestionValid(q);
     }

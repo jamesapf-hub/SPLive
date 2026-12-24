@@ -17,6 +17,7 @@ import {
 } from "../shared/a11y";
 import { useSchoolCurriculumMap } from "../shared/schoolCurriculum";
 import { recordSkillBatch } from "../shared/schoolSession";
+import { recordQuestionOutcome } from "../shared/questionHistory";
 import { YEAR_THEME, type SchoolYear } from "../shared/yearMeta";
 import {
   EXPLORE_TOPICS,
@@ -177,7 +178,16 @@ export function ExploreApp({
   const startSubject = (sub: ExploreSubject) => {
     setSubject(sub);
     setQuestions(
-      generateExploreQuestions(sub, stage, safeLanguage, 8, undefined, allowedTopics, selectedYear)
+      generateExploreQuestions(
+        sub,
+        stage,
+        safeLanguage,
+        8,
+        undefined,
+        allowedTopics,
+        selectedYear,
+        `explore-y${selectedYear}-${sub}`
+      )
     );
     setIndex(0);
     setSelected(null);
@@ -192,6 +202,7 @@ export function ExploreApp({
     setSelected(pick);
     const ok = pick === q.answer;
     setChecked(ok);
+    recordQuestionOutcome(`explore-y${selectedYear}-${subject}`, q.id, ok);
     setResults((prev) => [...prev, { q, ok }]);
   };
 

@@ -12,6 +12,7 @@ import {
   type A11yPrefs,
 } from "../shared/a11y";
 import { recordSkillBatch } from "../shared/schoolSession";
+import { recordQuestionOutcome } from "../shared/questionHistory";
 import { TONAL_BTN_SHADOW } from "../shared/yearMeta";
 import { generateElevenPlusQuestions } from "./generator";
 import { NvrDiagram, NvrTileSvg } from "./nvrSvg";
@@ -101,7 +102,9 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
   }, [phase, results, topic, mode]);
 
   const start = () => {
-    setQuestions(generateElevenPlusQuestions(topic, mode === "mock" ? 12 : 10));
+    setQuestions(
+      generateElevenPlusQuestions(topic, mode === "mock" ? 12 : 10, undefined, "elevenplus-vr")
+    );
     setIndex(0);
     setSelected(null);
     setChecked(null);
@@ -116,6 +119,9 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
     setSelected(pick);
     const ok = pick === q.answerIndex;
     setChecked(ok);
+    if (q.topic === "vr_words") {
+      recordQuestionOutcome("elevenplus-vr", q.id, ok);
+    }
     setResults((prev) => [...prev, { q, ok }]);
   };
 

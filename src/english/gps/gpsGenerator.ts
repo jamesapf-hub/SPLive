@@ -1,3 +1,5 @@
+import { pickSmartQuestions } from "../../shared/questionHistory";
+import { GPS_PRACTICE_EXTRA } from "./gpsPracticeExtra";
 import { PAPER1_GPS_SET_A } from "./paper1SetA";
 import { GPS_PRACTICE_GROUPS, type GpsDomain, type GpsPracticeGroup, type GpsQuestion } from "./types";
 
@@ -20,7 +22,7 @@ function shuffle<T>(arr: readonly T[], rng: () => number): T[] {
  * Fresh quick-fire KS2 GPS practice bank (100% auto-markable across all 7 domains G1–G7).
  * Distinct from the official 2026 paper so children can drill repeatedly without memorising it.
  */
-export const GPS_PRACTICE_BANK: GpsQuestion[] = [
+const BASE_GPS_PRACTICE_BANK: GpsQuestion[] = [
   // G1: Word Classes
   {
     id: "pg-g1-1", number: 1, marks: 1, domain: "G1", kind: "tap_words", source: "Practice Generator",
@@ -401,27 +403,54 @@ export const GPS_PRACTICE_BANK: GpsQuestion[] = [
   },
 ];
 
+export const GPS_PRACTICE_BANK: GpsQuestion[] = [
+  ...BASE_GPS_PRACTICE_BANK,
+  ...GPS_PRACTICE_EXTRA,
+];
+
+function shuffleChoiceOptions(q: GpsQuestion, rng: () => number): GpsQuestion {
+  if (q.kind !== "choice") return q;
+  const order = shuffle(
+    q.options.map((_, i) => i),
+    rng
+  );
+  const options = order.map((oldIdx) => q.options[oldIdx]);
+  const correctIndex = order.indexOf(q.correctIndex);
+  let optionHints: Record<number, string> | undefined;
+  if (q.optionHints) {
+    optionHints = {};
+    order.forEach((oldIdx, newIdx) => {
+      const hint = q.optionHints?.[oldIdx];
+      if (hint) optionHints![newIdx] = hint;
+    });
+  }
+  return { ...q, options, correctIndex, ...(optionHints ? { optionHints } : {}) };
+}
+
 export function generateGpsPractice(
   group: GpsPracticeGroup,
   count = 10,
-  rng: () => number = cryptoRng
+  rng: () => number = cryptoRng,
+  historyBucket: string | null = null
 ): GpsQuestion[] {
   const cfg = GPS_PRACTICE_GROUPS.find((g) => g.id === group) ?? GPS_PRACTICE_GROUPS[0];
   const pool = GPS_PRACTICE_BANK.filter((q) => cfg.domains.includes(q.domain));
-  const picked = shuffle(pool, rng).slice(0, Math.min(count, pool.length));
-  return picked.map((q, i) => ({ ...q, number: i + 1 }));
+  const picked = pickSmartQuestions(pool, count, (q) => q.id, historyBucket, rng);
+  return picked.map((q, i) => ({ ...shuffleChoiceOptions(q, rng), number: i + 1 }));
 }
 
 export function generateGpsByDomains(
   domains: GpsDomain[],
   count = 10,
-  rng: () => number = cryptoRng
+  rng: () => number = cryptoRng,
+  historyBucket: string | null = null
 ): GpsQuestion[] {
   const pool = GPS_PRACTICE_BANK.filter((q) => domains.includes(q.domain));
   const source = pool.length > 0 ? pool : GPS_PRACTICE_BANK;
-  return shuffle(source, rng)
-    .slice(0, Math.min(count, source.length))
-    .map((q, i) => ({ ...q, number: i + 1 }));
+  return pickSmartQuestions(source, count, (q) => q.id, historyBucket, rng).map((q, i) => ({
+    ...shuffleChoiceOptions(q, rng),
+    number: i + 1,
+  }));
 }
 
 export function generateGpsMiniMock(rng: () => number = cryptoRng): GpsQuestion[] {

@@ -1,6 +1,11 @@
+import { pickSmartQuestions } from "../../shared/questionHistory";
 import { YEAR_1_CEW, YEAR_2_CEW } from "./cewData";
 import { SPAG_BANK_LOWER } from "./spagBankLower";
 import { SPAG_BANK_UPPER } from "./spagBankUpper";
+import { SPAG_BANK_Y2_EXTRA } from "./spagBankYear2Extra";
+import { SPAG_BANK_Y3_EXTRA } from "./spagBankYear3Extra";
+import { SPAG_BANK_Y4_EXTRA } from "./spagBankYear4Extra";
+import { SPAG_BANK_Y5_EXTRA } from "./spagBankYear5Extra";
 import type { SpagQuestion, SpagTopic, SpagYear } from "./types";
 
 function cryptoRng(): number {
@@ -18,33 +23,39 @@ function shuffle<T>(arr: readonly T[], rng: () => number): T[] {
   return out;
 }
 
-const ALL_SPAG: SpagQuestion[] = [...SPAG_BANK_LOWER, ...SPAG_BANK_UPPER];
+export const ALL_SPAG_QUESTIONS: SpagQuestion[] = [
+  ...SPAG_BANK_LOWER,
+  ...SPAG_BANK_UPPER,
+  ...SPAG_BANK_Y2_EXTRA,
+  ...SPAG_BANK_Y3_EXTRA,
+  ...SPAG_BANK_Y4_EXTRA,
+  ...SPAG_BANK_Y5_EXTRA,
+];
 
 export function generateYearSpag(
   year: SpagYear,
   topic: SpagTopic = "mixed",
   count = 10,
-  rng: () => number = cryptoRng
+  rng: () => number = cryptoRng,
+  historyBucket: string | null = null
 ): SpagQuestion[] {
-  const exactYear = ALL_SPAG.filter((q) => q.year === year);
+  const exactYear = ALL_SPAG_QUESTIONS.filter((q) => q.year === year);
   const filtered =
     topic === "mixed" ? exactYear : exactYear.filter((q) => q.topic === topic);
   const basePool = filtered.length > 0 ? filtered : exactYear;
-  const picked = shuffle(basePool, rng);
+  const picked = pickSmartQuestions(basePool, count, (q) => q.id, historyBucket, rng);
 
-  // If topic bank has fewer than `count`, pad from same year or neighbouring year
-  const out: SpagQuestion[] = [];
-  for (const q of picked) {
-    if (out.length >= count) break;
-    out.push({ ...q, choices: shuffle(q.choices, rng) });
-  }
+  const out: SpagQuestion[] = picked.map((q) => ({ ...q, choices: shuffle(q.choices, rng) }));
   if (out.length < count) {
-    const fallback = shuffle(
-      exactYear.filter((q) => !out.some((o) => o.id === q.id)),
+    const usedIds = new Set(out.map((o) => o.id));
+    const fallback = pickSmartQuestions(
+      exactYear.filter((q) => !usedIds.has(q.id)),
+      count - out.length,
+      (q) => q.id,
+      historyBucket,
       rng
     );
     for (const q of fallback) {
-      if (out.length >= count) break;
       out.push({ ...q, choices: shuffle(q.choices, rng) });
     }
   }
