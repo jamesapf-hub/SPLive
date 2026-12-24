@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { A11yBar } from "../../shared/A11yBar";
 import { InstallShareRow } from "../../shared/InstallShareRow";
 import { PageHeader } from "../../shared/PageHeader";
@@ -15,7 +15,6 @@ import {
 import {
   READING_PASSAGES,
   cleanReadingToken,
-  getReadingDomainMeta,
   getReadingPassagesForYear,
   type ReadingCategory,
   type ReadingPassage,
@@ -73,6 +72,40 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   const [checked, setChecked] = useState<boolean | null>(null);
   const [scores, setScores] = useState<Array<{ qPrompt: string; ok: boolean }>>([]);
   const [satsMockMode, setSatsMockMode] = useState(false);
+  const passageScrollRef = useRef<HTMLDivElement | HTMLParagraphElement | null>(null);
+  const [hasMorePassage, setHasMorePassage] = useState(false);
+
+  const updatePassageScroll = useCallback(() => {
+    const el = passageScrollRef.current;
+    if (!el) {
+      setHasMorePassage(false);
+      return;
+    }
+    setHasMorePassage(el.scrollHeight - el.scrollTop - el.clientHeight > 6);
+  }, []);
+
+  useEffect(() => {
+    if (phase !== "active") {
+      setHasMorePassage(false);
+      return undefined;
+    }
+    const el = passageScrollRef.current;
+    if (!el) {
+      setHasMorePassage(false);
+      return undefined;
+    }
+    el.scrollTop = 0;
+    updatePassageScroll();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(updatePassageScroll) : null;
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [phase, passage.id, qIdx, updatePassageScroll]);
+
+  useEffect(() => {
+    if (phase !== "active") return;
+    const raf = window.requestAnimationFrame(updatePassageScroll);
+    return () => window.cancelAnimationFrame(raf);
+  }, [phase, checked, updatePassageScroll]);
 
   useEffect(() => {
     return () => stopReadingAudio();
@@ -411,52 +444,67 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                 </p>
               )}
 
-              {q.kind === "yes_no" && q.sentence ? (
-                <p className="reading-text reading-text--sentence">{q.sentence}</p>
-              ) : q.kind === "find_word" ? (
-                <div className="gps-sentence-tokens reading-tokens" role="group" aria-label="Tap a word in the passage">
-                  {tokens.map((tok, i) => {
-                    const picked = wordIdx === i;
-                    const match = isTokenCorrect(i);
-                    const showOk = checked !== null && match;
-                    const showBad = checked !== null && picked && !match;
-                    return (
-                      <button
-                        key={i}
-                        type="button"
-                        disabled={checked !== null}
-                        className={`gps-word-btn${picked && checked === null ? " reading-word--selected" : ""}${
-                          showOk ? " gps-word-btn--ok" : ""
-                        }${showBad ? " gps-word-btn--bad" : ""}`}
-                        onClick={() => setWordIdx(i)}
-                      >
-                        {tok}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="reading-text">{passage.text}</p>
-              )}
+              <div className="reading-scroll-wrap">
+                {q.kind === "yes_no" && q.sentence ? (
+                  <p
+                    ref={(node) => {
+                      passageScrollRef.current = node;
+                    }}
+                    onScroll={updatePassageScroll}
+                    className="reading-text reading-text--sentence"
+                  >
+                    {q.sentence}
+                  </p>
+                ) : q.kind === "find_word" ? (
+                  <div
+                    ref={(node) => {
+                      passageScrollRef.current = node;
+                    }}
+                    onScroll={updatePassageScroll}
+                    className="gps-sentence-tokens reading-tokens"
+                    role="group"
+                    aria-label="Tap a word in the passage"
+                  >
+                    {tokens.map((tok, i) => {
+                      const picked = wordIdx === i;
+                      const match = isTokenCorrect(i);
+                      const showOk = checked !== null && match;
+                      const showBad = checked !== null && picked && !match;
+                      return (
+                        <button
+                          key={i}
+                          type="button"
+                          disabled={checked !== null}
+                          className={`gps-word-btn${picked && checked === null ? " reading-word--selected" : ""}${
+                            showOk ? " gps-word-btn--ok" : ""
+                          }${showBad ? " gps-word-btn--bad" : ""}`}
+                          onClick={() => setWordIdx(i)}
+                        >
+                          {tok}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <p
+                    ref={(node) => {
+                      passageScrollRef.current = node;
+                    }}
+                    onScroll={updatePassageScroll}
+                    className="reading-text"
+                  >
+                    {passage.text}
+                  </p>
+                )}
+                {hasMorePassage && (
+                  <div className="reading-scroll-cue" aria-hidden="true">
+                    <span>Scroll ↓</span>
+                  </div>
+                )}
+              </div>
             </div>
 
             <div className="reading-q-pane">
-              {(() => {
-                const domainMeta = getReadingDomainMeta(q.domain, passage.year);
-                return (
-                  <span
-                    className="y6-domain-tag"
-                    style={{
-                      alignSelf: "flex-start",
-                      backgroundColor: `${domainMeta.color}18`,
-                      color: domainMeta.color,
-                    }}
-                  >
-                    {domainMeta.label}
-                  </span>
-                );
-              })()}
-
               <div className="reading-prompt-row">
                 <p className="gps-prompt">{q.prompt}</p>
                 <button
