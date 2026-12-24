@@ -5755,7 +5755,7 @@ body.a11y-wide {
 }
 
 .hub-grid--four {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 
@@ -6967,6 +6967,43 @@ body:has(.reading-card) #seasonal-canvas {
   justify-content: flex-end;
 }
 
+.hub-card--icon-tile {
+  width: 100%;
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: minmax(min-content, 0.92fr) minmax(min-content, 1.08fr);
+  justify-items: center;
+  align-content: stretch;
+  row-gap: clamp(6px, 1.1dvh, 10px);
+  padding: clamp(10px, 1.8dvh, 22px) clamp(8px, 1.5vw, 18px);
+}
+
+.hub-card--icon-tile > .hub-icon-box {
+  align-self: end;
+}
+
+.hub-card--icon-tile > .hub-card-text {
+  align-self: start;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(2px, 0.45dvh, 5px);
+}
+
+.hub-card--icon-tile .hub-card-title {
+  font-size: clamp(0.84rem, min(9cqi, 2.35dvh), 1.55rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.hub-card--icon-tile .hub-card-sub {
+  font-size: clamp(0.72rem, min(6.8cqi, 1.5dvh), 0.94rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
 .hub-card--icon-tile:hover {
   border-color: var(--blast-hover, var(--blue-dark)) !important;
 }
@@ -6983,7 +7020,7 @@ body:has(.reading-card) #seasonal-canvas {
 .hub-grid--five .hub-card--icon-tile,
 .hub-grid--six .hub-card--icon-tile {
   gap: clamp(4px, 0.8dvh, 8px);
-  padding: clamp(10px, 1.6dvh, 18px) clamp(10px, 1.8vw, 18px);
+  padding: clamp(10px, 1.6dvh, 18px) clamp(8px, 1.5vw, 18px);
 }
 
 .hub-grid--five .hub-icon-box,

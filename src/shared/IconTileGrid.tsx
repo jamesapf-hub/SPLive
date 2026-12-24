@@ -48,10 +48,12 @@ export function IconTileGrid({ items, ariaLabel }: IconTileGridProps) {
             <span className="hub-icon-box hub-icon-box--custom" aria-hidden="true">
               <TileIcon name={item.icon} />
             </span>
-            <span className="hub-card-title" style={{ color: item.accent }}>
-              {item.title}
+            <span className="hub-card-text">
+              <span className="hub-card-title" style={{ color: item.accent }}>
+                {item.title}
+              </span>
+              {item.sub && <span className="hub-card-sub">{item.sub}</span>}
             </span>
-            {item.sub && <span className="hub-card-sub">{item.sub}</span>}
           </>
         );
 
