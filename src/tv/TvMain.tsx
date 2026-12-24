@@ -118,7 +118,6 @@ function TvEntry() {
               bg: "#EFF6FF",
               border: "#BFDBFE",
               onClick: () => setMode("display"),
-              autoFocus: true,
             },
             {
               id: "remote",
