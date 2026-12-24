@@ -7185,8 +7185,8 @@ body:has(.reading-card) #seasonal-canvas {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: 10px;
+  padding: 8px 14px;
   border-radius: 14px;
   background: var(--surface-soft);
   border: 1.5px solid var(--border);
@@ -7194,13 +7194,14 @@ body:has(.reading-card) #seasonal-canvas {
 }
 
 .qrv-ring {
-  width: 56px;
-  height: 56px;
+  width: 48px;
+  height: 48px;
   display: block;
   flex-shrink: 0;
 }
 
 .qrv-hero-copy {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -7214,11 +7215,33 @@ body:has(.reading-card) #seasonal-canvas {
 }
 
 .qrv-meta {
+  display: none;
   margin: 2px 0 0;
   font-size: clamp(0.76rem, 1.35dvh, 0.86rem);
   font-weight: 700;
   color: var(--ink-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.qrv-meta-mobile {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.qrv-pct-mobile {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
 
 .qrv-list-wrap {
@@ -7475,6 +7498,53 @@ body:has(.reading-card) #seasonal-canvas {
 
 .qrv-secondary-link:hover {
   color: var(--ink);
+}
+
+@media (max-width: 639px) {
+  .qrv-row--bad .qrv-row-main {
+    flex-wrap: wrap;
+    row-gap: 3px;
+  }
+
+  .qrv-row--bad .qrv-row-left {
+    flex: 1 1 180px;
+  }
+
+  .qrv-row--bad .qrv-row-prompt {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  .qrv-row--bad .qrv-row-right {
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
+  }
+
+  .qrv-row--bad .qrv-ans-wrong,
+  .qrv-row--bad .qrv-ans-expected {
+    max-width: none;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+}
+
+@media (min-width: 640px) {
+  .qrv-meta {
+    display: block;
+  }
+
+  .qrv-meta-mobile,
+  .qrv-pct-mobile {
+    display: none;
+  }
+
+  .qrv-hero-copy {
+    flex: 0 1 auto;
+  }
 }
 
 /* iPad Portrait: 2 equal columns underneath horizontal summary bar */

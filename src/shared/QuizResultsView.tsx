@@ -229,6 +229,19 @@ export function QuizResultsView({
     .replace(/\s*[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]+$/gu, "")
     .trim();
   const resolvedMeta = metaLine ?? `${pct}%`;
+  const pctColor = pct >= 80 ? "#059669" : pct >= 50 ? "#B45309" : "#BE123C";
+  const pctPrefixRe = new RegExp(`^${pct}%\\s*[·•]\\s*`);
+  const strippedMeta = metaLine
+    ? metaLine.trim() === `${pct}%`
+      ? ""
+      : metaLine.trim().replace(pctPrefixRe, "").trim()
+    : "";
+  const missed = Math.max(0, total - score);
+  const mobileSubLine =
+    strippedMeta ||
+    (total > 0 && missed === 0
+      ? `All ${total} right!`
+      : `${score} right · ${missed} to check`);
   const isCopied = shareCopied ?? localCopied;
 
   const handleDefaultShare = async () => {
@@ -281,7 +294,11 @@ export function QuizResultsView({
               <div className="qrv-hero-copy">
                 <h2 className="qrv-heading">{resolvedHeading}</h2>
                 <p className="qrv-meta">{resolvedMeta}</p>
+                <p className="qrv-meta-mobile">{mobileSubLine}</p>
               </div>
+              <span className="qrv-pct-mobile" style={{ color: pctColor }} aria-hidden="true">
+                {pct}%
+              </span>
             </div>
 
             <div className="qrv-actions">
