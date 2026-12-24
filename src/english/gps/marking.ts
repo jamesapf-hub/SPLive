@@ -210,13 +210,33 @@ export function diagnoseGpsMistake(question: GpsQuestion, draft: GpsDraft): stri
             (acc) => cleanSpaces(acc).toLowerCase() === raw.toLowerCase()
           );
           if (ciMatch) {
-            return blank.hintOnCaseOrPunct ?? "Right words — check your capital letter at the start!";
+            return raw[0] !== ciMatch[0]
+              ? "Right words — remember the capital letter at the start!"
+              : "Right words — check your capital letters!";
           }
           const noPunctMatch = blank.accepted.find(
             (acc) => stripEndPunct(cleanSpaces(acc)).toLowerCase() === stripEndPunct(raw).toLowerCase()
           );
           if (noPunctMatch) {
-            return blank.hintOnCaseOrPunct ?? "Right words — check your capital letter and full stop at the end!";
+            const expectedClean = cleanSpaces(noPunctMatch);
+            const expectedBody = stripEndPunct(expectedClean);
+            const expectedPunct = expectedClean.slice(expectedBody.length);
+            const rawBody = stripEndPunct(raw);
+            const rawPunct = raw.slice(rawBody.length);
+            const caseMatches = expectedBody === rawBody;
+            const punctMatches = expectedPunct === rawPunct;
+            if (caseMatches && !punctMatches) {
+              if (expectedPunct === ".") return "Right words! Don't forget the full stop at the end.";
+              if (expectedPunct === "?") return "Right words! Don't forget the question mark at the end.";
+              if (expectedPunct === "!") return "Right words! Don't forget the exclamation mark at the end.";
+              return "Right words! Check the punctuation at the end.";
+            }
+            if (!caseMatches && punctMatches) {
+              return rawBody[0] !== expectedBody[0]
+                ? "Right words — remember the capital letter at the start!"
+                : "Right words — check your capital letters!";
+            }
+            return blank.hintOnCaseOrPunct ?? "Right words — check your capital letter and punctuation at the end!";
           }
         }
       }

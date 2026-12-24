@@ -178,6 +178,12 @@ describe("diagnoseGpsMistake", () => {
     const q28 = PAPER1_GPS_SET_A.find((q) => q.id === "gpsa-28")!;
     expect(diagnoseGpsMistake(q28, { texts: ["rain tapped gently on the skylight"] })).toMatch(/capital/i);
 
+    const activeVoice = GPS_PRACTICE_BANK.find((q) => q.id === "pg-g4-5")!;
+    const missingFullStopHint = diagnoseGpsMistake(activeVoice, { texts: ["The football smashed the window"] });
+    expect(missingFullStopHint).toMatch(/full stop/i);
+    expect(missingFullStopHint).not.toMatch(/capital/i);
+    expect(diagnoseGpsMistake(activeVoice, { texts: ["the football smashed the window"] })).toMatch(/capital/i);
+
     // Correct answer returns null.
     expect(diagnoseGpsMistake(q10, makeCorrectDraft(q10))).toBeNull();
   });

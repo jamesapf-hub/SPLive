@@ -145,7 +145,8 @@ body.exam-body {
   box-shadow: 0 18px 44px rgba(22, 163, 74, 0.22);
 }
 
-.card--answer-correct.card--rainbow::before {
+.card--answer-correct.card--rainbow::before,
+body[data-season] .card--answer-correct.card--rainbow::before {
   background: #16a34a;
 }
 
@@ -165,7 +166,8 @@ body.exam-body {
   box-shadow: 0 18px 44px rgba(239, 68, 68, 0.18);
 }
 
-.card--answer-wrong.card--rainbow::before {
+.card--answer-wrong.card--rainbow::before,
+body[data-season] .card--answer-wrong.card--rainbow::before {
   background: #ef4444;
 }
 
@@ -2588,10 +2590,25 @@ body.exam-body {
   transition: background-color 0.12s ease, border-color 0.12s ease;
 }
 
-.sub-chip:hover {
-  background: var(--blue-soft);
-  border-color: #93c5fd;
-  color: var(--blue-deep);
+@media (hover: hover) {
+  .sub-chip:hover:not(:disabled):not(.chip--active):not(.chip--teal):not(.chip--purple):not(.chip--indigo):not(.chip--orange):not(.chip--sky):not(.chip--amber):not(.chip--coral-active):not(.sub-chip--active):not(.y6-flag--on):not(.reading-tf-btn--ok):not(.reading-tf-btn--bad) {
+    background: var(--blue-soft);
+    border-color: #93c5fd;
+    color: var(--blue-deep);
+  }
+
+  .sub-chip.chip--active:hover,
+  .sub-chip.chip--teal:hover,
+  .sub-chip.chip--purple:hover,
+  .sub-chip.chip--indigo:hover,
+  .sub-chip.chip--orange:hover,
+  .sub-chip.chip--sky:hover,
+  .sub-chip.chip--amber:hover,
+  .sub-chip.chip--coral-active:hover,
+  .sub-chip.sub-chip--active:hover,
+  .sub-chip.y6-flag--on:hover {
+    filter: brightness(1.06);
+  }
 }
 
 .sub-chip--muted {
@@ -4926,9 +4943,9 @@ body.exam-body {
   padding: 3px 9px;
   font-size: 0.74rem;
   font-weight: 800;
-  background: #f0fdfa;
-  color: #0f766e;
-  border: 1.5px solid #99f6e4;
+  background: var(--surface-soft);
+  color: var(--ink-muted);
+  border: 1.5px solid var(--border);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -4947,9 +4964,9 @@ body.exam-body {
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(8px, 1.3dvh, 14px);
+  gap: clamp(10px, 1.5dvh, 16px);
   overflow-y: auto;
-  padding-right: 2px;
+  padding: 0 2px 4px 0;
 }
 
 .gps-prompt {
@@ -4981,11 +4998,10 @@ body.exam-body {
 }
 
 .gps-answer-area {
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 10px;
 }
 
@@ -5266,7 +5282,7 @@ body.exam-body {
 
 .gps-q-actions {
   margin-top: auto;
-  padding-top: 4px;
+  padding: 8px 0;
 }
 
 @media (min-width: 820px) {
