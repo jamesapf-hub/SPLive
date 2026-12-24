@@ -434,7 +434,6 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                       <button
                         type="button"
                         className={`btn-primary blast-start-btn${checked.ok ? " btn-primary--mint" : ""}`}
-                        style={!checked.ok ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                         onClick={next}
                       >
                         {isLast ? "See Results →" : "Next Question →"}
@@ -445,7 +444,6 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                       <button
                         type="button"
                         className="btn-primary btn-primary--confirm"
-                        style={{ background: theme.accent, boxShadow: TONAL_BTN_SHADOW }}
                         disabled={!input}
                         onClick={() => submitQuick(input)}
                       >

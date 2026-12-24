@@ -375,7 +375,6 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
                         <button
                           type="button"
                           className="btn-primary btn-primary--confirm"
-                          style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                           disabled={!selected}
                           onClick={() => handleConfirm()}
                         >
@@ -385,7 +384,6 @@ export function YearSpagApp({ year, cewOnly = false, onExit }: YearSpagAppProps)
                         <button
                           type="button"
                           className={`btn-primary${checked ? " btn-primary--mint" : ""}`}
-                          style={!checked && !isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                           onClick={next}
                         >
                           {isLast ? "See Results →" : "Next Question →"}

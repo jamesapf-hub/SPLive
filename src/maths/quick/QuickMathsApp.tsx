@@ -363,7 +363,7 @@ export function QuickMathsApp() {
                     <div className="y6-q-actions">
                       <button
                         type="button"
-                        className={`btn-primary ${checked ? "btn-primary--mint" : "btn-primary--sky"}`}
+                        className={`btn-primary${checked ? " btn-primary--mint" : ""}`}
                         onClick={next}
                       >
                         {isLast ? "See Results →" : "Next →"}
@@ -373,7 +373,7 @@ export function QuickMathsApp() {
                     <div className="y6-q-actions">
                       <button
                         type="button"
-                        className="btn-primary btn-primary--sky btn-primary--confirm"
+                        className="btn-primary btn-primary--confirm"
                         disabled={!input}
                         onClick={() => submitAnswer(input)}
                       >

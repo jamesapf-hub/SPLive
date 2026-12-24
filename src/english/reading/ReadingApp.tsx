@@ -592,7 +592,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                 {checked === null ? (
                   <button
                     type="button"
-                    className="btn-primary btn-primary--purple btn-primary--confirm"
+                    className="btn-primary btn-primary--confirm"
                     disabled={!canCheck}
                     onClick={check}
                   >
@@ -601,7 +601,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                 ) : (
                   <button
                     type="button"
-                    className={`btn-primary ${checked ? "btn-primary--mint" : "btn-primary--purple"}`}
+                    className={`btn-primary${checked ? " btn-primary--mint" : ""}`}
                     onClick={next}
                   >
                     {isLast ? "See Results →" : "Next Question →"}

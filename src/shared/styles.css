@@ -3741,9 +3741,11 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
   transition: border-color 120ms ease, background-color 120ms ease;
 }
 
-.y6-choice-btn:hover:not(:disabled) {
-  border-color: #6366f1;
-  background: #f5f3ff;
+@media (hover: hover) {
+  .y6-choice-btn:hover:not(:disabled):not(.y6-choice-btn--active):not(.gps-choice-btn--active) {
+    border-color: #93c5fd;
+    background: var(--blue-soft);
+  }
 }
 
 .y6-choice-btn--active {
@@ -4992,7 +4994,7 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
 .gps-underline {
   text-decoration: underline;
   text-decoration-thickness: 3px;
-  text-decoration-color: #0d9488;
+  text-decoration-color: var(--blue-dark);
   text-underline-offset: 4px;
   font-weight: 900;
 }
@@ -5012,9 +5014,9 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
 }
 
 .gps-choice-btn--active {
-  border-color: #0d9488;
-  background: #f0fdfa;
-  color: #115e59;
+  border-color: var(--blue-dark);
+  background: #eff6ff;
+  color: var(--blue-deep);
 }
 
 .gps-choice-btn--ok {
@@ -5065,14 +5067,16 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
   transition: border-color 120ms ease, background-color 120ms ease, transform 80ms ease;
 }
 
-.gps-word-btn:hover:not(:disabled):not(.gps-word-btn--selected) {
-  border-color: #14b8a6;
-  background: #f0fdfa;
+@media (hover: hover) {
+  .gps-word-btn:hover:not(:disabled):not(.gps-word-btn--selected) {
+    border-color: #93c5fd;
+    background: var(--blue-soft);
+  }
 }
 
 .gps-word-btn--selected {
-  border-color: #0d9488;
-  background: #0d9488;
+  border-color: var(--blue-dark);
+  background: var(--blue-dark);
   color: #ffffff;
 }
 
@@ -5121,16 +5125,18 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
   line-height: 1;
 }
 
-.gps-gap-btn:hover:not(:disabled):not(.gps-gap-btn--filled) {
-  border-color: #0d9488;
-  background: #f0fdfa;
-  color: #0f766e;
+@media (hover: hover) {
+  .gps-gap-btn:hover:not(:disabled):not(.gps-gap-btn--filled) {
+    border-color: var(--blue-dark);
+    background: #eff6ff;
+    color: var(--blue-deep);
+  }
 }
 
 .gps-gap-btn--filled {
   border-style: solid;
-  border-color: #0d9488;
-  background: #0d9488;
+  border-color: var(--blue-dark);
+  background: var(--blue-dark);
   color: #ffffff;
 }
 
@@ -5152,8 +5158,8 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
   margin: 0;
   padding: 9px 13px;
   border-radius: 12px;
-  background: #f0fdfa;
-  border: 1.5px solid #99f6e4;
+  background: #eff6ff;
+  border: 1.5px solid #bfdbfe;
   color: var(--ink);
   font-size: clamp(0.92rem, 2dvh, 1.06rem);
   font-weight: 800;
@@ -5161,7 +5167,7 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
 }
 
 .gps-gap-preview-label {
-  color: #0f766e;
+  color: var(--blue-deep);
   font-weight: 900;
 }
 
@@ -5204,9 +5210,9 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
 }
 
 .gps-match-item--active {
-  border-color: #0d9488;
-  background: #ccfbf1;
-  box-shadow: 0 0 0 2px #0d9488;
+  border-color: var(--blue-dark);
+  background: #dbeafe;
+  box-shadow: 0 0 0 2px var(--blue-dark);
 }
 
 .gps-match-item:disabled {

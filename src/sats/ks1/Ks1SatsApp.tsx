@@ -12,7 +12,7 @@ import { QuizResultsView } from "../../shared/QuizResultsView";
 import type { TileIconName } from "../../shared/TileIcon";
 import { loadA11yPrefs, speakQuestionText, type A11yPrefs } from "../../shared/a11y";
 import { recordSkillBatch } from "../../shared/schoolSession";
-import { TONAL_BTN_SHADOW, YEAR_THEME } from "../../shared/yearMeta";
+import { YEAR_THEME } from "../../shared/yearMeta";
 import {
   KS1_SAT_PAPERS,
   generateKs1Gps,
@@ -407,7 +407,6 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                           <button
                             type="button"
                             className={`btn-primary${checked ? " btn-primary--mint" : ""}`}
-                            style={!checked && !isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                             onClick={handleNext}
                           >
                             {currentNumber >= totalItems ? "Finish Paper" : "Next →"}
@@ -418,7 +417,6 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                           <button
                             type="button"
                             className="btn-primary btn-primary--confirm"
-                            style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                             disabled={!input}
                             onClick={() => handleSubmitMaths(input)}
                           >
@@ -485,7 +483,6 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                             <button
                               type="button"
                               className="btn-primary btn-primary--confirm"
-                              style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                               disabled={!input}
                               onClick={() => handleSubmitGps(input)}
                             >
@@ -495,7 +492,6 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                             <button
                               type="button"
                               className={`btn-primary${checked ? " btn-primary--mint" : ""}`}
-                              style={!checked && !isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                               onClick={handleNext}
                             >
                               {currentNumber >= totalItems ? "Finish Paper" : "Next →"}
@@ -589,7 +585,6 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                             <button
                               type="button"
                               className={`btn-primary${checked ? " btn-primary--mint" : ""}`}
-                              style={!checked && !isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                               onClick={handleNext}
                             >
                               {currentNumber >= totalItems ? "Finish Paper" : "Next →"}
@@ -600,7 +595,6 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                             <button
                               type="button"
                               className="btn-primary btn-primary--confirm"
-                              style={!isExamActive ? { background: theme.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                               disabled={selectedReadIdx === null}
                               onClick={() => {
                                 if (selectedReadIdx !== null) handleSubmitRead(selectedReadIdx);

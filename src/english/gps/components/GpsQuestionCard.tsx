@@ -403,7 +403,7 @@ export function GpsQuestionCard({
                 ) : (
                   <button
                     type="button"
-                    className="btn-primary btn-primary--rose"
+                    className="btn-primary"
                     style={{ maxWidth: 320, margin: "0 auto" }}
                     onClick={() => setBoardRevealed(true)}
                   >
@@ -689,7 +689,7 @@ export function GpsQuestionCard({
                       <button type="button" className="btn-secondary" onClick={() => onSelfMark(false)}>
                         Not quite
                       </button>
-                      <button type="button" className="btn-primary btn-primary--rose" onClick={() => onSelfMark(true)}>
+                      <button type="button" className="btn-primary" onClick={() => onSelfMark(true)}>
                         Got it right!
                       </button>
                     </div>
@@ -745,7 +745,7 @@ export function GpsQuestionCard({
             ) : showPracticeFeedback ? (
               <button
                 type="button"
-                className={`btn-primary ${checkedResult?.correct ? "btn-primary--mint" : "btn-primary--rose"}`}
+                className={`btn-primary${checkedResult?.correct ? " btn-primary--mint" : ""}`}
                 onClick={onNext}
               >
                 {isLast ? "See Results →" : "Next Question →"}
@@ -753,7 +753,7 @@ export function GpsQuestionCard({
             ) : question.kind !== "self_mark" ? (
               <button
                 type="button"
-                className="btn-primary btn-primary--rose btn-primary--confirm"
+                className="btn-primary btn-primary--confirm"
                 disabled={!readyToCheck}
                 onClick={onCheckPractice}
               >

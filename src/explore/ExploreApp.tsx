@@ -17,7 +17,7 @@ import {
 } from "../shared/a11y";
 import { useSchoolCurriculumMap } from "../shared/schoolCurriculum";
 import { recordSkillBatch } from "../shared/schoolSession";
-import { TONAL_BTN_SHADOW, YEAR_THEME, type SchoolYear } from "../shared/yearMeta";
+import { YEAR_THEME, type SchoolYear } from "../shared/yearMeta";
 import {
   EXPLORE_TOPICS,
   getDefaultYearCurriculum,
@@ -415,7 +415,6 @@ export function ExploreApp({
                         <button
                           type="button"
                           className="btn-primary btn-primary--confirm"
-                          style={{ background: meta.accent, boxShadow: TONAL_BTN_SHADOW }}
                           disabled={!selected}
                           onClick={() => confirm()}
                         >
@@ -425,7 +424,6 @@ export function ExploreApp({
                         <button
                           type="button"
                           className={`btn-primary${isCorrect ? " btn-primary--mint" : ""}`}
-                          style={!isCorrect ? { background: meta.accent, boxShadow: TONAL_BTN_SHADOW } : undefined}
                           onClick={next}
                         >
                           {isLast ? "See Results →" : "Next →"}

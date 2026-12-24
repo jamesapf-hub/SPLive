@@ -320,7 +320,6 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
                         <button
                           type="button"
                           className="btn-primary btn-primary--confirm"
-                          style={!isExamActive ? { background: ACCENT, boxShadow: TONAL_BTN_SHADOW } : undefined}
                           disabled={selected === null}
                           onClick={() => confirm()}
                         >
@@ -330,7 +329,6 @@ export function ElevenPlusApp({ backLabel, onExit }: ElevenPlusAppProps = {}) {
                         <button
                           type="button"
                           className={`btn-primary${isCorrect ? " btn-primary--mint" : ""}`}
-                          style={!isCorrect && !isExamActive ? { background: ACCENT, boxShadow: TONAL_BTN_SHADOW } : undefined}
                           onClick={next}
                         >
                           {isLast ? "See Results →" : "Next Puzzle →"}
