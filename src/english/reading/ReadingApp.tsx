@@ -582,10 +582,15 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                 </div>
               )}
 
-              {q.kind === "find_word" && wordIdx !== null && (
-                <p className="gps-gap-preview">
-                  <span className="gps-gap-preview-label">Picked:</span> {cleanReadingToken(tokens[wordIdx])}
-                </p>
+              {checked !== null && (
+                <div className={`feedback ${checked ? "feedback--correct" : "feedback--wrong"}`} role="status">
+                  <div className="feedback-head">
+                    <span className={`feedback-badge${checked ? "" : " feedback-badge--wrong"}`}>
+                      {checked ? "Correct!" : "Not quite"}
+                    </span>
+                  </div>
+                  <p className="y6-explanation">{q.explanation}</p>
+                </div>
               )}
 
               <div className="y6-q-actions">
@@ -596,7 +601,11 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                     disabled={!canCheck}
                     onClick={check}
                   >
-                    Check Answer
+                    {q.kind === "find_word"
+                      ? wordIdx !== null
+                        ? `Check “${cleanReadingToken(tokens[wordIdx])}”`
+                        : "Tap a word above"
+                      : "Check Answer"}
                   </button>
                 ) : (
                   <button
@@ -608,17 +617,6 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
                   </button>
                 )}
               </div>
-
-              {checked !== null && (
-                <div className={`feedback ${checked ? "feedback--correct" : "feedback--wrong"}`} role="status">
-                  <div className="feedback-head">
-                    <span className={`feedback-badge${checked ? "" : " feedback-badge--wrong"}`}>
-                      {checked ? "Correct!" : "Not quite"}
-                    </span>
-                  </div>
-                  <p className="y6-explanation">{q.explanation}</p>
-                </div>
-              )}
             </div>
           </div>
         </section>

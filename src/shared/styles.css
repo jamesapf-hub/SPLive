@@ -6178,10 +6178,12 @@ body.a11y-wide {
   text-underline-offset: 3px;
 }
 
-.reading-tokens .gps-word-btn:hover:not(:disabled):not(.reading-word--selected) {
-  border-color: #c084fc;
-  background: #faf5ff;
-  text-decoration: none;
+@media (hover: hover) {
+  .reading-tokens .gps-word-btn:hover:not(:disabled):not(.reading-word--selected) {
+    border-color: #c084fc;
+    background: #faf5ff;
+    text-decoration: none;
+  }
 }
 
 .reading-word--selected {
@@ -6267,6 +6269,33 @@ body.a11y-wide {
 
 .reading-listen-btn:hover {
   border-color: #9333ea;
+}
+
+@media (max-width: 819px) {
+  .reading-split {
+    gap: 10px;
+    padding-bottom: 4px;
+  }
+
+  .reading-passage-pane,
+  .reading-q-pane {
+    gap: 8px;
+  }
+
+  .reading-text,
+  .reading-tokens {
+    max-height: clamp(190px, 40dvh, 340px);
+    overflow-y: auto;
+  }
+
+  .reading-q-pane {
+    flex: 1 1 auto;
+  }
+
+  .reading-q-pane .y6-q-actions {
+    margin-top: auto;
+    padding-bottom: 6px;
+  }
 }
 
 .reading-prompt-row {
