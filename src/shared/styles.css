@@ -6969,7 +6969,6 @@ body:has(.reading-card) #seasonal-canvas {
 
 .hub-card--icon-tile {
   width: 100%;
-  container-type: inline-size;
   display: grid;
   grid-template-rows: minmax(min-content, 0.92fr) minmax(min-content, 1.08fr);
   justify-items: center;
@@ -6993,13 +6992,15 @@ body:has(.reading-card) #seasonal-canvas {
 }
 
 .hub-card--icon-tile .hub-card-title {
-  font-size: clamp(0.84rem, min(9cqi, 2.35dvh), 1.55rem);
+  display: block;
+  width: 100%;
+  font-size: clamp(1.12rem, 2.45dvh, 1.58rem);
   line-height: 1.15;
-  text-wrap: balance;
+  white-space: nowrap;
 }
 
 .hub-card--icon-tile .hub-card-sub {
-  font-size: clamp(0.72rem, min(6.8cqi, 1.5dvh), 0.94rem);
+  font-size: clamp(0.78rem, 1.52dvh, 0.94rem);
   line-height: 1.25;
   text-wrap: balance;
 }

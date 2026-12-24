@@ -1,5 +1,51 @@
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { TileIcon, type TileIconName } from "./TileIcon";
+
+function FitTitle({ title, color }: { title: string; color: string }) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let cancelled = false;
+
+    const fit = () => {
+      if (cancelled) return;
+      el.style.fontSize = "";
+      el.style.whiteSpace = "nowrap";
+      const avail = el.clientWidth;
+      const needed = el.scrollWidth;
+      if (avail <= 0) return;
+      if (needed > avail + 0.5) {
+        const basePx = parseFloat(window.getComputedStyle(el).fontSize) || 18;
+        const scaled = Math.max(12.5, Math.floor(basePx * (avail / needed) * 10) / 10);
+        el.style.fontSize = `${scaled}px`;
+        if (el.scrollWidth > el.clientWidth + 1) {
+          el.style.whiteSpace = "normal";
+        }
+      }
+    };
+
+    fit();
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(fit);
+    }
+
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+    ro?.observe(el);
+
+    return () => {
+      cancelled = true;
+      ro?.disconnect();
+    };
+  }, [title]);
+
+  return (
+    <span ref={ref} className="hub-card-title" style={{ color }}>
+      {title}
+    </span>
+  );
+}
 
 export interface IconTileItem {
   id: string;
@@ -49,9 +95,7 @@ export function IconTileGrid({ items, ariaLabel }: IconTileGridProps) {
               <TileIcon name={item.icon} />
             </span>
             <span className="hub-card-text">
-              <span className="hub-card-title" style={{ color: item.accent }}>
-                {item.title}
-              </span>
+              <FitTitle title={item.title} color={item.accent} />
               {item.sub && <span className="hub-card-sub">{item.sub}</span>}
             </span>
           </>
