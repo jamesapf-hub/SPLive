@@ -160,11 +160,11 @@ function getTilesForYear(
       {
         view: "spag",
         icon: "pen",
-        title: "SATs SPaG",
-        sub: "SATs-format mocks & drills",
-        accent: "#334155",
-        bg: "#F1F5F9",
-        border: "#CBD5E1",
+        title: "SPaG & Grammar",
+        sub: "Grammar, punctuation & SATs mocks",
+        accent: "#DB2777",
+        bg: "#FDF2F8",
+        border: "#FBCFE8",
       },
       readingTile,
     ];

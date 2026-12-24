@@ -9,7 +9,7 @@ import {
   type GpsPracticeGroup,
 } from "../types";
 
-export type GpsMode = "practice" | "test";
+export type GpsMode = "practice" | "timed5" | "test";
 
 interface GpsStartScreenProps {
   mode: GpsMode;
@@ -57,11 +57,14 @@ export function GpsStartScreen({
 }: GpsStartScreenProps) {
   const [copied, setCopied] = useState(false);
   const isTest = mode === "test";
+  const isTimed5 = mode === "timed5";
   const y6 = YEAR_THEME[6];
 
   const handleShare = async () => {
     const ok = await copyShareUrl(
-      isTest ? { mode: "test", paper: selectedPaper } : { mode: "practice", topic: practiceGroup }
+      isTest
+        ? { mode: "test", paper: selectedPaper }
+        : { mode: isTimed5 ? "timed5" : "practice", topic: practiceGroup }
     );
     if (ok) {
       setCopied(true);
@@ -72,7 +75,7 @@ export function GpsStartScreen({
   return (
     <section
       className="card card--rainbow card--start start-screen blast-start-card gps-start-card"
-      aria-label="Year 6 SATs SPaG"
+      aria-label="Year 6 SPaG"
     >
       <PageHeader
         left={
@@ -89,25 +92,37 @@ export function GpsStartScreen({
 
       <div className="blast-start-body blast-start-body--wide">
         <div className="blast-hero">
-          <h1 className="title">Year 6 SATs SPaG</h1>
+          <h1 className="title">Year 6 SPaG</h1>
           <p className="subtitle">
             {isTest
               ? "SATs-format Paper 1 & Paper 2 audio mocks — original content so schools can keep past papers for assessments."
-              : "Quick-fire grammar, punctuation & vocabulary drills."}
+              : isTimed5
+                ? "10 questions against a 5-minute countdown — score at the end."
+                : "Grammar, punctuation & vocabulary — instant feedback."}
           </p>
         </div>
 
         <div className="blast-controls-col blast-controls-col--wide">
-          <div className="mode-toggle" role="tablist" aria-label="Choose mode">
+          <div className="mode-toggle mode-toggle--three" role="tablist" aria-label="Choose mode">
             <button
               type="button"
               role="tab"
-              aria-selected={!isTest}
-              className={`mode-btn${!isTest ? " mode-btn--active" : ""}`}
-              style={!isTest ? { background: y6.accent, color: "#FFFFFF" } : undefined}
+              aria-selected={mode === "practice"}
+              className={`mode-btn${mode === "practice" ? " mode-btn--active" : ""}`}
+              style={mode === "practice" ? { background: y6.accent, color: "#FFFFFF" } : undefined}
               onClick={() => onModeChange("practice")}
             >
-              Quick-Fire
+              Practice
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isTimed5}
+              className={`mode-btn${isTimed5 ? " mode-btn--active" : ""}`}
+              style={isTimed5 ? { background: y6.accent, color: "#FFFFFF" } : undefined}
+              onClick={() => onModeChange("timed5")}
+            >
+              5-Min Test
             </button>
             <button
               type="button"
@@ -168,7 +183,11 @@ export function GpsStartScreen({
             style={{ background: y6.accent, boxShadow: TONAL_BTN_SHADOW }}
             onClick={onStart}
           >
-            {isTest ? "Start Test" : "Start Quick-Fire (10 Qs)"}
+            {isTest
+              ? "Start Mock Test"
+              : isTimed5
+                ? "Start 5-Min Test (10 Qs)"
+                : "Start Practice (10 Qs)"}
           </button>
 
           <StartActionBar

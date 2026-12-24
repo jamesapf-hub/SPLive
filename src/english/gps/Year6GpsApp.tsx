@@ -45,8 +45,9 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
   const [phase, setPhase] = useState<Phase>("start");
   const [mode, setMode] = useState<GpsMode>(() => {
     const m = new URLSearchParams(window.location.search).get("mode");
-    return m === "test" ? "test" : "practice";
+    return m === "test" ? "test" : m === "timed5" ? "timed5" : "practice";
   });
+  const isTimedTest = mode === "test" || mode === "timed5";
   const [practiceGroup, setPracticeGroup] = useState<GpsPracticeGroup>(() => {
     const t = new URLSearchParams(window.location.search).get("topic");
     return GPS_PRACTICE_GROUPS.some((g) => g.id === t) ? (t as GpsPracticeGroup) : "mixed";
@@ -89,7 +90,7 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
       reportedRef.current = false;
       return;
     }
-    const source = mode === "test" ? finalAttempts : practiceAttempts;
+    const source = isTimedTest ? finalAttempts : practiceAttempts;
     if (reportedRef.current || source.length === 0) return;
     reportedRef.current = true;
     const byDomain = new Map<string, { correct: number; total: number }>();
@@ -106,12 +107,12 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
         subject: "gps",
         yearGroup: 6,
         skillId: `gps.y6.${domain}`,
-        mode: mode === "test" ? "test" : "practice",
+        mode: isTimedTest ? "test" : "practice",
         correct: stats.correct,
         total: stats.total,
       });
     }
-  }, [phase, mode, finalAttempts, practiceAttempts]);
+  }, [phase, isTimedTest, finalAttempts, practiceAttempts]);
   const [remainingSec, setRemainingSec] = useState(45 * 60);
 
   useEffect(() => {
@@ -119,12 +120,12 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
   }, [tracker]);
 
   useEffect(() => {
-    const isExam = mode === "test" && (phase === "active" || phase === "spelling");
+    const isExam = isTimedTest && (phase === "active" || phase === "spelling");
     document.body.classList.toggle("exam-body", isExam);
     return () => {
       document.body.classList.remove("exam-body");
     };
-  }, [mode, phase]);
+  }, [isTimedTest, phase]);
 
   const finishOfficialTest = useCallback(() => {
     const nextAttempts: GpsAttempt[] = questions.map((q, i) => {
@@ -165,7 +166,7 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
   }, [drafts, questions]);
 
   useEffect(() => {
-    if (phase !== "active" || mode !== "test") return undefined;
+    if (phase !== "active" || !isTimedTest) return undefined;
     const id = window.setInterval(() => {
       setRemainingSec((prev) => {
         if (prev <= 1) {
@@ -176,13 +177,13 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
       });
     }, 1000);
     return () => window.clearInterval(id);
-  }, [phase, mode]);
+  }, [phase, isTimedTest]);
 
   useEffect(() => {
-    if (phase === "active" && mode === "test" && remainingSec === 0) {
+    if (phase === "active" && isTimedTest && remainingSec === 0) {
       finishOfficialTest();
     }
-  }, [phase, mode, remainingSec, finishOfficialTest]);
+  }, [phase, isTimedTest, remainingSec, finishOfficialTest]);
 
   const launchPractice = useCallback((qs: GpsQuestion[], title: string) => {
     setMode("practice");
@@ -230,6 +231,23 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
       setCheckedPractice(null);
       setFinalAttempts([]);
       setRemainingSec((isMini ? 15 : 45) * 60);
+      setPhase("active");
+      return;
+    }
+
+    if (mode === "timed5") {
+      const label =
+        GPS_PRACTICE_GROUPS.find((g) => g.id === practiceGroup)?.label ?? "Mixed";
+      setQuestions(generateGpsPractice(practiceGroup, 10));
+      setSessionTitle(`${label} • 5-Min Test`);
+      setIncludeOgl(false);
+      setCurrentIndex(0);
+      setDrafts({});
+      setFlagged(new Set());
+      setCheckedPractice(null);
+      setPracticeAttempts([]);
+      setFinalAttempts([]);
+      setRemainingSec(300);
       setPhase("active");
       return;
     }
@@ -368,8 +386,8 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
           question={currentQuestion}
           index={currentIndex}
           total={questions.length}
-          isTest={mode === "test"}
-          remainingSec={mode === "test" ? remainingSec : undefined}
+          isTest={isTimedTest}
+          remainingSec={isTimedTest ? remainingSec : undefined}
           draft={currentDraft}
           answeredSet={answeredSet}
           flaggedSet={flagged}
