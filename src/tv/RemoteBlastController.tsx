@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PageHeader } from "../shared/PageHeader";
 import {
   BLAST_YEARS,
   BLAST_YEAR_META,
@@ -210,63 +211,67 @@ export function RemoteBlastController({ send, onExit }: RemoteBlastControllerPro
 
   if (phase === "setup") {
     return (
-      <section className="card card--rainbow start-screen" aria-label="5-Min Blast TV setup">
-        <div className="hub-nav-row">
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Apps
-          </button>
-        </div>
-        <h2 className="title">5-Min Blast on TV</h2>
+      <section className="card card--rainbow card--start start-screen blast-start-card" aria-label="5-Min Blast TV setup">
+        <PageHeader
+          left={
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Apps
+            </button>
+          }
+        />
+        <div className="tv-setup-body">
+          <h2 className="title">5-Min Blast on TV</h2>
 
-        <div className="blast-controls-col">
-          <div className="topic-grid topic-grid--7">
-            {BLAST_YEARS.map((y) => {
-              const meta = BLAST_YEAR_META[y];
-              const active = year === y;
-              return (
+          <div className="blast-controls-col">
+            <div className="topic-grid topic-grid--7">
+              {BLAST_YEARS.map((y) => {
+                const meta = BLAST_YEAR_META[y];
+                const active = year === y;
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    className={`chip${active ? " chip--active" : ""}`}
+                    style={active ? { backgroundColor: meta.accent, borderColor: meta.accent } : undefined}
+                    onClick={() => setYear(y)}
+                  >
+                    {y === 0 ? "Reception" : `Year ${y}`}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mode-toggle" role="tablist">
+              {(
+                [
+                  ["daily", "Today's"],
+                  ["test", "5-Min Test"],
+                  ["practice", "Practice"],
+                ] as const
+              ).map(([m, label]) => (
                 <button
-                  key={y}
+                  key={m}
                   type="button"
-                  className={`chip${active ? " chip--active" : ""}`}
-                  style={active ? { backgroundColor: meta.accent, borderColor: meta.accent } : undefined}
-                  onClick={() => setYear(y)}
+                  role="tab"
+                  aria-selected={mode === m}
+                  className={`mode-btn${mode === m ? " mode-btn--active" : ""}`}
+                  style={mode === m ? { background: yearMeta.accent, color: "#FFFFFF" } : undefined}
+                  onClick={() => setMode(m)}
                 >
-                  {y === 0 ? "Reception" : `Year ${y}`}
+                  {label}
                 </button>
-              );
-            })}
-          </div>
+              ))}
+            </div>
 
-          <div className="mode-toggle" role="tablist">
-            {(
-              [
-                ["daily", "Today's"],
-                ["test", "5-Min Test"],
-                ["practice", "Practice"],
-              ] as const
-            ).map(([m, label]) => (
-              <button
-                key={m}
-                type="button"
-                role="tab"
-                aria-selected={mode === m}
-                className={`mode-btn${mode === m ? " mode-btn--active" : ""}`}
-                style={mode === m ? { background: yearMeta.accent, color: "#FFFFFF" } : undefined}
-                onClick={() => setMode(m)}
-              >
-                {label}
-              </button>
-            ))}
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ background: yearMeta.accent }}
+              onClick={start}
+            >
+              Start on TV
+            </button>
           </div>
-
-          <button
-            type="button"
-            className="btn-primary"
-            style={{ background: yearMeta.accent }}
-            onClick={start}
-          >
-            Start on TV
-          </button>
         </div>
       </section>
     );

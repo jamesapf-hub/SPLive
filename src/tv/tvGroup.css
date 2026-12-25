@@ -51,10 +51,27 @@
 
 .tv-group-card {
   width: 100%;
-  max-width: min(92vw, 980px);
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.tv-setup-body {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(10px, 1.8dvh, 16px);
+  padding: 2px 2px 4px;
+}
+
+.tv-setup-body::before,
+.tv-setup-body::after {
+  content: "";
+  flex: 1 0 0;
 }
 
 .tv-group-card--compact {
@@ -68,7 +85,9 @@
   flex-direction: column;
   gap: 8px;
   width: 100%;
-  max-height: min(44dvh, 320px);
+  max-width: 520px;
+  flex-shrink: 0;
+  max-height: min(36dvh, 280px);
   overflow-y: auto;
   padding-right: 2px;
 }
@@ -286,6 +305,34 @@
   align-items: center;
   gap: 10px;
   width: 100%;
+}
+
+.app-shell > .tv-local-controls {
+  width: 100%;
+  max-width: 540px;
+  height: 100%;
+  max-height: 760px;
+  min-height: 0;
+  justify-content: space-between;
+}
+
+.app-shell > .tv-local-controls > .tv-group-card--compact:first-child {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.app-shell > .tv-local-controls > .tv-group-card--compact + .tv-group-card--compact {
+  flex: 0 0 auto;
+}
+
+@media (min-width: 820px) {
+  .app-shell > .tv-local-controls {
+    width: var(--stage-w);
+    max-width: none;
+    height: var(--stage-h);
+    max-height: none;
+  }
 }
 
 .tv-local-action-row {

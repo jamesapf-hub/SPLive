@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PageHeader } from "../shared/PageHeader";
 import { YEAR_META, type YearLevel } from "../words/data";
 import { RemoteBlastController } from "./RemoteBlastController";
 import { RemoteClassRoundController } from "./RemoteClassRoundController";
@@ -115,37 +116,41 @@ export function TvRemote({ initialCode = "", initialApp = null, onBack }: TvRemo
   if (!connectedCode) {
     return (
       <main className="app-shell">
-        <section className="card card--rainbow card--start start-screen" aria-label="Connect to TV">
-          <div className="hub-nav-row">
-            <button type="button" className="back-link back-link--btn" onClick={onBack}>
-              ← Back
-            </button>
-          </div>
-          <h1 className="title">Enter TV Code</h1>
-          <p className="subtitle">Type the 4-digit code shown on your TV or smartboard.</p>
+        <section className="card card--rainbow card--start start-screen blast-start-card" aria-label="Connect to TV">
+          <PageHeader
+            left={
+              <button type="button" className="back-link back-link--btn" onClick={onBack}>
+                ← Back
+              </button>
+            }
+          />
+          <div className="tv-setup-body">
+            <h1 className="title">Enter TV Code</h1>
+            <p className="subtitle">Type the 4-digit code shown on your TV or smartboard.</p>
 
-          <form className="typing-form" style={{ width: "100%", maxWidth: 320 }} onSubmit={handleJoin}>
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={4}
-              autoFocus
-              className="word-input tv-code-input"
-              value={codeInput}
-              onChange={(e) => setCodeInput(normalizeRoomCode(e.target.value))}
-              placeholder="0000"
-              aria-label="4-digit TV code"
-            />
-            <button
-              type="submit"
-              className="btn-primary"
-              style={{ maxWidth: "none" }}
-              disabled={!isValidRoomCode(codeInput)}
-            >
-              Connect to TV
-            </button>
-          </form>
+            <form className="typing-form" style={{ width: "100%", maxWidth: 320 }} onSubmit={handleJoin}>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={4}
+                autoFocus
+                className="word-input tv-code-input"
+                value={codeInput}
+                onChange={(e) => setCodeInput(normalizeRoomCode(e.target.value))}
+                placeholder="0000"
+                aria-label="4-digit TV code"
+              />
+              <button
+                type="submit"
+                className="btn-primary"
+                style={{ maxWidth: "none" }}
+                disabled={!isValidRoomCode(codeInput)}
+              >
+                Connect to TV
+              </button>
+            </form>
+          </div>
         </section>
       </main>
     );
@@ -167,95 +172,97 @@ export function TvRemote({ initialCode = "", initialApp = null, onBack }: TvRemo
       </div>
 
       {activeApp === "menu" && (
-        <section className="card card--rainbow start-screen" aria-label="Choose app for TV">
-          <h2 className="title">Send to TV</h2>
+        <section className="card card--rainbow card--start start-screen blast-start-card" aria-label="Choose app for TV">
+          <div className="tv-setup-body">
+            <h2 className="title">Send to TV</h2>
 
-          <div className="tv-group-hero-grid">
-            <button
-              type="button"
-              className="hub-card hub-card--amber"
-              style={{ padding: "14px 10px" }}
-              onClick={() => setActiveApp("family")}
-            >
-              <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>🎉 Family Quiz</span>
-              <span className="hub-card-sub">2–8 Players • Mixed Yrs</span>
-            </button>
-            <button
-              type="button"
-              className="hub-card hub-card--mint"
-              style={{ padding: "14px 10px" }}
-              onClick={() => setActiveApp("class-round")}
-            >
-              <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>🏫 Class Round</span>
-              <span className="hub-card-sub">Whiteboard • Reveal</span>
-            </button>
-          </div>
-
-          <div className="tv-group-divider">Solo Practice</div>
-
-          <div className="hub-grid" style={{ width: "100%", flex: "0 0 auto", gridTemplateRows: "auto" }}>
-            <button
-              type="button"
-              className="hub-card hub-card--amber"
-              style={{ padding: "14px 10px" }}
-              onClick={() => setActiveApp("blast")}
-            >
-              <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>⚡ 5-Min Blast</span>
-              <span className="hub-card-sub">Reception – Year 6</span>
-            </button>
-            <button
-              type="button"
-              className="hub-card hub-card--orange"
-              style={{ padding: "14px 10px" }}
-              onClick={() => setActiveApp("phonics")}
-            >
-              <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>🔤 Phonics</span>
-              <span className="hub-card-sub">Reception – Year 2</span>
-            </button>
-            <button
-              type="button"
-              className="hub-card hub-card--blue"
-              style={{ padding: "14px 10px" }}
-              onClick={() => setActiveApp("maths")}
-            >
-              <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>Times Tables</span>
-              <span className="hub-card-sub">Year 4 MTC</span>
-            </button>
-            <button
-              type="button"
-              className="hub-card hub-card--indigo"
-              style={{ padding: "14px 10px" }}
-              onClick={() => setActiveApp("year-6-maths")}
-            >
-              <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>Year 6 Maths</span>
-              <span className="hub-card-sub">KS2 SATs</span>
-            </button>
-            <button
-              type="button"
-              className="hub-card hub-card--teal"
-              style={{ padding: "14px 10px", gridColumn: "1 / -1" }}
-              onClick={() => setActiveApp("year-6-gps")}
-            >
-              <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>Year 6 SPaG</span>
-              <span className="hub-card-sub">KS2 SATs Grammar, Punctuation &amp; Spelling</span>
-            </button>
-          </div>
-
-          <div className="year-grid" style={{ width: "100%", flex: "0 0 auto" }}>
-            {YEAR_META.map((meta) => (
+            <div className="tv-group-hero-grid">
               <button
-                key={meta.year}
                 type="button"
-                className="year-card"
-                style={{ borderColor: meta.border, backgroundColor: meta.bg, padding: "12px 8px" }}
-                onClick={() => setActiveApp(meta.year)}
+                className="hub-card hub-card--amber"
+                style={{ padding: "14px 10px" }}
+                onClick={() => setActiveApp("family")}
               >
-                <span className="year-card-title" style={{ color: meta.accent }}>
-                  {meta.label}
-                </span>
-                <span className="year-card-ages">Words</span>
+                <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>🎉 Family Quiz</span>
+                <span className="hub-card-sub">2–8 Players • Mixed Yrs</span>
               </button>
-            ))}
+              <button
+                type="button"
+                className="hub-card hub-card--mint"
+                style={{ padding: "14px 10px" }}
+                onClick={() => setActiveApp("class-round")}
+              >
+                <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>🏫 Class Round</span>
+                <span className="hub-card-sub">Whiteboard • Reveal</span>
+              </button>
+            </div>
+
+            <div className="tv-group-divider">Solo Practice</div>
+
+            <div className="hub-grid" style={{ width: "100%", flex: "0 0 auto", gridTemplateRows: "auto" }}>
+              <button
+                type="button"
+                className="hub-card hub-card--amber"
+                style={{ padding: "14px 10px" }}
+                onClick={() => setActiveApp("blast")}
+              >
+                <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>⚡ 5-Min Blast</span>
+                <span className="hub-card-sub">Reception – Year 6</span>
+              </button>
+              <button
+                type="button"
+                className="hub-card hub-card--orange"
+                style={{ padding: "14px 10px" }}
+                onClick={() => setActiveApp("phonics")}
+              >
+                <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>🔤 Phonics</span>
+                <span className="hub-card-sub">Reception – Year 2</span>
+              </button>
+              <button
+                type="button"
+                className="hub-card hub-card--blue"
+                style={{ padding: "14px 10px" }}
+                onClick={() => setActiveApp("maths")}
+              >
+                <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>Times Tables</span>
+                <span className="hub-card-sub">Year 4 MTC</span>
+              </button>
+              <button
+                type="button"
+                className="hub-card hub-card--indigo"
+                style={{ padding: "14px 10px" }}
+                onClick={() => setActiveApp("year-6-maths")}
+              >
+                <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>Year 6 Maths</span>
+                <span className="hub-card-sub">KS2 SATs</span>
+              </button>
+              <button
+                type="button"
+                className="hub-card hub-card--teal"
+                style={{ padding: "14px 10px", gridColumn: "1 / -1" }}
+                onClick={() => setActiveApp("year-6-gps")}
+              >
+                <span className="hub-card-title" style={{ fontSize: "1.08rem" }}>Year 6 SPaG</span>
+                <span className="hub-card-sub">KS2 SATs Grammar, Punctuation &amp; Spelling</span>
+              </button>
+            </div>
+
+            <div className="year-grid" style={{ width: "100%", flex: "0 0 auto" }}>
+              {YEAR_META.map((meta) => (
+                <button
+                  key={meta.year}
+                  type="button"
+                  className="year-card"
+                  style={{ borderColor: meta.border, backgroundColor: meta.bg, padding: "12px 8px" }}
+                  onClick={() => setActiveApp(meta.year)}
+                >
+                  <span className="year-card-title" style={{ color: meta.accent }}>
+                    {meta.label}
+                  </span>
+                  <span className="year-card-ages">Words</span>
+                </button>
+              ))}
+            </div>
           </div>
         </section>
       )}

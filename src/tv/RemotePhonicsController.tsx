@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PageHeader } from "../shared/PageHeader";
 import { PHONICS_2024, PHONICS_2025, type PhonicsWord } from "../english/phonics/data";
 import {
   PHASE_5_TRICKY,
@@ -232,119 +233,123 @@ export function RemotePhonicsController({ send, onExit }: RemotePhonicsControlle
 
   if (phase === "setup") {
     return (
-      <section className="card card--rainbow start-screen" aria-label="Phonics TV remote setup">
-        <div className="hub-nav-row">
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Apps
-          </button>
-        </div>
-        <h2 className="title">Phonics on TV</h2>
+      <section className="card card--rainbow card--start start-screen blast-start-card" aria-label="Phonics TV remote setup">
+        <PageHeader
+          left={
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Apps
+            </button>
+          }
+        />
+        <div className="tv-setup-body">
+          <h2 className="title">Phonics on TV</h2>
 
-        <div className="blast-controls-col">
-          <div className="topic-grid topic-grid--3">
-            {([0, 1, 2] as const).map((y) => {
-              const active = year === y;
-              return (
-                <button
-                  key={y}
-                  type="button"
-                  className={`chip${active ? " chip--active" : ""}`}
-                  style={
-                    active
-                      ? { backgroundColor: YEAR_THEME[y].accent, borderColor: YEAR_THEME[y].accent }
-                      : undefined
-                  }
-                  onClick={() => setYear(y)}
-                >
-                  {YEAR_THEME[y].label}
-                </button>
-              );
-            })}
-          </div>
-
-          {year === 0 && (
+          <div className="blast-controls-col">
             <div className="topic-grid topic-grid--3">
-              {(
-                [
-                  ["words", "Words"],
-                  ["tricky", "Tricky"],
-                  ["cards", "Flashcards"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`chip${recSub === id ? " chip--active" : ""}`}
-                  onClick={() => setRecSub(id)}
-                >
-                  {label}
-                </button>
-              ))}
+              {([0, 1, 2] as const).map((y) => {
+                const active = year === y;
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    className={`chip${active ? " chip--active" : ""}`}
+                    style={
+                      active
+                        ? { backgroundColor: YEAR_THEME[y].accent, borderColor: YEAR_THEME[y].accent }
+                        : undefined
+                    }
+                    onClick={() => setYear(y)}
+                  >
+                    {YEAR_THEME[y].label}
+                  </button>
+                );
+              })}
             </div>
-          )}
 
-          {year === 1 && (
-            <div className="topic-grid topic-grid--3">
-              {(
-                [
-                  ["phase5", "Phase 5"],
-                  ["tricky", "Tricky"],
-                  ["check", "Screening"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  className={`chip${y1Sub === id ? " chip--active" : ""}`}
-                  onClick={() => setY1Sub(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
+            {year === 0 && (
+              <div className="topic-grid topic-grid--3">
+                {(
+                  [
+                    ["words", "Words"],
+                    ["tricky", "Tricky"],
+                    ["cards", "Flashcards"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`chip${recSub === id ? " chip--active" : ""}`}
+                    onClick={() => setRecSub(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
 
-          {year === 2 && (
+            {year === 1 && (
+              <div className="topic-grid topic-grid--3">
+                {(
+                  [
+                    ["phase5", "Phase 5"],
+                    ["tricky", "Tricky"],
+                    ["check", "Screening"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`chip${y1Sub === id ? " chip--active" : ""}`}
+                    onClick={() => setY1Sub(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {year === 2 && (
+              <div className="topic-grid topic-grid--2">
+                {(
+                  [
+                    ["suffixes", "Suffixes"],
+                    ["fluency", "Fluency"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`chip${y2Sub === id ? " chip--active" : ""}`}
+                    onClick={() => setY2Sub(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
             <div className="topic-grid topic-grid--2">
-              {(
-                [
-                  ["suffixes", "Suffixes"],
-                  ["fluency", "Fluency"],
-                ] as const
-              ).map(([id, label]) => (
+              {([10, 20] as const).map((n) => (
                 <button
-                  key={id}
+                  key={n}
                   type="button"
-                  className={`chip${y2Sub === id ? " chip--active" : ""}`}
-                  onClick={() => setY2Sub(id)}
+                  className={`chip${roundSize === n ? " chip--active" : ""}`}
+                  onClick={() => setRoundSize(n)}
                 >
-                  {label}
+                  {n} cards
                 </button>
               ))}
             </div>
-          )}
 
-          <div className="topic-grid topic-grid--2">
-            {([10, 20] as const).map((n) => (
-              <button
-                key={n}
-                type="button"
-                className={`chip${roundSize === n ? " chip--active" : ""}`}
-                onClick={() => setRoundSize(n)}
-              >
-                {n} cards
-              </button>
-            ))}
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ background: theme.accent }}
+              onClick={startSession}
+            >
+              Start on TV
+            </button>
           </div>
-
-          <button
-            type="button"
-            className="btn-primary"
-            style={{ background: theme.accent }}
-            onClick={startSession}
-          >
-            Start on TV
-          </button>
         </div>
       </section>
     );

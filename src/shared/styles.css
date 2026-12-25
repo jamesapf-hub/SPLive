@@ -2912,10 +2912,10 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
 }
 
 .tv-pair-card {
-  width: min(94vw, 960px);
-  max-width: none;
-  height: auto;
-  max-height: min(92dvh, 760px);
+  width: 100%;
+  max-width: 540px;
+  height: 100%;
+  max-height: 760px;
   overflow-y: auto;
   gap: clamp(10px, 1.8dvh, 18px);
 }
@@ -3052,7 +3052,7 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
 }
 
 .remote-status-bar {
-  width: min(96vw, 540px);
+  width: 100%;
   max-width: 540px;
 }
 
@@ -3258,6 +3258,17 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
   gap: 8px;
 }
 
+.remote-shell > .card,
+.remote-shell > .tv-local-controls {
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 540px;
+  height: auto;
+  max-height: 760px;
+  overflow-y: auto;
+}
+
 .remote-card {
   gap: clamp(10px, 1.8dvh, 16px);
 }
@@ -3284,6 +3295,21 @@ body[data-season] .card--answer-wrong.card--rainbow::before {
 }
 
 @media (min-width: 820px) {
+  .remote-status-bar {
+    width: var(--stage-w);
+    max-width: none;
+  }
+
+  .remote-shell > .card,
+  .remote-shell > .tv-local-controls {
+    flex: 1 1 0;
+    min-height: 0;
+    width: var(--stage-w);
+    max-width: none;
+    height: auto;
+    max-height: var(--stage-h);
+  }
+
   .tv-pair-card {
     width: var(--stage-w);
     max-width: none;

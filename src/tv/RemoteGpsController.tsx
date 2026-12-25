@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { PageHeader } from "../shared/PageHeader";
 import { GpsQuestionCard } from "../english/gps/components/GpsQuestionCard";
 import {
   generateGpsFullMock,
@@ -221,55 +222,59 @@ export function RemoteGpsController({ send, onExit }: RemoteGpsControllerProps) 
 
   if (phase === "setup") {
     return (
-      <section className="card card--rainbow start-screen" aria-label="TV Remote Year 6 SPaG">
-        <div className="hub-nav-row">
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Apps
-          </button>
-        </div>
-        <span className="badge badge--teal">Year 6 SPaG • TV Remote</span>
-        <h2 className="title">Control on Phone</h2>
-
-        <div className="mode-toggle" role="tablist">
-          <button
-            type="button"
-            className={`mode-btn${mode === "practice" ? " mode-btn--active" : ""}`}
-            onClick={() => setMode("practice")}
-          >
-            Quick-Fire
-          </button>
-          <button
-            type="button"
-            className={`mode-btn${mode === "test" ? " mode-btn--exam-active" : ""}`}
-            onClick={() => setMode("test")}
-          >
-            Mock Test
-          </button>
-        </div>
-
-        {mode === "practice" ? (
-          <button type="button" className="btn-primary btn-primary--teal" onClick={startPractice}>
-            Start Quick-Fire (10 Qs)
-          </button>
-        ) : (
-          <>
-            <div className="option-row">
-              {(["paper1_setA", "paper1_mock", "mini_mock", "paper2_setA", "paper2_setB", "paper2_fresh"] as GpsPaperKind[]).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className={`chip${paper === p ? " chip--teal" : ""}`}
-                  onClick={() => setPaper(p)}
-                >
-                  {p === "paper1_setA" ? "Set A P1" : p === "paper1_mock" ? "Fresh P1" : p === "mini_mock" ? "Mini-Mock" : p === "paper2_setA" ? "Set A P2" : p === "paper2_setB" ? "Set B P2" : "Fresh P2"}
-                </button>
-              ))}
-            </div>
-            <button type="button" className="btn-primary btn-primary--exam" onClick={startTest}>
-              Start Test on TV
+      <section className="card card--rainbow card--start start-screen blast-start-card" aria-label="TV Remote Year 6 SPaG">
+        <PageHeader
+          left={
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Apps
             </button>
-          </>
-        )}
+          }
+        />
+        <div className="tv-setup-body">
+          <span className="badge badge--teal">Year 6 SPaG • TV Remote</span>
+          <h2 className="title">Control on Phone</h2>
+
+          <div className="mode-toggle" role="tablist">
+            <button
+              type="button"
+              className={`mode-btn${mode === "practice" ? " mode-btn--active" : ""}`}
+              onClick={() => setMode("practice")}
+            >
+              Quick-Fire
+            </button>
+            <button
+              type="button"
+              className={`mode-btn${mode === "test" ? " mode-btn--exam-active" : ""}`}
+              onClick={() => setMode("test")}
+            >
+              Mock Test
+            </button>
+          </div>
+
+          {mode === "practice" ? (
+            <button type="button" className="btn-primary btn-primary--teal" onClick={startPractice}>
+              Start Quick-Fire (10 Qs)
+            </button>
+          ) : (
+            <>
+              <div className="option-row">
+                {(["paper1_setA", "paper1_mock", "mini_mock", "paper2_setA", "paper2_setB", "paper2_fresh"] as GpsPaperKind[]).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className={`chip${paper === p ? " chip--teal" : ""}`}
+                    onClick={() => setPaper(p)}
+                  >
+                    {p === "paper1_setA" ? "Set A P1" : p === "paper1_mock" ? "Fresh P1" : p === "mini_mock" ? "Mini-Mock" : p === "paper2_setA" ? "Set A P2" : p === "paper2_setB" ? "Set B P2" : "Fresh P2"}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="btn-primary btn-primary--exam" onClick={startTest}>
+                Start Test on TV
+              </button>
+            </>
+          )}
+        </div>
       </section>
     );
   }

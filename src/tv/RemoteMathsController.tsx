@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PageHeader } from "../shared/PageHeader";
 import {
   getTrickyPairs,
   loadHeatmap,
@@ -440,102 +441,106 @@ export function RemoteMathsController({ send, onExit }: RemoteMathsControllerPro
 
   if (phase === "setup") {
     return (
-      <section className="card card--rainbow start-screen" aria-label="TV Remote Times Tables">
-        <div className="hub-nav-row">
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Apps
-          </button>
-        </div>
-        <span className="badge">Times Tables • TV Remote</span>
-        <h2 className="title">Control on Phone</h2>
+      <section className="card card--rainbow card--start start-screen blast-start-card" aria-label="TV Remote Times Tables">
+        <PageHeader
+          left={
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Apps
+            </button>
+          }
+        />
+        <div className="tv-setup-body">
+          <span className="badge">Times Tables • TV Remote</span>
+          <h2 className="title">Control on Phone</h2>
 
-        <div className="mode-toggle" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "practice"}
-            className={`mode-btn${mode === "practice" ? " mode-btn--active" : ""}`}
-            onClick={() => setMode("practice")}
-          >
-            Practice
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode === "test"}
-            className={`mode-btn${mode === "test" ? " mode-btn--exam-active" : ""}`}
-            onClick={() => setMode("test")}
-          >
-            Official Test
-          </button>
-        </div>
-
-        {mode === "practice" && (
-          <>
-            <div className="option-row">
-              <button
-                type="button"
-                className={`chip${selectedTables.length === 0 ? " chip--active" : ""}`}
-                onClick={() => setSelectedTables([])}
-              >
-                All 1–12×
-              </button>
-              <button
-                type="button"
-                className={`chip${selectedTables.length === 5 ? " chip--active" : ""}`}
-                onClick={() => setSelectedTables([...HARD_TABLES])}
-              >
-                Hard (6–9, 12)
-              </button>
-              {trickyPairs.length > 0 && (
-                <button
-                  type="button"
-                  className="chip chip--coral"
-                  onClick={() => launchPractice(generateTrickyQuestions(trickyPairs), untimed)}
-                >
-                  Tricky ({trickyPairs.length})
-                </button>
-              )}
-              <button
-                type="button"
-                className={`chip${untimed ? " chip--active" : ""}`}
-                onClick={() => setUntimed((u) => !u)}
-              >
-                {untimed ? "Untimed ✓" : "Timed 6s"}
-              </button>
-            </div>
-            <div className="start-cta-row">
-              <button
-                type="button"
-                className="btn-primary"
-                onClick={() =>
-                  launchPractice(generateSelectedTablesQuestions(selectedTables), untimed)
-                }
-              >
-                Start on TV
-              </button>
-              <button type="button" className="btn-secondary" onClick={startPracticeWithWarmup}>
-                1 Warm-Up + Start
-              </button>
-            </div>
-          </>
-        )}
-
-        {mode === "test" && (
-          <>
-            <div className="info-pills">
-              <span className="pill">3 warm-up + 25 real</span>
-              <span className="pill">2×–12× (no 1×)</span>
-            </div>
+          <div className="mode-toggle" role="tablist">
             <button
               type="button"
-              className="btn-primary btn-primary--exam"
-              onClick={startOfficialWarmup}
+              role="tab"
+              aria-selected={mode === "practice"}
+              className={`mode-btn${mode === "practice" ? " mode-btn--active" : ""}`}
+              onClick={() => setMode("practice")}
             >
-              Start Warm-Up on TV
+              Practice
             </button>
-          </>
-        )}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "test"}
+              className={`mode-btn${mode === "test" ? " mode-btn--exam-active" : ""}`}
+              onClick={() => setMode("test")}
+            >
+              Official Test
+            </button>
+          </div>
+
+          {mode === "practice" && (
+            <>
+              <div className="option-row">
+                <button
+                  type="button"
+                  className={`chip${selectedTables.length === 0 ? " chip--active" : ""}`}
+                  onClick={() => setSelectedTables([])}
+                >
+                  All 1–12×
+                </button>
+                <button
+                  type="button"
+                  className={`chip${selectedTables.length === 5 ? " chip--active" : ""}`}
+                  onClick={() => setSelectedTables([...HARD_TABLES])}
+                >
+                  Hard (6–9, 12)
+                </button>
+                {trickyPairs.length > 0 && (
+                  <button
+                    type="button"
+                    className="chip chip--coral"
+                    onClick={() => launchPractice(generateTrickyQuestions(trickyPairs), untimed)}
+                  >
+                    Tricky ({trickyPairs.length})
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`chip${untimed ? " chip--active" : ""}`}
+                  onClick={() => setUntimed((u) => !u)}
+                >
+                  {untimed ? "Untimed ✓" : "Timed 6s"}
+                </button>
+              </div>
+              <div className="start-cta-row">
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() =>
+                    launchPractice(generateSelectedTablesQuestions(selectedTables), untimed)
+                  }
+                >
+                  Start on TV
+                </button>
+                <button type="button" className="btn-secondary" onClick={startPracticeWithWarmup}>
+                  1 Warm-Up + Start
+                </button>
+              </div>
+            </>
+          )}
+
+          {mode === "test" && (
+            <>
+              <div className="info-pills">
+                <span className="pill">3 warm-up + 25 real</span>
+                <span className="pill">2×–12× (no 1×)</span>
+              </div>
+              <button
+                type="button"
+                className="btn-primary btn-primary--exam"
+                onClick={startOfficialWarmup}
+              >
+                Start Warm-Up on TV
+              </button>
+            </>
+          )}
+        </div>
       </section>
     );
   }

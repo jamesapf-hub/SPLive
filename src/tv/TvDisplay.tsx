@@ -15,6 +15,7 @@ import {
   speakWord,
   stopSpeaking,
 } from "../words/lib/speech";
+import { PageHeader } from "../shared/PageHeader";
 import { resolveVoiceAudioUrl } from "../shared/voice";
 import {
   isValidRoomCode,
@@ -204,25 +205,29 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
   if (!unlocked) {
     return (
       <main className="app-shell">
-        <section className="card card--rainbow card--start start-screen" aria-label="Start TV Mode">
-          <div className="hub-nav-row">
-            <button type="button" className="back-link back-link--btn" onClick={onBack}>
-              ← Back
+        <section className="card card--rainbow card--start start-screen blast-start-card" aria-label="Start TV Mode">
+          <PageHeader
+            left={
+              <button type="button" className="back-link back-link--btn" onClick={onBack}>
+                ← Back
+              </button>
+            }
+          />
+          <div className="tv-setup-body">
+            <h1 className="title">Ready to link your phone?</h1>
+            <p className="subtitle">
+              Press OK or click below to turn on TV speakers and get a 4-digit pairing code.
+            </p>
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ maxWidth: 360 }}
+              autoFocus
+              onClick={handleStartTv}
+            >
+              Enable TV Sound &amp; Get Code
             </button>
           </div>
-          <h1 className="title">Ready to link your phone?</h1>
-          <p className="subtitle">
-            Press OK or click below to turn on TV speakers and get a 4-digit pairing code.
-          </p>
-          <button
-            type="button"
-            className="btn-primary"
-            style={{ maxWidth: 360 }}
-            autoFocus
-            onClick={handleStartTv}
-          >
-            Enable TV Sound &amp; Get Code
-          </button>
         </section>
       </main>
     );

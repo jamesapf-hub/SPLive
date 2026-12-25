@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BLAST_YEARS, BLAST_YEAR_META, type BlastYear } from "../daily/blastBuilder";
 import { MathDisplay } from "../maths/year6/components/MathDisplay";
+import { PageHeader } from "../shared/PageHeader";
 import { resolveVoiceAudioUrl } from "../shared/voice";
 import { speakSentence, speakWord, stopSpeaking } from "../words/lib/speech";
 import { TvGroupScreens } from "./TvGroupScreens";
@@ -238,125 +239,129 @@ export function RemoteClassRoundController({
 
   if (phase === "setup") {
     return (
-      <section className="card card--rainbow start-screen tv-group-card" aria-label="Class Round setup">
-        <div className="hub-nav-row">
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Back
-          </button>
-        </div>
-        <h2 className="title">🏫 Class Round</h2>
-        <p className="subtitle">
-          Big whiteboard questions with optional countdown timer, reveal button, and team scores.
-        </p>
+      <section className="card card--rainbow card--start start-screen blast-start-card tv-group-card" aria-label="Class Round setup">
+        <PageHeader
+          left={
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Back
+            </button>
+          }
+        />
+        <div className="tv-setup-body">
+          <h2 className="title">🏫 Class Round</h2>
+          <p className="subtitle">
+            Big whiteboard questions with optional countdown timer, reveal button, and team scores.
+          </p>
 
-        <div className="blast-controls-col" style={{ maxWidth: 520 }}>
-          <div style={{ width: "100%", textAlign: "left" }}>
-            <p style={{ margin: "0 0 6px", fontSize: "0.78rem", fontWeight: 800, color: "#475569", textTransform: "uppercase", letterSpacing: "0.04em" }}>
-              ⚡ 1-Tap 5-Min Morning Starters
-            </p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
-              {MORNING_STARTER_PRESETS.map((preset) => (
+          <div className="blast-controls-col" style={{ maxWidth: 520 }}>
+            <div style={{ width: "100%", textAlign: "left" }}>
+              <p style={{ margin: "0 0 6px", fontSize: "0.78rem", fontWeight: 800, color: "#475569", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                ⚡ 1-Tap 5-Min Morning Starters
+              </p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+                {MORNING_STARTER_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    className="sub-chip"
+                    style={{ justifyContent: "flex-start", textAlign: "left", padding: "9px 11px", fontWeight: 700 }}
+                    onClick={() => launchMorningStarter(preset)}
+                    title={preset.description}
+                  >
+                    {preset.emoji} {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="topic-grid topic-grid--7">
+              {BLAST_YEARS.map((y) => {
+                const meta = BLAST_YEAR_META[y];
+                const active = year === y;
+                return (
+                  <button
+                    key={y}
+                    type="button"
+                    className={`chip${active ? " chip--active" : ""}`}
+                    style={active ? { backgroundColor: meta.accent, borderColor: meta.accent } : undefined}
+                    onClick={() => selectYear(y)}
+                  >
+                    {y === 0 ? "R" : `Y${y}`}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="tv-scoreboard-wrap" role="tablist" aria-label="Choose topic">
+              {validTopics.map((t) => (
                 <button
-                  key={preset.id}
+                  key={t.id}
                   type="button"
-                  className="sub-chip"
-                  style={{ justifyContent: "flex-start", textAlign: "left", padding: "9px 11px", fontWeight: 700 }}
-                  onClick={() => launchMorningStarter(preset)}
-                  title={preset.description}
+                  role="tab"
+                  aria-selected={topic === t.id}
+                  className={`chip${topic === t.id ? " chip--active" : ""}`}
+                  onClick={() => setTopic(t.id)}
                 >
-                  {preset.emoji} {preset.label}
+                  {t.label}
                 </button>
               ))}
             </div>
-          </div>
 
-          <div className="topic-grid topic-grid--7">
-            {BLAST_YEARS.map((y) => {
-              const meta = BLAST_YEAR_META[y];
-              const active = year === y;
-              return (
+            <div className="mode-toggle mode-toggle--three" role="tablist" aria-label="Number of questions">
+              {COUNT_OPTIONS.map((c) => (
                 <button
-                  key={y}
+                  key={c}
                   type="button"
-                  className={`chip${active ? " chip--active" : ""}`}
-                  style={active ? { backgroundColor: meta.accent, borderColor: meta.accent } : undefined}
-                  onClick={() => selectYear(y)}
+                  role="tab"
+                  aria-selected={questionCount === c}
+                  className={`mode-btn${questionCount === c ? " mode-btn--active" : ""}`}
+                  onClick={() => setQuestionCount(c)}
                 >
-                  {y === 0 ? "R" : `Y${y}`}
+                  {c} Qs
                 </button>
-              );
-            })}
-          </div>
+              ))}
+            </div>
 
-          <div className="tv-scoreboard-wrap" role="tablist" aria-label="Choose topic">
-            {validTopics.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                role="tab"
-                aria-selected={topic === t.id}
-                className={`chip${topic === t.id ? " chip--active" : ""}`}
-                onClick={() => setTopic(t.id)}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+            <div className="mode-toggle" role="tablist" aria-label="Countdown timer" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
+              {TIMER_OPTIONS.map((sec) => (
+                <button
+                  key={sec}
+                  type="button"
+                  role="tab"
+                  aria-selected={timerSec === sec}
+                  className={`mode-btn${timerSec === sec ? " mode-btn--active" : ""}`}
+                  onClick={() => setTimerSec(sec)}
+                >
+                  {sec === 0 ? "No timer" : `${sec}s`}
+                </button>
+              ))}
+            </div>
 
-          <div className="mode-toggle mode-toggle--three" role="tablist" aria-label="Number of questions">
-            {COUNT_OPTIONS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                role="tab"
-                aria-selected={questionCount === c}
-                className={`mode-btn${questionCount === c ? " mode-btn--active" : ""}`}
-                onClick={() => setQuestionCount(c)}
-              >
-                {c} Qs
-              </button>
-            ))}
-          </div>
+            <div className="mode-toggle mode-toggle--three" role="tablist" aria-label="Scoring mode">
+              {(
+                [
+                  ["none", "No score"],
+                  ["class", "Class pts"],
+                  ["tables", "4 Tables"],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={scoringMode === m}
+                  className={`mode-btn${scoringMode === m ? " mode-btn--active" : ""}`}
+                  onClick={() => setScoringMode(m)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-          <div className="mode-toggle" role="tablist" aria-label="Countdown timer" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
-            {TIMER_OPTIONS.map((sec) => (
-              <button
-                key={sec}
-                type="button"
-                role="tab"
-                aria-selected={timerSec === sec}
-                className={`mode-btn${timerSec === sec ? " mode-btn--active" : ""}`}
-                onClick={() => setTimerSec(sec)}
-              >
-                {sec === 0 ? "No timer" : `${sec}s`}
-              </button>
-            ))}
+            <button type="button" className="btn-primary" style={{ maxWidth: "none" }} onClick={() => startRound()}>
+              Start Class Round
+            </button>
           </div>
-
-          <div className="mode-toggle mode-toggle--three" role="tablist" aria-label="Scoring mode">
-            {(
-              [
-                ["none", "No score"],
-                ["class", "Class pts"],
-                ["tables", "4 Tables"],
-              ] as const
-            ).map(([m, label]) => (
-              <button
-                key={m}
-                type="button"
-                role="tab"
-                aria-selected={scoringMode === m}
-                className={`mode-btn${scoringMode === m ? " mode-btn--active" : ""}`}
-                onClick={() => setScoringMode(m)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <button type="button" className="btn-primary" style={{ maxWidth: "none" }} onClick={() => startRound()}>
-            Start Class Round
-          </button>
         </div>
       </section>
     );
@@ -472,7 +477,7 @@ export function RemoteClassRoundController({
     <div className="tv-local-controls" style={{ width: "100%" }}>
       {localMode && currentScreen && <TvGroupScreens screen={currentScreen} compact />}
       {!localMode && (
-        <section className="card card--rainbow start-screen" style={{ width: "100%" }}>
+        <section className="card card--rainbow card--start start-screen" style={{ width: "100%" }}>
           <h2 className="title">Class Round Finished!</h2>
           <p className="subtitle">
             {scoringMode === "class"

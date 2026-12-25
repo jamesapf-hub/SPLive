@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { PageHeader } from "../shared/PageHeader";
 import type { WordEntry, YearLevel } from "../words/data";
 import {
   OFFICIAL_SPELLING_TEST_COUNT,
@@ -246,79 +247,83 @@ export function RemoteWordsController({ year, send, onExit }: RemoteWordsControl
 
   if (phase === "setup") {
     return (
-      <section className="card card--rainbow start-screen" aria-label={`TV Remote Year ${year} Words`}>
-        <div className="hub-nav-row">
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Apps
-          </button>
-        </div>
-        <span className="badge">Year {year} Words • TV Remote</span>
-        <h2 className="title">Control on Phone</h2>
-        <div className="info-pills">
-          <span className="pill">{masteredCount} / 50 mastered</span>
-          <span className="pill">Sound plays on TV</span>
-        </div>
-
-        <div className="mode-toggle" role="tablist" aria-label="Choose mode">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={sessionMode === "practice"}
-            className={`mode-btn${sessionMode === "practice" ? " mode-btn--active" : ""}`}
-            onClick={() => setSessionMode("practice")}
-          >
-            Practice
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={sessionMode === "test"}
-            className={`mode-btn${sessionMode === "test" ? " mode-btn--exam-active" : ""}`}
-            onClick={() => setSessionMode("test")}
-          >
-            Official Test
-          </button>
-        </div>
-
-        {sessionMode === "practice" ? (
-          <div className="option-row">
-            {ROUND_SIZES.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                className={`chip${practiceMode === "standard" && roundSize === opt.value ? " chip--active" : ""}`}
-                onClick={() => {
-                  setPracticeMode("standard");
-                  setRoundSize(opt.value);
-                }}
-              >
-                {opt.label}
-              </button>
-            ))}
-            {missedCount > 0 && (
-              <button
-                type="button"
-                className={`chip chip--coral${practiceMode === "missed" ? " chip--coral-active" : ""}`}
-                onClick={() => setPracticeMode("missed")}
-              >
-                Tricky ({missedCount})
-              </button>
-            )}
-          </div>
-        ) : (
+      <section className="card card--rainbow card--start start-screen blast-start-card" aria-label={`TV Remote Year ${year} Words`}>
+        <PageHeader
+          left={
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Apps
+            </button>
+          }
+        />
+        <div className="tv-setup-body">
+          <span className="badge">Year {year} Words • TV Remote</span>
+          <h2 className="title">Control on Phone</h2>
           <div className="info-pills">
-            <span className="pill">{OFFICIAL_SPELLING_TEST_COUNT} words</span>
-            <span className="pill">Blank sentence on TV</span>
+            <span className="pill">{masteredCount} / 50 mastered</span>
+            <span className="pill">Sound plays on TV</span>
           </div>
-        )}
 
-        <button
-          type="button"
-          className={`btn-primary${sessionMode === "test" ? " btn-primary--exam" : ""}`}
-          onClick={() => (sessionMode === "test" ? startTest() : startPractice())}
-        >
-          {sessionMode === "test" ? "Start Test on TV" : "Start on TV"}
-        </button>
+          <div className="mode-toggle" role="tablist" aria-label="Choose mode">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sessionMode === "practice"}
+              className={`mode-btn${sessionMode === "practice" ? " mode-btn--active" : ""}`}
+              onClick={() => setSessionMode("practice")}
+            >
+              Practice
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sessionMode === "test"}
+              className={`mode-btn${sessionMode === "test" ? " mode-btn--exam-active" : ""}`}
+              onClick={() => setSessionMode("test")}
+            >
+              Official Test
+            </button>
+          </div>
+
+          {sessionMode === "practice" ? (
+            <div className="option-row">
+              {ROUND_SIZES.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className={`chip${practiceMode === "standard" && roundSize === opt.value ? " chip--active" : ""}`}
+                  onClick={() => {
+                    setPracticeMode("standard");
+                    setRoundSize(opt.value);
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+              {missedCount > 0 && (
+                <button
+                  type="button"
+                  className={`chip chip--coral${practiceMode === "missed" ? " chip--coral-active" : ""}`}
+                  onClick={() => setPracticeMode("missed")}
+                >
+                  Tricky ({missedCount})
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="info-pills">
+              <span className="pill">{OFFICIAL_SPELLING_TEST_COUNT} words</span>
+              <span className="pill">Blank sentence on TV</span>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className={`btn-primary${sessionMode === "test" ? " btn-primary--exam" : ""}`}
+            onClick={() => (sessionMode === "test" ? startTest() : startPractice())}
+          >
+            {sessionMode === "test" ? "Start Test on TV" : "Start on TV"}
+          </button>
+        </div>
       </section>
     );
   }

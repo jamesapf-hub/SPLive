@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BLAST_YEARS, BLAST_YEAR_META, type BlastYear } from "../daily/blastBuilder";
 import { MathDisplay } from "../maths/year6/components/MathDisplay";
+import { PageHeader } from "../shared/PageHeader";
 import { resolveVoiceAudioUrl } from "../shared/voice";
 import { speakSentence, speakWord, stopSpeaking } from "../words/lib/speech";
 import { TvGroupScreens } from "./TvGroupScreens";
@@ -227,110 +228,114 @@ export function RemoteFamilyController({
 
   if (phase === "setup") {
     return (
-      <section className="card card--rainbow start-screen tv-group-card" aria-label="Family Quiz setup">
-        <div className="hub-nav-row">
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Back
-          </button>
-        </div>
-        <h2 className="title">🎉 Family Quiz</h2>
-        <p className="subtitle">
-          Pick 2–8 players and each person&apos;s Year group. Everyone gets fair questions for their level.
-        </p>
+      <section className="card card--rainbow card--start start-screen blast-start-card tv-group-card" aria-label="Family Quiz setup">
+        <PageHeader
+          left={
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Back
+            </button>
+          }
+        />
+        <div className="tv-setup-body">
+          <h2 className="title">🎉 Family Quiz</h2>
+          <p className="subtitle">
+            Pick 2–8 players and each person&apos;s Year group. Everyone gets fair questions for their level.
+          </p>
 
-        <div className="tv-family-list" role="list" aria-label="Players">
-          {players.map((p) => (
-            <div key={p.id} className="tv-player-row" role="listitem">
-              <span className="tv-player-badge">
-                <span aria-hidden="true">{p.emoji}</span>
-                <span>{p.name}</span>
-              </span>
-              <div className="tv-player-years" role="radiogroup" aria-label={`${p.name} year group`}>
-                {BLAST_YEARS.map((y) => {
-                  const active = p.year === y;
-                  return (
-                    <button
-                      key={y}
-                      type="button"
-                      role="radio"
-                      aria-checked={active}
-                      className={`tv-year-mini${active ? " tv-year-mini--on" : ""}`}
-                      style={active ? { backgroundColor: BLAST_YEAR_META[y].accent } : undefined}
-                      onClick={() => setPlayerYear(p.id, y)}
-                    >
-                      {y === 0 ? "R" : `Y${y}`}
-                    </button>
-                  );
-                })}
+          <div className="tv-family-list" role="list" aria-label="Players">
+            {players.map((p) => (
+              <div key={p.id} className="tv-player-row" role="listitem">
+                <span className="tv-player-badge">
+                  <span aria-hidden="true">{p.emoji}</span>
+                  <span>{p.name}</span>
+                </span>
+                <div className="tv-player-years" role="radiogroup" aria-label={`${p.name} year group`}>
+                  {BLAST_YEARS.map((y) => {
+                    const active = p.year === y;
+                    return (
+                      <button
+                        key={y}
+                        type="button"
+                        role="radio"
+                        aria-checked={active}
+                        className={`tv-year-mini${active ? " tv-year-mini--on" : ""}`}
+                        style={active ? { backgroundColor: BLAST_YEAR_META[y].accent } : undefined}
+                        onClick={() => setPlayerYear(p.id, y)}
+                      >
+                        {y === 0 ? "R" : `Y${y}`}
+                      </button>
+                    );
+                  })}
+                </div>
+                {players.length > MIN_FAMILY_PLAYERS && (
+                  <button
+                    type="button"
+                    className="tv-remove-btn"
+                    aria-label={`Remove ${p.name}`}
+                    onClick={() => removePlayer(p.id)}
+                  >
+                    ×
+                  </button>
+                )}
               </div>
-              {players.length > MIN_FAMILY_PLAYERS && (
-                <button
-                  type="button"
-                  className="tv-remove-btn"
-                  aria-label={`Remove ${p.name}`}
-                  onClick={() => removePlayer(p.id)}
-                >
-                  ×
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          className="btn-secondary"
-          style={{ maxWidth: 320 }}
-          disabled={players.length >= MAX_FAMILY_PLAYERS}
-          onClick={addPlayer}
-        >
-          + Add Player ({players.length}/{MAX_FAMILY_PLAYERS})
-        </button>
-
-        <div className="blast-controls-col">
-          <div className="mode-toggle" role="tablist" aria-label="Game style">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "head_to_head"}
-              className={`mode-btn${mode === "head_to_head" ? " mode-btn--active" : ""}`}
-              onClick={() => setMode("head_to_head")}
-            >
-              Friendly Match
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={mode === "coop"}
-              className={`mode-btn${mode === "coop" ? " mode-btn--active" : ""}`}
-              onClick={() => setMode("coop")}
-            >
-              Family Team
-            </button>
-          </div>
-
-          <div className="mode-toggle mode-toggle--three" role="tablist" aria-label="Turns per player">
-            {([2, 3, 5] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                role="tab"
-                aria-selected={turnsPerPlayer === t}
-                className={`mode-btn${turnsPerPlayer === t ? " mode-btn--active" : ""}`}
-                onClick={() => setTurnsPerPlayer(t)}
-              >
-                {t} turns
-              </button>
             ))}
           </div>
 
-          <p className="subtitle" style={{ margin: 0, fontSize: "0.86rem" }}>
-            {players.length} players × {turnsPerPlayer} turns = {players.length * turnsPerPlayer} questions
-          </p>
-
-          <button type="button" className="btn-primary" style={{ maxWidth: "none" }} onClick={startGame}>
-            Start Family Quiz
+          <button
+            type="button"
+            className="btn-secondary"
+            style={{ maxWidth: 320 }}
+            disabled={players.length >= MAX_FAMILY_PLAYERS}
+            onClick={addPlayer}
+          >
+            + Add Player ({players.length}/{MAX_FAMILY_PLAYERS})
           </button>
+
+          <div className="blast-controls-col">
+            <div className="mode-toggle" role="tablist" aria-label="Game style">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "head_to_head"}
+                className={`mode-btn${mode === "head_to_head" ? " mode-btn--active" : ""}`}
+                onClick={() => setMode("head_to_head")}
+              >
+                Friendly Match
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === "coop"}
+                className={`mode-btn${mode === "coop" ? " mode-btn--active" : ""}`}
+                onClick={() => setMode("coop")}
+              >
+                Family Team
+              </button>
+            </div>
+
+            <div className="mode-toggle mode-toggle--three" role="tablist" aria-label="Turns per player">
+              {([2, 3, 5] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  role="tab"
+                  aria-selected={turnsPerPlayer === t}
+                  className={`mode-btn${turnsPerPlayer === t ? " mode-btn--active" : ""}`}
+                  onClick={() => setTurnsPerPlayer(t)}
+                >
+                  {t} turns
+                </button>
+              ))}
+            </div>
+
+            <p className="subtitle" style={{ margin: 0, fontSize: "0.86rem" }}>
+              {players.length} players × {turnsPerPlayer} turns = {players.length * turnsPerPlayer} questions
+            </p>
+
+            <button type="button" className="btn-primary" style={{ maxWidth: "none" }} onClick={startGame}>
+              Start Family Quiz
+            </button>
+          </div>
         </div>
       </section>
     );
@@ -341,7 +346,7 @@ export function RemoteFamilyController({
       <div className="tv-local-controls" style={{ width: "100%" }}>
         {localMode && <TvGroupScreens screen={currentScreen} compact />}
         {!localMode && (
-          <section className="card card--rainbow start-screen" style={{ width: "100%" }}>
+          <section className="card card--rainbow card--start start-screen" style={{ width: "100%" }}>
             <div className="tv-handoff-stage">
               <span className="tv-handoff-avatar">{activeTvPlayer.emoji}</span>
               <h2 className="tv-handoff-title">Pass to {activeTvPlayer.name}!</h2>
@@ -543,7 +548,7 @@ export function RemoteFamilyController({
     <div className="tv-local-controls" style={{ width: "100%" }}>
       {localMode && currentScreen && <TvGroupScreens screen={currentScreen} compact />}
       {!localMode && (
-        <section className="card card--rainbow start-screen" style={{ width: "100%" }}>
+        <section className="card card--rainbow card--start start-screen" style={{ width: "100%" }}>
           <h2 className="title">Family Quiz Finished!</h2>
           <p className="subtitle">
             {mode === "coop"

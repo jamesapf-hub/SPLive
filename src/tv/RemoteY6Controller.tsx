@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { PageHeader } from "../shared/PageHeader";
 import {
   applyBackspace,
   applyDecimal,
@@ -242,60 +243,64 @@ export function RemoteY6Controller({ send, onExit }: RemoteY6ControllerProps) {
 
   if (phase === "setup") {
     return (
-      <section className="card card--rainbow start-screen" aria-label="TV Remote Year 6 Maths">
-        <div className="hub-nav-row">
-          <button type="button" className="back-link back-link--btn" onClick={onExit}>
-            ← Apps
-          </button>
-        </div>
-        <span className="badge badge--indigo">Year 6 Maths • TV Remote</span>
-        <h2 className="title">Control on Phone</h2>
-
-        <div className="mode-toggle" role="tablist">
-          <button
-            type="button"
-            className={`mode-btn${mode === "practice" ? " mode-btn--active" : ""}`}
-            onClick={() => setMode("practice")}
-          >
-            Practice
-          </button>
-          <button
-            type="button"
-            className={`mode-btn${mode === "test" ? " mode-btn--exam-active" : ""}`}
-            onClick={() => setMode("test")}
-          >
-            Mock Test
-          </button>
-        </div>
-
-        {mode === "practice" ? (
-          <div className="results-actions" style={{ width: "100%" }}>
-            <button type="button" className="btn-primary btn-primary--indigo" onClick={() => startPractice("arithmetic")}>
-              Arithmetic (10 Qs)
+      <section className="card card--rainbow card--start start-screen blast-start-card" aria-label="TV Remote Year 6 Maths">
+        <PageHeader
+          left={
+            <button type="button" className="back-link back-link--btn" onClick={onExit}>
+              ← Apps
             </button>
-            <button type="button" className="btn-secondary" onClick={() => startPractice("reasoning")}>
-              Reasoning (10 Qs)
+          }
+        />
+        <div className="tv-setup-body">
+          <span className="badge badge--indigo">Year 6 Maths • TV Remote</span>
+          <h2 className="title">Control on Phone</h2>
+
+          <div className="mode-toggle" role="tablist">
+            <button
+              type="button"
+              className={`mode-btn${mode === "practice" ? " mode-btn--active" : ""}`}
+              onClick={() => setMode("practice")}
+            >
+              Practice
+            </button>
+            <button
+              type="button"
+              className={`mode-btn${mode === "test" ? " mode-btn--exam-active" : ""}`}
+              onClick={() => setMode("test")}
+            >
+              Mock Test
             </button>
           </div>
-        ) : (
-          <>
-            <div className="option-row">
-              {(["paper1_setA", "paper1_setB", "paper1_mock", "paper2_setA", "paper3_setA", "reasoning_mock"] as Y6PaperKind[]).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  className={`chip${paper === p ? " chip--active" : ""}`}
-                  onClick={() => setPaper(p)}
-                >
-                  {p === "paper1_setA" ? "Set A P1" : p === "paper1_setB" ? "Set B P1" : p === "paper1_mock" ? "Fresh P1" : p === "paper2_setA" ? "Set A P2" : p === "paper3_setA" ? "Set A P3" : "Fresh Reas."}
-                </button>
-              ))}
+
+          {mode === "practice" ? (
+            <div className="results-actions" style={{ width: "100%" }}>
+              <button type="button" className="btn-primary btn-primary--indigo" onClick={() => startPractice("arithmetic")}>
+                Arithmetic (10 Qs)
+              </button>
+              <button type="button" className="btn-secondary" onClick={() => startPractice("reasoning")}>
+                Reasoning (10 Qs)
+              </button>
             </div>
-            <button type="button" className="btn-primary btn-primary--exam" onClick={startTest}>
-              Start Test on TV
-            </button>
-          </>
-        )}
+          ) : (
+            <>
+              <div className="option-row">
+                {(["paper1_setA", "paper1_setB", "paper1_mock", "paper2_setA", "paper3_setA", "reasoning_mock"] as Y6PaperKind[]).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className={`chip${paper === p ? " chip--active" : ""}`}
+                    onClick={() => setPaper(p)}
+                  >
+                    {p === "paper1_setA" ? "Set A P1" : p === "paper1_setB" ? "Set B P1" : p === "paper1_mock" ? "Fresh P1" : p === "paper2_setA" ? "Set A P2" : p === "paper3_setA" ? "Set A P3" : "Fresh Reas."}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="btn-primary btn-primary--exam" onClick={startTest}>
+                Start Test on TV
+              </button>
+            </>
+          )}
+        </div>
       </section>
     );
   }
