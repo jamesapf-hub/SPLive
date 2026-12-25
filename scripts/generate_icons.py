@@ -1,7 +1,7 @@
 """Generate unified Fredoka Bold Year-colour PWA icons for Primary Practice.
 
 Canonical installable set:
-- hub (slate, 3-tile Primary Practice emblem)
+- hub (white card, 6-colour rainbow bar, 123 / ABC + multi-size favicon.ico)
 - maths-y1..maths-y6 (Year 1–6 Numbers: equal-size Y# + rounded + − × ÷)
 - year-1..year-6 (Year 1–6 Words: equal-size Y# + tracked white WORDS)
 
@@ -409,6 +409,14 @@ def main() -> None:
     draw_hub_icon(512, opaque=False).save(hub_dir / "icon-512.png")
     draw_hub_icon(180, opaque=True).save(hub_dir / "apple-touch-icon.png")
     print(f"Generated icons in {hub_dir.relative_to(ROOT)}")
+
+    favicon_path = ROOT / "public" / "favicon.ico"
+    draw_hub_icon(256, opaque=False).save(
+        favicon_path,
+        format="ICO",
+        sizes=[(16, 16), (32, 32), (48, 48)],
+    )
+    print(f"Generated favicon at {favicon_path.relative_to(ROOT)}")
 
     og_path = ROOT / "public" / "og-share.png"
     draw_og_share_card().save(og_path)
