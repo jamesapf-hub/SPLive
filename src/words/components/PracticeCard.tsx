@@ -1,5 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { A11yBar } from "../../shared/A11yBar";
+import {
+  SpellingAnswerBox,
+  SpellingKeyboard,
+  extractExtraSpellingKeys,
+} from "../../shared/SpellingKeyboard";
 import type { WordEntry } from "../data";
 import { computeLetterDiff } from "../lib/game";
 import { WordIllustration } from "./WordIllustration";
@@ -54,19 +59,26 @@ export function PracticeCard({
   onNext,
   onBack,
 }: PracticeCardProps) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const progressPct = Math.round(
     ((wordNumber - (feedback.state === "typing" ? 1 : 0)) / totalWords) * 100
   );
   const diffCells =
     feedback.state === "wrong" ? computeLetterDiff(feedback.typed, entry.word) : [];
   const allHintsRevealed = revealedIndices.length >= entry.word.length;
+  const extraKeys = extractExtraSpellingKeys(entry.word);
+  const maxLength = entry.word.length + 4;
 
   useEffect(() => {
-    if (feedback.state === "typing") {
-      inputRef.current?.focus();
-    }
-  }, [entry.id, feedback.state]);
+    if (feedback.state !== "correct") return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        onNext();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [feedback.state, onNext]);
 
   const sentenceParts = entry.sentence.split("_____");
 
@@ -221,23 +233,11 @@ export function PracticeCard({
                 onCheck();
               }}
             >
-              <label htmlFor="spelling-input" className="sr-only">
-                Type the word here
-              </label>
-              <input
-                ref={inputRef}
-                id="spelling-input"
-                type="text"
-                className="word-input"
+              <SpellingAnswerBox
                 value={typed}
-                onChange={(e) => onChangeTyped(e.target.value.replace(/[^a-zA-Z' -]/g, ""))}
-                placeholder={`Type ${entry.word.length} letters…`}
-                maxLength={entry.word.length + 4}
-                autoComplete="off"
-                autoCorrect="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                enterKeyHint="done"
+                placeholder={`Tap or type ${entry.word.length} letters…`}
+                ariaLabel="Spelled word"
+                active
               />
 
               <div className="action-row">
@@ -257,6 +257,16 @@ export function PracticeCard({
                   Check
                 </button>
               </div>
+
+              <SpellingKeyboard
+                value={typed}
+                onChange={onChangeTyped}
+                onSubmit={onCheck}
+                maxLength={maxLength}
+                extraKeys={extraKeys}
+                allowPunctuationKeys={extraKeys.length > 0}
+                canSubmit={typed.trim().length > 0}
+              />
             </form>
           ) : feedback.state === "correct" ? (
             <div className="feedback feedback--correct" role="status" aria-live="polite">

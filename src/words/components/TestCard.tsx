@@ -1,4 +1,8 @@
-import { useEffect, useRef } from "react";
+import {
+  SpellingAnswerBox,
+  SpellingKeyboard,
+  extractExtraSpellingKeys,
+} from "../../shared/SpellingKeyboard";
 import type { WordEntry } from "../data";
 
 interface TestCardProps {
@@ -33,13 +37,10 @@ export function TestCard({
   onSubmitWord,
   onBack,
 }: TestCardProps) {
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const sentenceParts = entry.sentence.split("_____");
   const isLast = wordNumber >= totalWords;
-
-  useEffect(() => {
-    inputRef.current?.focus();
-  }, [entry.id]);
+  const extraKeys = extractExtraSpellingKeys(entry.word);
+  const maxLength = Math.max(24, entry.word.length + 6);
 
   return (
     <section
@@ -92,27 +93,28 @@ export function TestCard({
           onSubmitWord();
         }}
       >
-        <label htmlFor="test-spelling-input" className="sr-only">
-          Write the missing word
-        </label>
-        <input
-          ref={inputRef}
-          id="test-spelling-input"
-          type="text"
-          className="word-input word-input--test"
+        <SpellingAnswerBox
           value={typed}
-          onChange={(e) => onChangeTyped(e.target.value.replace(/[^a-zA-Z' -]/g, ""))}
           placeholder="Write the missing word…"
-          autoComplete="off"
-          autoCorrect="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          enterKeyHint={isLast ? "done" : "next"}
+          ariaLabel="Write the missing word"
+          examLook
+          active
         />
 
         <button type="submit" className="btn-primary btn-primary--exam" style={{ maxWidth: "none" }}>
           {isLast ? "Finish test →" : "Next word →"}
         </button>
+
+        <SpellingKeyboard
+          value={typed}
+          onChange={onChangeTyped}
+          onSubmit={onSubmitWord}
+          maxLength={maxLength}
+          extraKeys={extraKeys}
+          allowPunctuationKeys
+          examLook
+          canSubmit
+        />
       </form>
     </section>
   );

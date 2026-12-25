@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CertificateModal } from "../../../shared/CertificateModal";
+import { SpellingAnswerBox, SpellingKeyboard } from "../../../shared/SpellingKeyboard";
 import { resolveVoiceAudioUrl, useVoice } from "../../../shared/voice";
 import { getPaper2SpellingItems, type Paper2Kind } from "../paper2Papers";
 
@@ -25,7 +26,6 @@ export function GpsSpellingTest({ paperKind = "paper2_setA", onBack }: GpsSpelli
   const [voice] = useVoice();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const runIdRef = useRef(0);
-  const inputRef = useRef<HTMLInputElement | null>(null);
 
   const item = items[index];
   const isLast = index + 1 >= items.length;
@@ -82,7 +82,6 @@ export function GpsSpellingTest({ paperKind = "paper2_setA", onBack }: GpsSpelli
   useEffect(() => {
     if (!finished) {
       void playDictation("seq");
-      inputRef.current?.focus();
     }
     return () => stopAudio();
   }, [finished, index, playDictation, stopAudio]);
@@ -229,21 +228,12 @@ export function GpsSpellingTest({ paperKind = "paper2_setA", onBack }: GpsSpelli
             else setIndex((i) => i + 1);
           }}
         >
-          <input
-            ref={inputRef}
-            type="text"
-            className="word-input word-input--test"
+          <SpellingAnswerBox
             value={answers[index] ?? ""}
-            onChange={(e) => {
-              const next = [...answers];
-              next[index] = e.target.value;
-              setAnswers(next);
-            }}
-            placeholder="Type the missing word…"
-            autoComplete="off"
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
+            placeholder="Tap or type the missing word…"
+            ariaLabel="Type the missing word"
+            examLook
+            active
           />
         </form>
 
@@ -266,6 +256,23 @@ export function GpsSpellingTest({ paperKind = "paper2_setA", onBack }: GpsSpelli
             </button>
           )}
         </div>
+
+        <SpellingKeyboard
+          value={answers[index] ?? ""}
+          onChange={(next) => {
+            const copy = [...answers];
+            copy[index] = next;
+            setAnswers(copy);
+          }}
+          onSubmit={() => {
+            if (isLast) setFinished(true);
+            else setIndex((i) => i + 1);
+          }}
+          maxLength={28}
+          allowPunctuationKeys
+          examLook
+          canSubmit
+        />
       </div>
     </section>
   );

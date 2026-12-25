@@ -12,6 +12,11 @@ import { checkY6Answer } from "../maths/year6/marking";
 import { A11yBar } from "../shared/A11yBar";
 import { PageHeader } from "../shared/PageHeader";
 import { QuizResultsView } from "../shared/QuizResultsView";
+import {
+  SpellingAnswerBox,
+  SpellingKeyboard,
+  extractExtraSpellingKeys,
+} from "../shared/SpellingKeyboard";
 import { WorksheetModal } from "../shared/WorksheetModal";
 import { clearLocalMastery, getWeakLocalSkills, recordLocalMastery } from "../shared/localMastery";
 import { StartActionBar } from "../shared/StartActionBar";
@@ -150,7 +155,6 @@ export function DailyBlastApp({
   const [smartSlots, setSmartSlots] = useState<SmartSlot[]>([]);
   const reviewOutcomesRef = useRef<ReviewOutcomeInput[]>([]);
   const qStartAtRef = useRef<number>(Date.now());
-  const spellInputRef = useRef<HTMLInputElement | null>(null);
   const isSchool = isSchoolPortalHost();
 
   useEffect(() => {
@@ -258,12 +262,18 @@ export function DailyBlastApp({
     return () => window.removeEventListener("keydown", onKeyDown);
   });
 
-  // Auto-focus spelling input on arrival so pupils can type and press Enter immediately.
+  // Allow Enter to advance after checking a spelling question.
   useEffect(() => {
-    if (phase !== "active" || cur?.kind !== "spelling" || checked !== null) return undefined;
-    const raf = window.requestAnimationFrame(() => spellInputRef.current?.focus());
-    return () => window.cancelAnimationFrame(raf);
-  }, [phase, index, cur?.kind, checked]);
+    if (phase !== "active" || cur?.kind !== "spelling" || checked === null) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        advanceAfterFeedback();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
 
   // Auto-play voice audio when arriving at a spelling question or when Read Aloud is ON.
   useEffect(() => {
@@ -793,20 +803,14 @@ export function DailyBlastApp({
                 <button
                   type="button"
                   className="sub-chip"
-                  onClick={() => {
-                    speakWord(cur.entry.id, false);
-                    spellInputRef.current?.focus();
-                  }}
+                  onClick={() => speakWord(cur.entry.id, false)}
                 >
                   🔊 Say word
                 </button>
                 <button
                   type="button"
                   className="sub-chip"
-                  onClick={() => {
-                    speakSentence(cur.entry.id);
-                    spellInputRef.current?.focus();
-                  }}
+                  onClick={() => speakSentence(cur.entry.id)}
                 >
                   🗣️ Hear sentence
                 </button>
@@ -814,7 +818,7 @@ export function DailyBlastApp({
 
               <form
                 className="typing-form"
-                style={{ width: "100%", maxWidth: 420, margin: "0 auto" }}
+                style={{ width: "100%", maxWidth: 520, margin: "0 auto" }}
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (checked) {
@@ -831,19 +835,12 @@ export function DailyBlastApp({
                   });
                 }}
               >
-                <input
-                  ref={spellInputRef}
-                  type="text"
-                  autoFocus
-                  className="word-input"
+                <SpellingAnswerBox
                   value={spellVal}
-                  readOnly={checked !== null}
-                  onChange={(e) => setSpellVal(e.target.value)}
-                  placeholder="Type the missing word…"
-                  autoComplete="off"
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
+                  placeholder="Tap or type the missing word…"
+                  ariaLabel="Type the missing word"
+                  examLook={isExamActive}
+                  active={checked === null}
                 />
 
                 {checked && (
@@ -863,6 +860,27 @@ export function DailyBlastApp({
                 >
                   {checked ? (isLast ? "See Results →" : "Next →") : isSilent ? (isLast ? "Finish Test" : "Next →") : "Check Answer"}
                 </button>
+
+                {checked === null && (
+                  <SpellingKeyboard
+                    value={spellVal}
+                    onChange={setSpellVal}
+                    onSubmit={() => {
+                      const typed = spellVal.trim();
+                      const ok = typed.toLowerCase() === cur.entry.word.toLowerCase();
+                      recordAndMaybeAdvance({
+                        label: `Spell: ${cur.entry.word}`,
+                        user: typed || "(blank)",
+                        expected: cur.entry.word,
+                        ok,
+                      });
+                    }}
+                    maxLength={Math.max(20, cur.entry.word.length + 6)}
+                    extraKeys={extractExtraSpellingKeys(cur.entry.word)}
+                    examLook={isExamActive}
+                    canSubmit={spellVal.trim().length > 0 || isSilent}
+                  />
+                )}
               </form>
             </div>
           </section>
