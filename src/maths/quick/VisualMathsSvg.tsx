@@ -10,13 +10,12 @@ import {
   type NumberSenseVisualSpec,
 } from "./NumberSenseSvg";
 
-export type UkCoin = 1 | 2 | 5 | 10 | 20 | 50 | 100 | 200;
+import { PriceTagSvg, type PriceTagSpec } from "./MoneyChangeSvg";
 
-export interface PriceTagSpec {
-  item: string;
-  price: string;
-  paid: string;
-}
+export type { PriceTagSpec };
+export { PriceTagSvg };
+
+export type UkCoin = 1 | 2 | 5 | 10 | 20 | 50 | 100 | 200;
 
 export interface MoneySpec {
   coins?: UkCoin[];
@@ -209,86 +208,6 @@ function SingleCoin({ coin, cx, cy }: { coin: UkCoin; cx: number; cy: number }) 
         {label}
       </text>
     </g>
-  );
-}
-
-export function PriceTagSvg({
-  item,
-  price,
-  paid,
-  compact = false,
-}: PriceTagSpec & { compact?: boolean }) {
-  return (
-    <svg
-      viewBox="0 0 280 124"
-      className={`qm-visual-svg qm-money-svg${compact ? " qm-visual-svg--compact" : ""}`}
-      role="img"
-      aria-label={`${item} costs ${price}. Paid with ${paid}.`}
-    >
-      {/* Tag string */}
-      <path d="M22 44 C10 28, 22 10, 42 18" fill="none" stroke="#B45309" strokeWidth={2.2} strokeLinecap="round" />
-      {/* Shop price tag */}
-      <path
-        d="M16 40 L118 22 Q128 20 132 30 L146 68 Q150 78 140 82 L38 100 Q28 102 24 92 L10 54 Q6 42 16 40 Z"
-        fill="#FFFBEB"
-        stroke="#D97706"
-        strokeWidth={2.5}
-      />
-      <circle cx={29} cy={52} r={5} fill="#FFFFFF" stroke="#D97706" strokeWidth={2} />
-      <g transform="rotate(-10 80 62)">
-        <text
-          x={82}
-          y={49}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontSize={11}
-          fontWeight={800}
-          fill="#92400E"
-          letterSpacing={0.6}
-        >
-          {item.toUpperCase()}
-        </text>
-        <text
-          x={82}
-          y={72}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontSize={24}
-          fontWeight={900}
-          fill="#1E293B"
-        >
-          {price}
-        </text>
-      </g>
-
-      {/* Arrow */}
-      <path d="M158 62 H178 M172 55 L179 62 L172 69" fill="none" stroke="#64748B" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
-
-      {/* Payment badge */}
-      <rect x={188} y={28} width={80} height={68} rx={12} fill="#ECFDF5" stroke="#059669" strokeWidth={2.5} />
-      <text
-        x={228}
-        y={48}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize={11.5}
-        fontWeight={800}
-        fill="#065F46"
-      >
-        You pay
-      </text>
-      <text
-        x={228}
-        y={73}
-        textAnchor="middle"
-        dominantBaseline="central"
-        fontSize={23}
-        fontWeight={900}
-        fill="#047857"
-      >
-        {paid}
-      </text>
-    </svg>
   );
 }
 

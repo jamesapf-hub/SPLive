@@ -96,26 +96,41 @@ export function makeUkMoneyQuestion(
     const answer = formatUkMoney(change);
     const priceLabel = formatUkMoney(total);
     const paidLabel = formatUkMoney(paid);
-    const shopItems = [
-      "Book",
-      "Pencil case",
-      "Snack",
-      "Sticker pack",
-      "Toy",
-      "Comic",
-      "Football",
-      "Water bottle",
+    const youngerItems = [
+      { label: "Bag of sweets", subject: "A bag of sweets", verb: "costs" },
+      { label: "Chocolate bar", subject: "A chocolate bar", verb: "costs" },
+      { label: "Toy car", subject: "A toy car", verb: "costs" },
+      { label: "Flowers", subject: "A bunch of flowers", verb: "costs" },
+      { label: "Apple", subject: "An apple", verb: "costs" },
+      { label: "Sticker pack", subject: "A sticker pack", verb: "costs" },
+      { label: "Comic", subject: "A comic", verb: "costs" },
+      { label: "Pencil", subject: "A pencil", verb: "costs" },
+      { label: "Book", subject: "A book", verb: "costs" },
+      { label: "Football", subject: "A football", verb: "costs" },
     ];
-    const item = pick(rng, shopItems);
+    const olderItems = [
+      { label: "Sweets", subject: "A bag of sweets", verb: "costs" },
+      { label: "Chocolate", subject: "Chocolate", verb: "costs" },
+      { label: "Toy", subject: "A toy", verb: "costs" },
+      { label: "Flowers", subject: "Flowers", verb: "cost" },
+      { label: "Book", subject: "A book", verb: "costs" },
+      { label: "Comic", subject: "A comic", verb: "costs" },
+      { label: "Football", subject: "A football", verb: "costs" },
+      { label: "Sticker pack", subject: "A sticker pack", verb: "costs" },
+      { label: "Water bottle", subject: "A water bottle", verb: "costs" },
+      { label: "Pencil case", subject: "A pencil case", verb: "costs" },
+    ];
+    const pickedItem = pick(rng, level <= 2 ? youngerItems : olderItems);
+    const variant = level <= 2 ? "counter" : "receipt";
     const deltas = level === 2 ? [-10, -5, -2, 2, 5, 10, 15, 20] : [-50, -20, -10, 10, 20, 50, 100];
     return {
       id,
       topic: "money",
-      prompt: `A ${item.toLowerCase()} costs ${priceLabel}. You pay with ${paidLabel}. How much change?`,
+      prompt: `${pickedItem.subject} ${pickedItem.verb} ${priceLabel}. You pay with ${paidLabel}. How much change?`,
       inputType: "choice",
       answer,
       choices: uniqueMoneyChoices(change, deltas, rng),
-      money: { priceTag: { item, price: priceLabel, paid: paidLabel } },
+      money: { priceTag: { item: pickedItem.label, price: priceLabel, paid: paidLabel, variant } },
       explanation: `${paidLabel} − ${priceLabel} = ${answer}.`,
     };
   }

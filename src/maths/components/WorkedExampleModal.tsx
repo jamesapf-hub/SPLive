@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { WorkedAnnotatedVisual } from "./WorkedAnnotatedVisuals";
 import {
   ArrayVisual,
   BarBondVisual,
@@ -58,7 +59,8 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
         <div className="worked-modal-body">
           {spec.barBond && <BarBondVisual spec={spec} revealAnswer={revealAnswer} />}
           {spec.moneyBridge && <MoneyBridgeVisual spec={spec} revealAnswer={revealAnswer} />}
-          {(spec.embeddedVisual || spec.runningTotals) && (
+          {spec.annotatedVisual && <WorkedAnnotatedVisual spec={spec.annotatedVisual} />}
+          {!spec.annotatedVisual && (spec.embeddedVisual || spec.runningTotals) && (
             <EmbeddedQuickVisual spec={spec} revealAnswer={revealAnswer} />
           )}
           {spec.strategyCard && <StrategyCardVisual spec={spec} revealAnswer={revealAnswer} />}

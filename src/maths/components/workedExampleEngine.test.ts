@@ -148,7 +148,87 @@ describe("buildWorkedExample", () => {
       clock: { hours: 3, minutes: 30 },
     });
     expect(clk?.kind).toBe("visual_guide");
+    expect(clk?.annotatedVisual?.kind).toBe("clock");
     expect(clk?.allowStepByStep).toBe(false);
+
+    const fracBar = buildWorkedExample("What fraction of the shape is shaded?", "1/3", undefined, {
+      fraction: { kind: "bar", total: 3, shaded: 1 },
+    });
+    expect(fracBar?.annotatedVisual).toEqual({
+      kind: "fraction",
+      shape: "bar",
+      total: 3,
+      shaded: 1,
+      simplified: undefined,
+    });
+    expect(fracBar?.steps[0].title).not.toBe("Look closely at the diagram");
+
+    const fracSimp = buildWorkedExample("What fraction is shaded? (simplest form)", "1/3", undefined, {
+      fraction: { kind: "pie", total: 6, shaded: 2 },
+    });
+    expect(fracSimp?.annotatedVisual).toEqual({
+      kind: "fraction",
+      shape: "pie",
+      total: 6,
+      shaded: 2,
+      simplified: { num: 1, den: 3, factor: 2 },
+    });
+
+    const pent = buildWorkedExample("How many sides does a pentagon have?", "5", undefined, {
+      shape: { shape: "pentagon" },
+    });
+    expect(pent?.annotatedVisual?.kind).toBe("shape");
+    if (pent?.annotatedVisual?.kind === "shape") {
+      expect(pent.annotatedVisual.focus).toBe("sides");
+    }
+
+    const sqRA = buildWorkedExample("How many right angles does this square have?", "4", undefined, {
+      shape: { shape: "square" },
+    });
+    expect(sqRA?.annotatedVisual?.kind).toBe("shape");
+    if (sqRA?.annotatedVisual?.kind === "shape") {
+      expect(sqRA.annotatedVisual.focus).toBe("right_angles");
+    }
+
+    const rectSym = buildWorkedExample("How many lines of symmetry does this rectangle have?", "2", undefined, {
+      shape: { shape: "rectangle" },
+    });
+    expect(rectSym?.annotatedVisual?.kind).toBe("shape");
+    if (rectSym?.annotatedVisual?.kind === "shape") {
+      expect(rectSym.annotatedVisual.focus).toBe("symmetry");
+    }
+
+    const tf = buildWorkedExample("How many more to make 10?", "4", undefined, {
+      tenFrame: { filled: 6, frames: 1 },
+    });
+    expect(tf?.annotatedVisual).toEqual({
+      kind: "ten_frame",
+      filled: 6,
+      secondColor: undefined,
+      frames: 1,
+      askRemaining: true,
+      totalTarget: 10,
+    });
+
+    const coords = buildWorkedExample("What are the coordinates of point A?", "(3, 4)", undefined, {
+      coords: { quadrant: 1, point: [3, 4], label: "A" },
+    });
+    expect(coords?.annotatedVisual?.kind).toBe("callout_visual");
+    if (coords?.annotatedVisual?.kind === "callout_visual") {
+      expect(coords.annotatedVisual.badges.map((b) => b.label)).toContain("Point: (3, 4)");
+    }
+
+    const cube = buildWorkedExample("How many faces does a cube have?", "6", undefined, {
+      shape3d: { shape: "cube" },
+    });
+    expect(cube?.annotatedVisual?.kind).toBe("callout_visual");
+    if (cube?.annotatedVisual?.kind === "callout_visual") {
+      expect(cube.annotatedVisual.badges.map((b) => b.label)).toEqual([
+        "Faces: 6",
+        "Edges: 12",
+        "Vertices: 8",
+      ]);
+    }
 
     const strategy = buildWorkedExample(
       "Find the missing angle in a triangle",

@@ -11,12 +11,64 @@ function TenFrameSvg({
   greenCount = 0,
   crossedFrom = -1,
   frames = 1,
+  exactTotal,
 }: {
   blueCount: number;
   greenCount?: number;
   crossedFrom?: number;
   frames?: 1 | 2;
+  exactTotal?: number;
 }) {
+  // For non-10 / non-20 totals (e.g. 15, 8), render EXACT counter count with zero empty boxes.
+  if (exactTotal !== undefined && exactTotal > 0 && exactTotal !== 10 && exactTotal !== 20) {
+    const perRow = exactTotal > 10 ? 10 : Math.min(exactTotal, 10);
+    const rows = Math.ceil(exactTotal / perRow);
+    const colsWidth = (count: number) => count * 34 + (count > 5 ? 10 : 0) + 12;
+    const svgW = Math.max(colsWidth(Math.min(exactTotal, perRow)), 120);
+    const svgH = rows * 38 + 10;
+
+    return (
+      <div className="worked-tenframes" aria-hidden="true">
+        <svg
+          viewBox={`0 0 ${svgW} ${svgH}`}
+          className="worked-counter-svg"
+          style={{ width: `min(100%, ${svgW * 1.1}px)`, height: "auto" }}
+        >
+          {Array.from({ length: exactTotal }, (_, globalIdx) => {
+            const r = Math.floor(globalIdx / perRow);
+            const c = globalIdx % perRow;
+            const rowCount = Math.min(perRow, exactTotal - r * perRow);
+            const rowStartX = (svgW - (rowCount * 34 + (rowCount > 5 ? 10 : 0))) / 2;
+            const x = rowStartX + c * 34 + (c >= 5 ? 10 : 0) + 17;
+            const y = 22 + r * 38;
+            const isBlue = globalIdx < blueCount;
+            const isGreen = !isBlue && globalIdx < blueCount + greenCount;
+            const isCrossed = crossedFrom >= 0 && globalIdx >= crossedFrom && globalIdx < blueCount;
+            return (
+              <g key={globalIdx}>
+                <circle
+                  cx={x}
+                  cy={y}
+                  r={13}
+                  fill={isGreen ? "#10b981" : isCrossed ? "#94a3b8" : "#2563eb"}
+                  opacity={isCrossed ? 0.45 : isBlue || isGreen ? 1 : 0.18}
+                />
+                {isCrossed && (
+                  <path
+                    d={`M${x - 7} ${y - 7} L${x + 7} ${y + 7} M${x + 7} ${y - 7} L${x - 7} ${y + 7}`}
+                    stroke="#dc2626"
+                    strokeWidth={3}
+                    strokeLinecap="round"
+                  />
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+    );
+  }
+
   const frameList = frames === 2 ? [0, 1] : [0];
   return (
     <div className="worked-tenframes" aria-hidden="true">
@@ -207,6 +259,7 @@ export function BarBondVisual({ spec, revealAnswer }: VisualProps) {
           blueCount={b.known}
           greenCount={showGreenDots ? b.missing : 0}
           frames={b.whole > 10 ? 2 : 1}
+          exactTotal={b.whole}
         />
       )}
     </div>
@@ -243,6 +296,7 @@ export function NumberLineVisual({ spec, revealAnswer }: VisualProps) {
           blueCount={nl.showTenFrame.total}
           crossedFrom={revealAnswer ? nl.showTenFrame.total - nl.showTenFrame.removed : -1}
           frames={nl.showTenFrame.total > 10 ? 2 : 1}
+          exactTotal={nl.showTenFrame.total}
         />
       )}
 

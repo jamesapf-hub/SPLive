@@ -6,6 +6,7 @@ export interface TvMoneySpec {
     item: string;
     price: string;
     paid: string;
+    variant?: "counter" | "receipt";
   };
 }
 

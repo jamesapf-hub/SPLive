@@ -1,4 +1,5 @@
 import type { QuickMathsVisualSpec } from "../quick/VisualMathsSvg";
+import type { AnnotatedVisualSpec } from "./WorkedAnnotatedVisuals";
 import {
   buildFromVisualSpec,
   buildMoneyChangeExample,
@@ -41,6 +42,7 @@ export interface WorkedExampleSpec {
   answer: string;
   allowStepByStep?: boolean;
   steps: WorkedStep[];
+  annotatedVisual?: AnnotatedVisualSpec;
   embeddedVisual?: QuickMathsVisualSpec;
   runningTotals?: Array<{ label: string; total: string }>;
   moneyBridge?: {

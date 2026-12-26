@@ -8988,6 +8988,65 @@ body:has(.reading-card) #seasonal-canvas {
   padding: 0 2px;
 }
 
+.worked-annotate-svg {
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
+.worked-annotate-svg--square {
+  max-width: 224px;
+}
+
+.worked-annotate-svg--compact {
+  max-width: 268px;
+}
+
+.worked-annotate-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.worked-annotate-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+}
+
+.worked-annotate-chip--blue {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+
+.worked-annotate-chip--mint {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #047857;
+}
+
+.worked-annotate-chip--amber {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.worked-annotate-chip--slate {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
 .custom-link-body {
   gap: 12px;
 }

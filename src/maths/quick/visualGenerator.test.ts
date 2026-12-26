@@ -34,6 +34,7 @@ describe("Visual Maths generators (UK Money, Fractions, 2D Shapes)", () => {
           expect(q.money?.priceTag).toBeDefined();
           expect(q.prompt).toContain(q.money!.priceTag!.price);
           expect(q.prompt).toContain(q.money!.priceTag!.paid);
+          expect(q.money!.priceTag!.variant).toBe(level <= 2 ? "counter" : "receipt");
         }
       }
     }
