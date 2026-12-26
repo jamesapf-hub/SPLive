@@ -4,9 +4,12 @@ import {
   ArrayVisual,
   BarBondVisual,
   DoubleHalfVisual,
+  EmbeddedQuickVisual,
+  MoneyBridgeVisual,
   NumberLineVisual,
   PercentBarVisual,
   SplitFactVisual,
+  StrategyCardVisual,
   TensStickVisual,
 } from "./WorkedExampleVisuals";
 import type { WorkedExampleSpec } from "./workedExampleEngine";
@@ -20,9 +23,10 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
   const [stepIdx, setStepIdx] = useState(0);
   const [showAll, setShowAll] = useState(true);
 
-  const visibleSteps = showAll ? spec.steps : spec.steps.slice(0, stepIdx + 1);
+  const canStep = Boolean(spec.allowStepByStep && spec.steps.length > 2);
+  const visibleSteps = !canStep || showAll ? spec.steps : spec.steps.slice(0, stepIdx + 1);
   const isLast = stepIdx >= spec.steps.length - 1;
-  const revealAnswer = showAll || stepIdx >= 1;
+  const revealAnswer = !canStep || showAll || stepIdx >= 1;
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -53,6 +57,11 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
 
         <div className="worked-modal-body">
           {spec.barBond && <BarBondVisual spec={spec} revealAnswer={revealAnswer} />}
+          {spec.moneyBridge && <MoneyBridgeVisual spec={spec} revealAnswer={revealAnswer} />}
+          {(spec.embeddedVisual || spec.runningTotals) && (
+            <EmbeddedQuickVisual spec={spec} revealAnswer={revealAnswer} />
+          )}
+          {spec.strategyCard && <StrategyCardVisual spec={spec} revealAnswer={revealAnswer} />}
           {spec.tensSticks && <TensStickVisual spec={spec} revealAnswer={revealAnswer} />}
           {spec.splitFact && <SplitFactVisual spec={spec} revealAnswer={revealAnswer} />}
           {spec.numberLine && <NumberLineVisual spec={spec} revealAnswer={revealAnswer} />}
@@ -200,32 +209,34 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
           </div>
         </div>
 
-        <div className="worked-modal-footer">
-          <div className="worked-modal-footer-left">
-            {!showAll && (
+        <div className={`worked-modal-footer${canStep ? "" : " worked-modal-footer--simple"}`}>
+          {canStep && (
+            <div className="worked-modal-footer-left">
+              {!showAll && (
+                <button
+                  type="button"
+                  className="sub-chip"
+                  disabled={stepIdx === 0}
+                  onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
+                >
+                  ← Prev step
+                </button>
+              )}
               <button
                 type="button"
                 className="sub-chip"
-                disabled={stepIdx === 0}
-                onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
+                onClick={() => {
+                  setShowAll((v) => {
+                    if (v) setStepIdx(0);
+                    return !v;
+                  });
+                }}
               >
-                ← Prev step
+                {showAll ? "Step-by-step" : "Show all steps"}
               </button>
-            )}
-            <button
-              type="button"
-              className="sub-chip"
-              onClick={() => {
-                setShowAll((v) => {
-                  if (v) setStepIdx(0);
-                  return !v;
-                });
-              }}
-            >
-              {showAll ? "Step-by-step" : "Show all steps"}
-            </button>
-          </div>
-          {!showAll && !isLast ? (
+            </div>
+          )}
+          {canStep && !showAll && !isLast ? (
             <button
               type="button"
               className="btn-primary btn-primary--compact"

@@ -119,10 +119,53 @@ describe("buildWorkedExample", () => {
     expect(pct?.percentBar?.tenVal).toBe(24);
   });
 
-  it("returns null for generic prompts instead of duplicating inline hints", () => {
-    expect(
-      buildWorkedExample("Find the missing angle in a triangle", "55°", "Angles add up to 180°.")
-    ).toBeNull();
+  it("builds money change bridge-to-£1, coin running totals, number line reads, clocks & strategy cards", () => {
+    const change = buildWorkedExample(
+      "A snack costs 52p. You pay with £1. How much change?",
+      "48p",
+      "£1 − 52p = 48p.",
+      { money: { priceTag: { item: "Snack", price: "52p", paid: "£1" } } }
+    );
+    expect(change?.kind).toBe("money_change");
+    expect(change?.moneyBridge?.jumps.map((j) => j.to)).toEqual([60, 100]);
+    expect(change?.allowStepByStep).toBe(true);
+
+    const coins = buildWorkedExample("How much money is shown?", "75p", undefined, {
+      money: { coins: [5, 50, 20] },
+    });
+    expect(coins?.kind).toBe("coins");
+    expect(coins?.runningTotals?.map((r) => r.total)).toEqual(["50p", "70p", "75p"]);
+    expect(coins?.allowStepByStep).toBe(false);
+
+    const nl = buildWorkedExample("What number is the arrow pointing to?", "100", undefined, {
+      numberLine: { min: 10, max: 110, step: 10, marker: 100 },
+    });
+    expect(nl?.kind).toBe("number_line");
+    expect(nl?.displayEquation).toBe("Answer: 100");
+    expect(nl?.allowStepByStep).toBe(false);
+
+    const clk = buildWorkedExample("What time does this clock show?", "3:30", undefined, {
+      clock: { hours: 3, minutes: 30 },
+    });
+    expect(clk?.kind).toBe("visual_guide");
+    expect(clk?.allowStepByStep).toBe(false);
+
+    const strategy = buildWorkedExample(
+      "Find the missing angle in a triangle",
+      "55°",
+      "Angles add up to 180°."
+    );
+    expect(strategy?.kind).toBe("strategy");
+    expect(strategy?.displayEquation).toBe("Answer: 55°");
+    expect(strategy?.allowStepByStep).toBe(false);
+
     expect(buildWorkedExample("Mystery word problem", "42")).toBeNull();
+  });
+
+  it("enables Step-by-step only on complex multi-step methods", () => {
+    expect(buildWorkedExample("5 × 2", "10")?.allowStepByStep).toBeFalsy();
+    expect(buildWorkedExample("2 × 10", "20")?.allowStepByStep).toBeFalsy();
+    expect(buildWorkedExample("347 + 286 = ?", "633")?.allowStepByStep).toBe(true);
+    expect(buildWorkedExample("37 + ? = 100", "63")?.allowStepByStep).toBe(true);
   });
 });

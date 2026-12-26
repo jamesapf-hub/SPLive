@@ -8341,13 +8341,21 @@ body:has(.reading-card) #seasonal-canvas {
 
 .worked-modal {
   width: min(92vw, max(60vw, 640px));
-  max-width: 880px;
-  max-height: min(86dvh, 680px);
+  max-width: 860px;
+  height: min(82dvh, 580px);
   display: flex;
   flex-direction: column;
   gap: 14px;
   padding: 22px;
   overflow: hidden;
+}
+
+@media (max-width: 680px) {
+  .worked-modal {
+    width: 94vw;
+    height: min(86dvh, 580px);
+    padding: 16px;
+  }
 }
 
 .custom-link-modal {
@@ -8750,6 +8758,10 @@ body:has(.reading-card) #seasonal-canvas {
   padding-top: 12px;
 }
 
+.worked-modal-footer--simple {
+  justify-content: flex-end;
+}
+
 .worked-modal-footer-left {
   display: flex;
   align-items: center;
@@ -8757,9 +8769,74 @@ body:has(.reading-card) #seasonal-canvas {
 }
 
 .worked-modal-footer .btn-primary {
+  flex: 0 0 auto;
   width: auto;
+  max-width: none;
   min-width: 120px;
-  padding: 10px 22px;
+  padding: 10px 24px;
+}
+
+.worked-embedded-visual {
+  max-width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.worked-running-totals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.worked-running-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  font-size: 0.88rem;
+  color: #0f172a;
+}
+
+.worked-running-coin {
+  font-weight: 800;
+  color: #2563eb;
+}
+
+.worked-running-arrow {
+  color: #94a3b8;
+}
+
+.worked-strategy-card {
+  width: min(100%, 560px);
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+}
+
+.worked-strategy-q {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.worked-strategy-ans {
+  display: inline-block;
+  align-self: center;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 800;
+  font-size: 0.95rem;
 }
 
 .worked-dienes-row {

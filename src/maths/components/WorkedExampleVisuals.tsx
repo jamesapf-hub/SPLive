@@ -1,3 +1,4 @@
+import { QuickMathsVisual } from "../quick/VisualMathsSvg";
 import type { WorkedExampleSpec } from "./workedExampleEngine";
 
 interface VisualProps {
@@ -218,13 +219,17 @@ export function NumberLineVisual({ spec, revealAnswer }: VisualProps) {
   const minVal = Math.min(nl.start, nl.end);
   const maxVal = Math.max(nl.start, nl.end);
   const pad = Math.max(1, maxVal - minVal <= 12 ? 1 : 0);
-  const lo = Math.max(0, minVal - pad);
-  const hi = maxVal + pad;
+  const lo = nl.tickMin !== undefined ? nl.tickMin : Math.max(0, minVal - pad);
+  const hi = nl.tickMax !== undefined ? nl.tickMax : maxVal + pad;
   const span = Math.max(1, hi - lo);
   const toX = (v: number) => 36 + ((v - lo) / span) * 428;
 
   const ticks: number[] = [];
-  if (span <= 14) {
+  if (nl.tickMin !== undefined && nl.tickMax !== undefined && nl.tickStep) {
+    for (let v = nl.tickMin; v <= nl.tickMax && ticks.length < 15; v += nl.tickStep) {
+      ticks.push(v);
+    }
+  } else if (span <= 14) {
     for (let v = lo; v <= hi; v += 1) ticks.push(v);
   } else {
     const set = new Set<number>([lo, hi, nl.start, nl.end, ...nl.jumps.map((j) => j.to)]);
@@ -503,6 +508,130 @@ export function SplitFactVisual({ spec, revealAnswer }: VisualProps) {
             <strong className="worked-split-val">{revealAnswer ? sf.total : "?"}</strong>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+function fmtPenceLabel(p: number): string {
+  if (p < 100) return `${p}p`;
+  const pounds = Math.floor(p / 100);
+  const rem = p % 100;
+  return rem === 0 ? `£${pounds}` : `£${pounds}.${String(rem).padStart(2, "0")}`;
+}
+
+export function MoneyBridgeVisual({ spec, revealAnswer }: VisualProps) {
+  const mb = spec.moneyBridge;
+  if (!mb) return null;
+  const pts = [mb.start, ...mb.jumps.map((j) => j.to)];
+  const uniquePts = Array.from(new Set(pts)).sort((a, b) => a - b);
+  const xFor = (val: number) => {
+    const idx = uniquePts.indexOf(val);
+    if (uniquePts.length <= 1) return 250;
+    return 56 + (idx / (uniquePts.length - 1)) * 388;
+  };
+
+  return (
+    <div className="worked-visual-box worked-stack">
+      <svg viewBox="0 0 500 112" className="worked-nl-svg" aria-hidden="true">
+        <line x1="28" y1="74" x2="472" y2="74" stroke="#334155" strokeWidth="3" strokeLinecap="round" />
+        {revealAnswer &&
+          mb.jumps.map((j, idx) => {
+            const x1 = xFor(j.from);
+            const x2 = xFor(j.to);
+            const mid = (x1 + x2) / 2;
+            return (
+              <g key={idx}>
+                <path
+                  d={`M ${x1} 70 Q ${mid} 18 ${x2} 70`}
+                  fill="none"
+                  stroke="#10b981"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+                <text
+                  x={mid}
+                  y="24"
+                  textAnchor="middle"
+                  fontSize="15"
+                  fontWeight="800"
+                  fill="#059669"
+                >
+                  {j.label}
+                </text>
+              </g>
+            );
+          })}
+        {uniquePts.map((v, idx) => {
+          const x = xFor(v);
+          const isStart = idx === 0;
+          const isEnd = idx === uniquePts.length - 1;
+          return (
+            <g key={v}>
+              <line x1={x} y1="66" x2={x} y2="82" stroke="#334155" strokeWidth="2.5" />
+              <circle
+                cx={x}
+                cy="74"
+                r="6.5"
+                fill={isStart ? "#2563eb" : isEnd ? "#10b981" : "#f59e0b"}
+                stroke="#ffffff"
+                strokeWidth="2"
+              />
+              <text
+                x={x}
+                y="102"
+                textAnchor="middle"
+                fontSize="14"
+                fontWeight="800"
+                fill={isStart ? "#1d4ed8" : isEnd ? "#059669" : "#b45309"}
+              >
+                {fmtPenceLabel(v)}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <div className="worked-visual-caption">
+        Count up from <strong>{fmtPenceLabel(mb.start)}</strong> to{" "}
+        <strong>{fmtPenceLabel(mb.end)}</strong> → Change ={" "}
+        <strong>{revealAnswer ? fmtPenceLabel(mb.change) : "?"}</strong>
+      </div>
+    </div>
+  );
+}
+
+export function EmbeddedQuickVisual({ spec }: VisualProps) {
+  if (!spec.embeddedVisual && !spec.runningTotals) return null;
+  return (
+    <div className="worked-visual-box worked-stack">
+      {spec.embeddedVisual && (
+        <div className="worked-embedded-visual">
+          <QuickMathsVisual q={spec.embeddedVisual} />
+        </div>
+      )}
+      {spec.runningTotals && spec.runningTotals.length > 0 && (
+        <div className="worked-running-totals">
+          {spec.runningTotals.map((r, idx) => (
+            <div key={idx} className="worked-running-chip">
+              <span className="worked-running-coin">{r.label}</span>
+              <span className="worked-running-arrow">→</span>
+              <strong>{r.total}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function StrategyCardVisual({ spec }: VisualProps) {
+  const sc = spec.strategyCard;
+  if (!sc) return null;
+  return (
+    <div className="worked-visual-box worked-stack">
+      <div className="worked-strategy-card">
+        <div className="worked-strategy-q">{sc.question}</div>
+        <div className="worked-strategy-ans">Answer: {sc.answer}</div>
       </div>
     </div>
   );

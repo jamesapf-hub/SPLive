@@ -10,6 +10,11 @@ import { IconTileGrid } from "../../shared/IconTileGrid";
 import { PageHeader } from "../../shared/PageHeader";
 import { QuizResultsView } from "../../shared/QuizResultsView";
 import { useSchoolFeatureFlags } from "../../shared/schoolFlags";
+import { WorkedExampleModal } from "../../maths/components/WorkedExampleModal";
+import {
+  buildWorkedExample,
+  type WorkedExampleSpec,
+} from "../../maths/components/workedExampleEngine";
 import { Scratchpad } from "../../shared/Scratchpad";
 import type { TileIconName } from "../../shared/TileIcon";
 import { loadA11yPrefs, speakQuestionText, type A11yPrefs } from "../../shared/a11y";
@@ -64,6 +69,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
   const [rows, setRows] = useState<ScoreRow[]>([]);
   const featureFlags = useSchoolFeatureFlags();
   const [showPad, setShowPad] = useState(false);
+  const [workedSpec, setWorkedSpec] = useState<WorkedExampleSpec | null>(null);
 
   const paperMeta = KS1_SAT_PAPERS.find((p) => p.id === paperId) ?? KS1_SAT_PAPERS[0];
   const isExamActive = phase === "active" && timed;
@@ -449,6 +455,24 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                               {checked ? "Correct!" : `Answer: ${qMaths.answer}`}
                             </span>
                           </div>
+                          {!isExamActive && featureFlags.workedExamples && (() => {
+                            const spec = buildWorkedExample(
+                              qMaths.prompt,
+                              qMaths.answer,
+                              qMaths.explanation,
+                              qMaths
+                            );
+                            if (!spec) return null;
+                            return (
+                              <button
+                                type="button"
+                                className="sub-chip worked-trigger-btn"
+                                onClick={() => setWorkedSpec(spec)}
+                              >
+                                Show me how
+                              </button>
+                            );
+                          })()}
                         </div>
                       )}
                       {checked !== null ? (
@@ -687,6 +711,10 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
             scoreText: `${score} / ${rows.length}`,
           }}
         />
+      )}
+
+      {workedSpec && (
+        <WorkedExampleModal spec={workedSpec} onClose={() => setWorkedSpec(null)} />
       )}
     </main>
   );

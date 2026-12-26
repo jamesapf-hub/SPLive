@@ -84,8 +84,9 @@ export function EquationPrompt({
     </span>
   );
 
-  const qIdx = prompt.indexOf("?");
-  if (qIdx !== -1) {
+  const placeholderMatch = /(?:^|[\s=+\-−×÷(])(\?)(?=$|[\s=+\-−×÷)])/.exec(prompt);
+  if (placeholderMatch && placeholderMatch.index !== undefined) {
+    const qIdx = placeholderMatch.index + placeholderMatch[0].indexOf("?");
     const before = prompt.slice(0, qIdx).trimEnd();
     const after = prompt.slice(qIdx + 1).trimStart();
     return (

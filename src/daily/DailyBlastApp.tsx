@@ -1056,7 +1056,12 @@ export function DailyBlastApp({
                           </span>
                         </div>
                         {!isSilent && featureFlags.workedExamples && (() => {
-                          const spec = buildWorkedExample(promptText, expected, checked.mistakeHint);
+                          const spec = buildWorkedExample(
+                            promptText,
+                            expected,
+                            checked.mistakeHint,
+                            cur.kind === "quick_maths" ? cur.q : undefined
+                          );
                           if (!spec) return null;
                           return (
                             <button

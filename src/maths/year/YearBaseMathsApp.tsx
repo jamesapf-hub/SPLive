@@ -451,7 +451,12 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                       </div>
                       <p className="y6-explanation">{checked.hint}</p>
                       {featureFlags.workedExamples && (() => {
-                        const spec = buildWorkedExample(qQuick.prompt, qQuick.answer, checked.hint);
+                        const spec = buildWorkedExample(
+                          qQuick.prompt,
+                          qQuick.answer,
+                          checked.hint,
+                          qQuick
+                        );
                         if (!spec) return null;
                         return (
                           <button

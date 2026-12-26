@@ -1,3 +1,10 @@
+import type { QuickMathsVisualSpec } from "../quick/VisualMathsSvg";
+import {
+  buildFromVisualSpec,
+  buildMoneyChangeExample,
+  buildStrategyExample,
+} from "./workedExampleVisualBuilders";
+
 export type WorkedExampleKind =
   | "bar_bond"
   | "number_line"
@@ -7,7 +14,11 @@ export type WorkedExampleKind =
   | "multiply"
   | "bus_stop_div"
   | "fraction_add_sub"
-  | "percentage";
+  | "percentage"
+  | "money_change"
+  | "coins"
+  | "visual_guide"
+  | "strategy";
 
 export interface WorkedStep {
   title: string;
@@ -28,7 +39,21 @@ export interface WorkedExampleSpec {
   prompt: string;
   displayEquation: string;
   answer: string;
+  allowStepByStep?: boolean;
   steps: WorkedStep[];
+  embeddedVisual?: QuickMathsVisualSpec;
+  runningTotals?: Array<{ label: string; total: string }>;
+  moneyBridge?: {
+    start: number;
+    end: number;
+    change: number;
+    jumps: Array<{ from: number; to: number; label: string }>;
+  };
+  strategyCard?: {
+    question: string;
+    method: string;
+    answer: string;
+  };
   barBond?: {
     whole: number;
     known: number;
@@ -45,6 +70,9 @@ export interface WorkedExampleSpec {
     op: "+" | "−";
     jumps: NumberLineJump[];
     showTenFrame?: { total: number; removed: number };
+    tickMin?: number;
+    tickMax?: number;
+    tickStep?: number;
   };
   arrayVisual?: {
     rows: number;
@@ -255,6 +283,7 @@ function buildMissingBond(
     prompt: originalPrompt,
     displayEquation,
     answer: String(missing),
+    allowStepByStep: bridgeMid !== undefined,
     steps,
     barBond: { whole, known, missing, mode, showTenFrames, bridgeMid, tensBlocks, bridgeLine },
   };
@@ -509,6 +538,7 @@ function buildColumnAdd(a: number, b: number): WorkedExampleSpec {
     prompt: `${a} + ${b}`,
     displayEquation: `${a} + ${b} = ${total}`,
     answer: String(total),
+    allowStepByStep: true,
     steps,
     columnGrid: { operator: "+", headers, rowA: digitsA, rowB: digitsB, carries, result },
   };
@@ -565,6 +595,7 @@ function buildColumnSub(a: number, b: number): WorkedExampleSpec {
     prompt: `${a} − ${b}`,
     displayEquation: `${a} − ${b} = ${diff}`,
     answer: String(diff),
+    allowStepByStep: true,
     steps,
     columnGrid: { operator: "−", headers, rowA: digitsA, rowB: digitsB, carries, result },
   };
@@ -833,6 +864,7 @@ function buildMultiply(a: number, b: number): WorkedExampleSpec {
     prompt: `${a} × ${b}`,
     displayEquation: `${a} × ${b} = ${prod}`,
     answer: String(prod),
+    allowStepByStep: true,
     steps,
     columnGrid: {
       operator: "×",
@@ -909,6 +941,7 @@ function buildDivision(dividend: number, divisor: number): WorkedExampleSpec {
     prompt: `${dividend} ÷ ${divisor}`,
     displayEquation: `${dividend} ÷ ${divisor} = ${answer}`,
     answer,
+    allowStepByStep: true,
     steps,
     busStop: { divisor, digits, quotientDigits, remainders },
   };
@@ -966,6 +999,7 @@ function buildFractionAddSub(
     prompt: `${n1}/${d1} ${sym} ${n2}/${d2}`,
     displayEquation: `${n1}/${d1} ${sym} ${n2}/${d2} = ${ans}`,
     answer: ans,
+    allowStepByStep: true,
     steps,
     fractionBars: {
       leftLabel: `${eq1}/${commonDen}`,
@@ -1036,20 +1070,23 @@ function buildPercentage(pct: number, total: number): WorkedExampleSpec {
     prompt: `${pct}% of ${total}`,
     displayEquation: `${pct}% of ${total} = ${exact}`,
     answer: String(exact),
+    allowStepByStep: true,
     steps,
     percentBar: { pct, total, tenVal: ten, result: exact },
   };
 }
 
-/**
- * Returns a visual worked-example spec ONLY when a real visual teaching method exists.
- * Returns null for generic/word prompts so `Show me how` never duplicates the inline hint.
- */
 export function buildWorkedExample(
   prompt: string,
   expectedAnswer: string,
-  _fallbackHint?: string
+  fallbackHint?: string,
+  visualSpec?: QuickMathsVisualSpec
 ): WorkedExampleSpec | null {
+  if (visualSpec) {
+    const fromVisual = buildFromVisualSpec(prompt, expectedAnswer, fallbackHint, visualSpec);
+    if (fromVisual) return fromVisual;
+  }
+
   const raw = prompt.replace(/\s+/g, " ").trim();
 
   // Missing-number bonds: "a + ? = target", "? + a = target"
@@ -1157,5 +1194,8 @@ export function buildWorkedExample(
     }
   }
 
-  return null;
+  const moneyExample = buildMoneyChangeExample(prompt, expectedAnswer, visualSpec);
+  if (moneyExample) return moneyExample;
+
+  return buildStrategyExample(prompt, expectedAnswer, fallbackHint);
 }
