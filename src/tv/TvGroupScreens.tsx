@@ -5,6 +5,7 @@ import { DiagramSvg } from "../maths/year6/components/DiagramSvg";
 import { MathDisplay } from "../maths/year6/components/MathDisplay";
 import type { Y6DiagramSpec } from "../maths/year6/types";
 import { A11yBar } from "../shared/A11yBar";
+import { PageHeader } from "../shared/PageHeader";
 import { CelebrationEffect } from "../shared/WellDone";
 import type { TvGroupQuestionPayload, TvScreenState } from "./protocol";
 
@@ -221,6 +222,7 @@ export function TvGroupScreens({ screen, compact = false }: TvGroupScreensProps)
     return (
       <section className={cardCls} aria-label="Family Quiz results">
         <CelebrationEffect score={screen.teamScore} total={screen.teamTotal} />
+        {compact && <PageHeader />}
         <div className="results-header">
           <span className="badge badge--amber">
             {isCoop ? "Family Team Result" : "Family Quiz Night"}
@@ -360,6 +362,7 @@ export function TvGroupScreens({ screen, compact = false }: TvGroupScreensProps)
   return (
     <section className={cardCls} aria-label="Class Round finished">
       <CelebrationEffect score={screen.totalQuestions} total={screen.totalQuestions} />
+      {compact && <PageHeader />}
       <div className="results-header">
         <span className="badge badge--mint">
           {screen.yearLabel} • {screen.topicLabel}
