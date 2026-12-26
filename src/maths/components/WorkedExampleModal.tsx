@@ -6,6 +6,8 @@ import {
   DoubleHalfVisual,
   NumberLineVisual,
   PercentBarVisual,
+  SplitFactVisual,
+  TensStickVisual,
 } from "./WorkedExampleVisuals";
 import type { WorkedExampleSpec } from "./workedExampleEngine";
 
@@ -51,6 +53,8 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
 
         <div className="worked-modal-body">
           {spec.barBond && <BarBondVisual spec={spec} revealAnswer={revealAnswer} />}
+          {spec.tensSticks && <TensStickVisual spec={spec} revealAnswer={revealAnswer} />}
+          {spec.splitFact && <SplitFactVisual spec={spec} revealAnswer={revealAnswer} />}
           {spec.numberLine && <NumberLineVisual spec={spec} revealAnswer={revealAnswer} />}
           {spec.arrayVisual && <ArrayVisual spec={spec} revealAnswer={revealAnswer} />}
           {spec.doubleHalf && <DoubleHalfVisual spec={spec} revealAnswer={revealAnswer} />}
@@ -197,26 +201,30 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
         </div>
 
         <div className="worked-modal-footer">
-          <button
-            type="button"
-            className="sub-chip"
-            disabled={showAll || stepIdx === 0}
-            onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-          >
-            ← Prev step
-          </button>
-          <button
-            type="button"
-            className="sub-chip"
-            onClick={() => {
-              setShowAll((v) => {
-                if (v) setStepIdx(0);
-                return !v;
-              });
-            }}
-          >
-            {showAll ? "Step-by-step" : "Show all steps"}
-          </button>
+          <div className="worked-modal-footer-left">
+            {!showAll && (
+              <button
+                type="button"
+                className="sub-chip"
+                disabled={stepIdx === 0}
+                onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
+              >
+                ← Prev step
+              </button>
+            )}
+            <button
+              type="button"
+              className="sub-chip"
+              onClick={() => {
+                setShowAll((v) => {
+                  if (v) setStepIdx(0);
+                  return !v;
+                });
+              }}
+            >
+              {showAll ? "Step-by-step" : "Show all steps"}
+            </button>
+          </div>
           {!showAll && !isLast ? (
             <button
               type="button"

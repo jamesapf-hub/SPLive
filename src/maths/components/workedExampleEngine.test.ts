@@ -71,10 +71,23 @@ describe("buildWorkedExample", () => {
     expect(ex?.steps.some((s) => s.detail.includes("0 − 0"))).toBe(false);
   });
 
-  it("builds array visuals for <=12x12 and simple division, bus-stop for larger division", () => {
-    const small = buildWorkedExample("7 × 8", "56");
-    expect(small?.kind).toBe("multiply");
-    expect(small?.arrayVisual).toEqual({ rows: 7, cols: 8, total: 56, mode: "multiply" });
+  it("uses NCETM strategies for ×10, ×5, ×9, and ×6/7/8 facts", () => {
+    const x10 = buildWorkedExample("2 × 10", "20");
+    expect(x10?.tensSticks?.count).toBe(2);
+    expect(x10?.tensSticks?.total).toBe(20);
+    expect(x10?.tensSticks?.pvTo).toEqual(["", "2", "0"]);
+
+    const x5 = buildWorkedExample("4 × 5", "20");
+    expect(x5?.numberLine?.jumps.map((j) => j.to)).toEqual([5, 10, 15, 20]);
+
+    const x9 = buildWorkedExample("9 × 6", "54");
+    expect(x9?.splitFact?.total).toBe(54);
+    expect(x9?.splitFact?.parts[0]?.value).toBe(60);
+    expect(x9?.splitFact?.parts[1]?.kind).toBe("sub");
+
+    const x7 = buildWorkedExample("7 × 8", "56");
+    expect(x7?.splitFact?.total).toBe(56);
+    expect(x7?.splitFact?.parts.map((p) => p.value)).toEqual([40, 16]);
 
     const larger = buildWorkedExample("234 × 6", "1404");
     expect(larger?.methodTitle).toBe("Short Multiplication");

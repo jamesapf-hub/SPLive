@@ -429,3 +429,81 @@ export function PercentBarVisual({ spec, revealAnswer }: VisualProps) {
     </div>
   );
 }
+
+export function TensStickVisual({ spec, revealAnswer }: VisualProps) {
+  const ts = spec.tensSticks;
+  if (!ts) return null;
+
+  return (
+    <div className="worked-visual-box worked-stack">
+      <div className="worked-dienes-row" aria-label={`${ts.count} tens sticks making ${ts.total}`}>
+        {Array.from({ length: ts.count }, (_, idx) => (
+          <div key={idx} className="worked-dienes-item">
+            <div className="worked-dienes-rod">
+              <span>10</span>
+            </div>
+            <span className="worked-dienes-count">{revealAnswer ? (idx + 1) * 10 : ""}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="worked-pv-shift" aria-label="Place value chart shifting one column left">
+        <div className="worked-pv-grid">
+          <span />
+          <span className="worked-pv-hdr">H</span>
+          <span className="worked-pv-hdr">T</span>
+          <span className="worked-pv-hdr">O</span>
+
+          <span className="worked-pv-label">Start</span>
+          {ts.pvFrom.map((d, i) => (
+            <span key={`f-${i}`} className="worked-pv-cell">
+              {d}
+            </span>
+          ))}
+
+          <span className="worked-pv-label worked-pv-label--hi">× 10</span>
+          {ts.pvTo.map((d, i) => (
+            <span
+              key={`t-${i}`}
+              className={`worked-pv-cell${revealAnswer ? " worked-pv-cell--ans" : ""}`}
+            >
+              {revealAnswer ? d : ""}
+            </span>
+          ))}
+        </div>
+        <div className="worked-visual-caption">
+          Each digit moves <strong>1 column left</strong> — put <strong>0</strong> in the Ones place.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function SplitFactVisual({ spec, revealAnswer }: VisualProps) {
+  const sf = spec.splitFact;
+  if (!sf) return null;
+
+  return (
+    <div className="worked-visual-box worked-stack">
+      <div className="worked-bar-model">
+        <div className="worked-bar-whole">{sf.wholeLabel}</div>
+        <div className="worked-split-row">
+          {sf.parts.map((p, idx) => (
+            <div
+              key={idx}
+              className={`worked-split-card${p.kind === "sub" ? " worked-split-card--sub" : ""}`}
+            >
+              <span className="worked-split-label">{p.label}</span>
+              <strong className="worked-split-val">{revealAnswer ? p.value : "?"}</strong>
+            </div>
+          ))}
+          <div className="worked-split-eq">=</div>
+          <div className="worked-split-card worked-split-card--ans">
+            <span className="worked-split-label">Answer</span>
+            <strong className="worked-split-val">{revealAnswer ? sf.total : "?"}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

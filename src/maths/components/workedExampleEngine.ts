@@ -64,6 +64,17 @@ export interface WorkedExampleSpec {
     tenVal: number;
     result: number;
   };
+  tensSticks?: {
+    count: number;
+    total: number;
+    pvFrom: string[];
+    pvTo: string[];
+  };
+  splitFact?: {
+    wholeLabel: string;
+    parts: Array<{ label: string; value: number; kind: "add" | "sub" }>;
+    total: number;
+  };
   columnGrid?: {
     operator: "+" | "−" | "×";
     headers: string[];
@@ -562,29 +573,210 @@ function buildColumnSub(a: number, b: number): WorkedExampleSpec {
 function buildMultiply(a: number, b: number): WorkedExampleSpec {
   const prod = a * b;
   if (a <= 12 && b <= 12) {
+    // 1. × 10 — Base-10 Dienes tens sticks + H | T | O Place Value shift
+    if (a === 10 || b === 10) {
+      const n = a === 10 ? b : a;
+      const seq = Array.from({ length: n }, (_, i) => (i + 1) * 10).join(", ");
+      const pvFrom = padDigits(n, 3);
+      const pvTo = padDigits(prod, 3);
+      return {
+        kind: "multiply",
+        methodTitle: "Tens Sticks & Place Value",
+        prompt: `${a} × ${b}`,
+        displayEquation: `${a} × ${b} = ${prod}`,
+        answer: String(prod),
+        tensSticks: { count: n, total: prod, pvFrom, pvTo },
+        steps: [
+          {
+            title: `${n} lots of 10`,
+            detail: `Count ${n} tens sticks in 10s: ${seq}.`,
+            highlight: String(prod),
+          },
+          {
+            title: "Move one column left on the Place Value chart",
+            detail: `Multiply by 10 by shifting ${n} one column left (Ones → Tens) and putting 0 in the empty Ones column → ${prod}.`,
+            highlight: String(prod),
+          },
+        ],
+      };
+    }
+
+    // 2. × 2 — Doubling (equal bars)
+    if (a === 2 || b === 2) {
+      const n = a === 2 ? b : a;
+      return {
+        kind: "multiply",
+        methodTitle: "Doubling",
+        prompt: `${a} × ${b}`,
+        displayEquation: `${a} × ${b} = ${prod}`,
+        answer: String(prod),
+        doubleHalf: { input: n, result: prod, mode: "double" },
+        steps: [
+          {
+            title: `Double ${n}`,
+            detail: `2 lots of ${n} is the same as ${n} + ${n}.`,
+          },
+          {
+            title: "Add together",
+            detail: `${n} + ${n} = ${prod}.`,
+            highlight: String(prod),
+          },
+        ],
+      };
+    }
+
+    // 3. × 5 — Equal jumps of 5 on a number line
+    if (a === 5 || b === 5) {
+      const n = a === 5 ? b : a;
+      const jumps: NumberLineJump[] = Array.from({ length: n }, (_, i) => ({
+        from: i * 5,
+        to: (i + 1) * 5,
+        delta: 5,
+        label: "+5",
+      }));
+      const seq = jumps.map((j) => j.to).join(", ");
+      return {
+        kind: "multiply",
+        methodTitle: "Count in 5s",
+        prompt: `${a} × ${b}`,
+        displayEquation: `${a} × ${b} = ${prod}`,
+        answer: String(prod),
+        numberLine: { start: 0, end: prod, op: "+", jumps },
+        steps: [
+          {
+            title: `Make ${n} equal jumps of 5`,
+            detail: `Start at 0 and count in 5s: ${seq}.`,
+            highlight: String(prod),
+          },
+          {
+            title: "Half of × 10 trick",
+            detail: `10 × ${n} = ${n * 10}, and half of ${n * 10} is ${prod}.`,
+            highlight: String(prod),
+          },
+        ],
+      };
+    }
+
+    // 4. × 4 — Double, then double again
+    if (a === 4 || b === 4) {
+      const n = a === 4 ? b : a;
+      const doubled = n * 2;
+      return {
+        kind: "multiply",
+        methodTitle: "Double, Then Double Again",
+        prompt: `${a} × ${b}`,
+        displayEquation: `${a} × ${b} = ${prod}`,
+        answer: String(prod),
+        splitFact: {
+          wholeLabel: `${a} × ${b} = Double ${doubled}`,
+          parts: [
+            { label: `2 × ${n} (double)`, value: doubled, kind: "add" },
+            { label: `2 × ${n} (double again)`, value: doubled, kind: "add" },
+          ],
+          total: prod,
+        },
+        steps: [
+          {
+            title: `First double ${n}`,
+            detail: `2 × ${n} = ${doubled}.`,
+            highlight: String(doubled),
+          },
+          {
+            title: `Then double ${doubled}`,
+            detail: `${doubled} + ${doubled} = ${prod}.`,
+            highlight: String(prod),
+          },
+        ],
+      };
+    }
+
+    // 5. × 9 — 10 lots, take away 1 lot
+    if (a === 9 || b === 9) {
+      const n = a === 9 ? b : a;
+      const tenLots = n * 10;
+      return {
+        kind: "multiply",
+        methodTitle: "10 Lots Take Away 1 Lot",
+        prompt: `${a} × ${b}`,
+        displayEquation: `${a} × ${b} = ${prod}`,
+        answer: String(prod),
+        splitFact: {
+          wholeLabel: `9 × ${n} = 10 × ${n} − 1 × ${n}`,
+          parts: [
+            { label: `10 × ${n}`, value: tenLots, kind: "add" },
+            { label: `− 1 × ${n}`, value: n, kind: "sub" },
+          ],
+          total: prod,
+        },
+        steps: [
+          {
+            title: `Find 10 × ${n} first`,
+            detail: `9 lots is just 1 lot fewer than 10 lots: 10 × ${n} = ${tenLots}.`,
+            highlight: String(tenLots),
+          },
+          {
+            title: `Take away ${n}`,
+            detail: `${tenLots} − ${n} = ${prod}.`,
+            highlight: String(prod),
+          },
+        ],
+      };
+    }
+
+    // 6. × 6, 7, 8 (and larger 3× facts) — Split into friendly facts (5× + rest)
+    const small = Math.min(a, b);
+    const big = Math.max(a, b);
+    if (small >= 6 && small <= 8) {
+      const rem = small - 5;
+      const fivePart = 5 * big;
+      const remPart = rem * big;
+      return {
+        kind: "multiply",
+        methodTitle: "Split Into Friendly Facts",
+        prompt: `${a} × ${b}`,
+        displayEquation: `${a} × ${b} = ${prod}`,
+        answer: String(prod),
+        splitFact: {
+          wholeLabel: `${small} × ${big} = 5 × ${big} + ${rem} × ${big}`,
+          parts: [
+            { label: `5 × ${big}`, value: fivePart, kind: "add" },
+            { label: `${rem} × ${big}`, value: remPart, kind: "add" },
+          ],
+          total: prod,
+        },
+        steps: [
+          {
+            title: `Split ${small} into 5 + ${rem}`,
+            detail: `Use two facts you already know: 5 × ${big} = ${fivePart} and ${rem} × ${big} = ${remPart}.`,
+          },
+          {
+            title: "Add the two parts together",
+            detail: `${fivePart} + ${remPart} = ${prod}.`,
+            highlight: String(prod),
+          },
+        ],
+      };
+    }
+
     const groups = Math.min(a, b);
     const size = Math.max(a, b);
     const seq = Array.from({ length: groups }, (_, i) => (i + 1) * size).join(", ");
     return {
       kind: "multiply",
-      methodTitle: "Array & Times-Table Grouping",
+      methodTitle: "Equal Groups & Skip-Counting",
       prompt: `${a} × ${b}`,
       displayEquation: `${a} × ${b} = ${prod}`,
       answer: String(prod),
       arrayVisual: { rows: groups, cols: size, total: prod, mode: "multiply" },
       steps: [
         {
-          title: "Build an array of equal rows",
-          detail: `${a} × ${b} means ${groups} equal rows of ${size}.`,
-        },
-        {
-          title: `Skip-count in ${size}s`,
-          detail: `Count up ${groups} times: ${seq}.`,
+          title: `${groups} equal rows of ${size}`,
+          detail: `Count in ${size}s ${groups} times: ${seq}.`,
           highlight: String(prod),
         },
         {
-          title: "Check with the fact family",
-          detail: `${prod} ÷ ${size} = ${groups}, so ${a} × ${b} = ${prod}.`,
+          title: "Check by swapping the numbers",
+          detail: `${size} × ${groups} = ${prod} as well.`,
           highlight: String(prod),
         },
       ],
