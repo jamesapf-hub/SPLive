@@ -1,4 +1,11 @@
 import { useState } from "react";
+import {
+  ArrayVisual,
+  BarBondVisual,
+  DoubleHalfVisual,
+  NumberLineVisual,
+  PercentBarVisual,
+} from "./WorkedExampleVisuals";
 import type { WorkedExampleSpec } from "./workedExampleEngine";
 
 interface WorkedExampleModalProps {
@@ -12,6 +19,7 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
 
   const visibleSteps = showAll ? spec.steps : spec.steps.slice(0, stepIdx + 1);
   const isLast = stepIdx >= spec.steps.length - 1;
+  const revealAnswer = showAll || stepIdx >= 1;
 
   return (
     <div
@@ -25,7 +33,7 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
         <div className="worked-modal-head">
           <div>
             <span className="worked-kicker">Show Me How • {spec.methodTitle}</span>
-            <h2 className="worked-title">{spec.prompt} = {spec.answer}</h2>
+            <h2 className="worked-title">{spec.displayEquation}</h2>
           </div>
           <button type="button" className="btn-ghost" onClick={onClose} aria-label="Close">
             ✕
@@ -33,12 +41,18 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
         </div>
 
         <div className="worked-modal-body">
+          {spec.barBond && <BarBondVisual spec={spec} revealAnswer={revealAnswer} />}
+          {spec.numberLine && <NumberLineVisual spec={spec} revealAnswer={revealAnswer} />}
+          {spec.arrayVisual && <ArrayVisual spec={spec} revealAnswer={revealAnswer} />}
+          {spec.doubleHalf && <DoubleHalfVisual spec={spec} revealAnswer={revealAnswer} />}
+          {spec.percentBar && <PercentBarVisual spec={spec} revealAnswer={revealAnswer} />}
+
           {spec.columnGrid && (
             <div className="worked-visual-box">
               <div
                 className="worked-col-grid"
                 style={{
-                  gridTemplateColumns: `28px repeat(${spec.columnGrid.headers.length}, minmax(30px, 42px))`,
+                  gridTemplateColumns: `28px repeat(${spec.columnGrid.headers.length}, minmax(34px, 48px))`,
                 }}
               >
                 <span />
@@ -102,19 +116,19 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
           {spec.fractionBars && (() => {
             const { commonDen, leftNum, rightNum, op, resultNum, leftLabel, rightLabel } = spec.fractionBars;
             const totalUnits = Math.max(commonDen, leftNum, rightNum, Math.abs(resultNum));
-            const cellW = 240 / totalUnits;
+            const cellW = 300 / totalUnits;
             return (
               <div className="worked-visual-box worked-frac-wrap">
                 <div className="worked-frac-row">
                   <span className="worked-frac-label">{leftLabel}</span>
-                  <svg viewBox="0 0 240 24" className="worked-frac-bar" aria-hidden="true">
+                  <svg viewBox="0 0 300 26" className="worked-frac-bar" aria-hidden="true">
                     {Array.from({ length: totalUnits }, (_, i) => (
                       <rect
                         key={i}
                         x={i * cellW + 1}
                         y={2}
                         width={Math.max(2, cellW - 2)}
-                        height={20}
+                        height={22}
                         rx={3}
                         fill={i < leftNum ? "#3B82F6" : "#E2E8F0"}
                       />
@@ -123,14 +137,14 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
                 </div>
                 <div className="worked-frac-row">
                   <span className="worked-frac-label">{op === "+" ? "+" : "−"} {rightLabel}</span>
-                  <svg viewBox="0 0 240 24" className="worked-frac-bar" aria-hidden="true">
+                  <svg viewBox="0 0 300 26" className="worked-frac-bar" aria-hidden="true">
                     {Array.from({ length: totalUnits }, (_, i) => (
                       <rect
                         key={i}
                         x={i * cellW + 1}
                         y={2}
                         width={Math.max(2, cellW - 2)}
-                        height={20}
+                        height={22}
                         rx={3}
                         fill={i < rightNum ? "#F59E0B" : "#E2E8F0"}
                       />
@@ -139,14 +153,14 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
                 </div>
                 <div className="worked-frac-row">
                   <span className="worked-frac-label worked-frac-label--ans">{resultNum}/{commonDen}</span>
-                  <svg viewBox="0 0 240 24" className="worked-frac-bar" aria-hidden="true">
+                  <svg viewBox="0 0 300 26" className="worked-frac-bar" aria-hidden="true">
                     {Array.from({ length: totalUnits }, (_, i) => (
                       <rect
                         key={i}
                         x={i * cellW + 1}
                         y={2}
                         width={Math.max(2, cellW - 2)}
-                        height={20}
+                        height={22}
                         rx={3}
                         fill={i < Math.max(0, resultNum) ? "#10B981" : "#E2E8F0"}
                       />
@@ -159,7 +173,10 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
 
           <div className="worked-steps">
             {visibleSteps.map((s, idx) => (
-              <div key={idx} className="worked-step-card">
+              <div
+                key={idx}
+                className={`worked-step-card${!showAll && idx === stepIdx ? " worked-step-card--active" : ""}`}
+              >
                 <span className="worked-step-num">{idx + 1}</span>
                 <div className="worked-step-copy">
                   <strong>{s.title}</strong>

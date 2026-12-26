@@ -8319,7 +8319,17 @@ body:has(.reading-card) #seasonal-canvas {
   background: #dbeafe;
 }
 
-.worked-modal,
+.worked-modal {
+  width: min(92vw, max(60vw, 640px));
+  max-width: 880px;
+  max-height: min(86dvh, 680px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  overflow: hidden;
+}
+
 .custom-link-modal {
   width: min(94vw, 600px);
   max-height: min(92dvh, 620px);
@@ -8328,6 +8338,129 @@ body:has(.reading-card) #seasonal-canvas {
   gap: 12px;
   padding: 20px;
   overflow: hidden;
+}
+
+.worked-stack {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.worked-bar-model {
+  width: min(100%, 440px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-family: var(--font-display);
+}
+
+.worked-bar-whole {
+  background: #e2e8f0;
+  color: #0f172a;
+  text-align: center;
+  padding: 7px 12px;
+  border-radius: 10px 10px 4px 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.worked-bar-parts {
+  display: flex;
+  gap: 4px;
+}
+
+.worked-bar-part {
+  text-align: center;
+  padding: 9px 8px;
+  border-radius: 4px 4px 10px 10px;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.worked-bar-part--known {
+  background: #2563eb;
+}
+
+.worked-bar-part--miss {
+  background: #10b981;
+}
+
+.worked-tenframes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.worked-tenframe-svg {
+  width: min(210px, 46%);
+  height: auto;
+  display: block;
+}
+
+.worked-nl-svg {
+  width: min(100%, 540px);
+  height: auto;
+  display: block;
+}
+
+.worked-array-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.worked-visual-caption {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.worked-pct-caption {
+  width: min(100%, 520px);
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+}
+
+.worked-pct-grid {
+  width: min(100%, 520px);
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.worked-pct-cell {
+  position: relative;
+  height: 38px;
+  border-radius: 6px;
+  background: #e2e8f0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+
+.worked-pct-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: #10b981;
+  transition: width 0.2s ease;
+}
+
+.worked-pct-val {
+  position: relative;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.worked-step-card--active {
+  border-color: #3b82f6;
+  background: #eff6ff;
 }
 
 .worked-modal-head {

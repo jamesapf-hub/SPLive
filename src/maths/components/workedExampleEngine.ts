@@ -1,11 +1,13 @@
 export type WorkedExampleKind =
+  | "bar_bond"
+  | "number_line"
+  | "double_half"
   | "column_add"
   | "column_sub"
   | "multiply"
   | "bus_stop_div"
   | "fraction_add_sub"
-  | "percentage"
-  | "generic";
+  | "percentage";
 
 export interface WorkedStep {
   title: string;
@@ -13,12 +15,53 @@ export interface WorkedStep {
   highlight?: string;
 }
 
+export interface NumberLineJump {
+  from: number;
+  to: number;
+  delta: number;
+  label: string;
+}
+
 export interface WorkedExampleSpec {
   kind: WorkedExampleKind;
   methodTitle: string;
   prompt: string;
+  displayEquation: string;
   answer: string;
   steps: WorkedStep[];
+  barBond?: {
+    whole: number;
+    known: number;
+    missing: number;
+    mode: "add_missing" | "sub_missing";
+    showTenFrames: boolean;
+    bridgeMid?: number;
+  };
+  numberLine?: {
+    start: number;
+    end: number;
+    op: "+" | "−";
+    jumps: NumberLineJump[];
+    showTenFrame?: { total: number; removed: number };
+  };
+  arrayVisual?: {
+    rows: number;
+    cols: number;
+    total: number;
+    mode: "multiply" | "divide";
+  };
+  doubleHalf?: {
+    input: number;
+    result: number;
+    mode: "double" | "half";
+    parts?: Array<{ label: string; value: number }>;
+  };
+  percentBar?: {
+    pct: number;
+    total: number;
+    tenVal: number;
+    result: number;
+  };
   columnGrid?: {
     operator: "+" | "−" | "×";
     headers: string[];
@@ -70,6 +113,273 @@ function padDigits(n: number, width: number): string[] {
   });
 }
 
+function buildMissingBond(
+  whole: number,
+  known: number,
+  missing: number,
+  displayEquation: string,
+  originalPrompt: string,
+  mode: "add_missing" | "sub_missing"
+): WorkedExampleSpec {
+  const showTenFrames = whole <= 20;
+  const bridgeMid =
+    whole === 100 && known % 10 !== 0
+      ? Math.ceil(known / 10) * 10
+      : undefined;
+
+  const steps: WorkedStep[] = [
+    {
+      title: "See the whole and the part",
+      detail: `The whole is ${whole} and we already know one part is ${known}.`,
+      highlight: String(known),
+    },
+  ];
+
+  if (bridgeMid !== undefined) {
+    const hop1 = bridgeMid - known;
+    const hop2 = whole - bridgeMid;
+    steps.push({
+      title: "Bridge to the next ten first",
+      detail: `${known} + ${hop1} = ${bridgeMid}, then ${bridgeMid} + ${hop2} = ${whole}. So ${hop1} + ${hop2} = ${missing}.`,
+      highlight: String(missing),
+    });
+  } else {
+    steps.push({
+      title: "Turn it into subtraction",
+      detail: `${whole} − ${known} = ${missing}.`,
+      highlight: String(missing),
+    });
+  }
+
+  steps.push({
+    title: "Check the bond",
+    detail:
+      mode === "add_missing"
+        ? `Both parts together make the whole: ${displayEquation}.`
+        : `Take away the missing part to check: ${displayEquation}.`,
+    highlight: String(missing),
+  });
+
+  return {
+    kind: "bar_bond",
+    methodTitle: "Number Bond & Bar Model",
+    prompt: originalPrompt,
+    displayEquation,
+    answer: String(missing),
+    steps,
+    barBond: { whole, known, missing, mode, showTenFrames, bridgeMid },
+  };
+}
+
+function buildMentalSub(a: number, b: number): WorkedExampleSpec {
+  const end = a - b;
+  const jumps: NumberLineJump[] = [];
+  const steps: WorkedStep[] = [];
+  let showTenFrame: { total: number; removed: number } | undefined;
+
+  if (a <= 10) {
+    showTenFrame = { total: a, removed: b };
+    jumps.push({ from: a, to: end, delta: -b, label: `−${b}` });
+    steps.push({
+      title: `Start with ${a}`,
+      detail: `Show ${a} on the ten-frame and find ${a} on the number line.`,
+      highlight: String(a),
+    });
+    steps.push({
+      title: `Take away ${b}`,
+      detail: `Cross out ${b} counter${b === 1 ? "" : "s"} (or jump back ${b}): ${a} − ${b} = ${end}.`,
+      highlight: String(end),
+    });
+    steps.push({
+      title: "Check with addition",
+      detail: `${end} + ${b} = ${a}, so ${a} − ${b} = ${end}.`,
+      highlight: String(end),
+    });
+  } else if (a > 10 && a <= 20 && end < 10) {
+    const hop1 = a - 10;
+    const hop2 = b - hop1;
+    jumps.push({ from: a, to: 10, delta: -hop1, label: `−${hop1}` });
+    jumps.push({ from: 10, to: end, delta: -hop2, label: `−${hop2}` });
+    steps.push({
+      title: "Jump back to 10 first",
+      detail: `Split ${b} into ${hop1} and ${hop2}. Start at ${a} and subtract ${hop1} to land on 10.`,
+      highlight: "10",
+    });
+    steps.push({
+      title: `Subtract the remaining ${hop2}`,
+      detail: `10 − ${hop2} = ${end}.`,
+      highlight: String(end),
+    });
+    steps.push({
+      title: "Check the bond",
+      detail: `${end} + ${b} = ${a}.`,
+      highlight: String(end),
+    });
+  } else if (a > 20 && b < 10 && Math.floor(end / 10) < Math.floor(a / 10) && a % 10 !== 0) {
+    const tenMark = Math.floor(a / 10) * 10;
+    const hop1 = a - tenMark;
+    const hop2 = b - hop1;
+    jumps.push({ from: a, to: tenMark, delta: -hop1, label: `−${hop1}` });
+    jumps.push({ from: tenMark, to: end, delta: -hop2, label: `−${hop2}` });
+    steps.push({
+      title: `Bridge back to ${tenMark}`,
+      detail: `Split ${b} into ${hop1} and ${hop2}. ${a} − ${hop1} = ${tenMark}.`,
+      highlight: String(tenMark),
+    });
+    steps.push({
+      title: `Take away the last ${hop2}`,
+      detail: `${tenMark} − ${hop2} = ${end}.`,
+      highlight: String(end),
+    });
+    steps.push({
+      title: "Check your answer",
+      detail: `${end} + ${b} = ${a}.`,
+      highlight: String(end),
+    });
+  } else {
+    jumps.push({ from: a, to: end, delta: -b, label: `−${b}` });
+    steps.push({
+      title: `Start at ${a}`,
+      detail: `Place ${a} on the number line.`,
+      highlight: String(a),
+    });
+    steps.push({
+      title: `Count back ${b}`,
+      detail: `Jump back ${b} from ${a} to land on ${end}.`,
+      highlight: String(end),
+    });
+    steps.push({
+      title: "Check with addition",
+      detail: `${end} + ${b} = ${a}.`,
+      highlight: String(end),
+    });
+  }
+
+  return {
+    kind: "number_line",
+    methodTitle: "Number Line Count-Back",
+    prompt: `${a} − ${b}`,
+    displayEquation: `${a} − ${b} = ${end}`,
+    answer: String(end),
+    steps,
+    numberLine: { start: a, end, op: "−", jumps, showTenFrame },
+  };
+}
+
+function buildMentalAdd(a: number, b: number): WorkedExampleSpec {
+  const start = Math.max(a, b);
+  const add = Math.min(a, b);
+  const end = start + add;
+  const jumps: NumberLineJump[] = [];
+  const steps: WorkedStep[] = [];
+  const nextTen = Math.ceil((start + 0.01) / 10) * 10;
+
+  if (start % 10 !== 0 && start < nextTen && end > nextTen) {
+    const hop1 = nextTen - start;
+    const hop2 = add - hop1;
+    jumps.push({ from: start, to: nextTen, delta: hop1, label: `+${hop1}` });
+    jumps.push({ from: nextTen, to: end, delta: hop2, label: `+${hop2}` });
+    steps.push({
+      title: `Start at ${start} and make ${nextTen}`,
+      detail: `Split ${add} into ${hop1} + ${hop2}. First jump ${start} + ${hop1} = ${nextTen}.`,
+      highlight: String(nextTen),
+    });
+    steps.push({
+      title: `Add the remaining ${hop2}`,
+      detail: `${nextTen} + ${hop2} = ${end}.`,
+      highlight: String(end),
+    });
+    steps.push({
+      title: "Check the total",
+      detail: `${a} + ${b} = ${end}.`,
+      highlight: String(end),
+    });
+  } else {
+    jumps.push({ from: start, to: end, delta: add, label: `+${add}` });
+    steps.push({
+      title: `Start with the bigger number (${start})`,
+      detail: `Putting ${start} first makes it quicker to count on ${add}.`,
+      highlight: String(start),
+    });
+    steps.push({
+      title: `Count on ${add}`,
+      detail: `Jump forward ${add} from ${start} to land on ${end}.`,
+      highlight: String(end),
+    });
+    steps.push({
+      title: "Check the total",
+      detail: `${a} + ${b} = ${end}.`,
+      highlight: String(end),
+    });
+  }
+
+  return {
+    kind: "number_line",
+    methodTitle: "Number Line Jump",
+    prompt: `${a} + ${b}`,
+    displayEquation: `${a} + ${b} = ${end}`,
+    answer: String(end),
+    steps,
+    numberLine: { start, end, op: "+", jumps },
+  };
+}
+
+function buildDoubleHalf(n: number, mode: "double" | "half"): WorkedExampleSpec {
+  const result = mode === "double" ? n * 2 : n / 2;
+  const tens = Math.floor(n / 10) * 10;
+  const ones = n % 10;
+  const useParts = n >= 12 && tens > 0 && ones > 0;
+  const parts = useParts
+    ? mode === "double"
+      ? [
+          { label: `Double ${tens}`, value: tens * 2 },
+          { label: `Double ${ones}`, value: ones * 2 },
+        ]
+      : [
+          { label: `Half of ${tens}`, value: tens / 2 },
+          { label: `Half of ${ones}`, value: ones / 2 },
+        ]
+    : undefined;
+
+  const steps: WorkedStep[] = [];
+  if (parts) {
+    steps.push({
+      title: `Partition ${n}`,
+      detail: `Split ${n} into ${tens} and ${ones}.`,
+    });
+    steps.push({
+      title: mode === "double" ? "Double each part" : "Halve each part",
+      detail: `${parts[0].label} = ${parts[0].value}, and ${parts[1].label} = ${parts[1].value}.`,
+    });
+    steps.push({
+      title: "Add the parts together",
+      detail: `${parts[0].value} + ${parts[1].value} = ${result}.`,
+      highlight: String(result),
+    });
+  } else {
+    steps.push({
+      title: mode === "double" ? `Add ${n} to itself` : `Share ${n} equally into 2 groups`,
+      detail: mode === "double" ? `${n} + ${n} = ${result}.` : `${n} ÷ 2 = ${result}.`,
+      highlight: String(result),
+    });
+    steps.push({
+      title: "Check the inverse",
+      detail: mode === "double" ? `Half of ${result} = ${n}.` : `Double ${result} = ${n}.`,
+      highlight: String(result),
+    });
+  }
+
+  return {
+    kind: "double_half",
+    methodTitle: mode === "double" ? "Partition & Double" : "Partition & Halve",
+    prompt: mode === "double" ? `Double ${n}` : `Half of ${n}`,
+    displayEquation: mode === "double" ? `Double ${n} = ${result}` : `Half of ${n} = ${result}`,
+    answer: String(result),
+    steps,
+    doubleHalf: { input: n, result, mode, parts },
+  };
+}
+
 function buildColumnAdd(a: number, b: number): WorkedExampleSpec {
   const total = a + b;
   const width = Math.max(String(a).length, String(b).length, String(total).length);
@@ -108,6 +418,7 @@ function buildColumnAdd(a: number, b: number): WorkedExampleSpec {
     kind: "column_add",
     methodTitle: "Column Addition",
     prompt: `${a} + ${b}`,
+    displayEquation: `${a} + ${b} = ${total}`,
     answer: String(total),
     steps,
     columnGrid: { operator: "+", headers, rowA: digitsA, rowB: digitsB, carries, result },
@@ -129,6 +440,9 @@ function buildColumnSub(a: number, b: number): WorkedExampleSpec {
     const placeIdx = width - 1 - i;
     const place = PLACE_NAMES[placeIdx] ?? `Column ${placeIdx + 1}`;
     const db = Number(digitsB[i] || "0");
+    if (i === 0 && work[i] === 0 && db === 0) {
+      continue;
+    }
     if (work[i] < db) {
       let borrowFrom = i - 1;
       while (borrowFrom >= 0 && work[borrowFrom] === 0) borrowFrom -= 1;
@@ -160,6 +474,7 @@ function buildColumnSub(a: number, b: number): WorkedExampleSpec {
     kind: "column_sub",
     methodTitle: "Column Subtraction",
     prompt: `${a} − ${b}`,
+    displayEquation: `${a} − ${b} = ${diff}`,
     answer: String(diff),
     steps,
     columnGrid: { operator: "−", headers, rowA: digitsA, rowB: digitsB, carries, result },
@@ -174,13 +489,15 @@ function buildMultiply(a: number, b: number): WorkedExampleSpec {
     const seq = Array.from({ length: groups }, (_, i) => (i + 1) * size).join(", ");
     return {
       kind: "multiply",
-      methodTitle: "Times-Table Grouping",
+      methodTitle: "Array & Times-Table Grouping",
       prompt: `${a} × ${b}`,
+      displayEquation: `${a} × ${b} = ${prod}`,
       answer: String(prod),
+      arrayVisual: { rows: groups, cols: size, total: prod, mode: "multiply" },
       steps: [
         {
-          title: "Picture equal groups",
-          detail: `${a} × ${b} means ${groups} equal groups of ${size}.`,
+          title: "Build an array of equal rows",
+          detail: `${a} × ${b} means ${groups} equal rows of ${size}.`,
         },
         {
           title: `Skip-count in ${size}s`,
@@ -222,10 +539,7 @@ function buildMultiply(a: number, b: number): WorkedExampleSpec {
   } else {
     const ones = small % 10;
     const tens = Math.floor(small / 10) * 10;
-    steps.push({
-      title: `Partition ${small}`,
-      detail: `Split ${small} into ${tens} + ${ones}.`,
-    });
+    steps.push({ title: `Partition ${small}`, detail: `Split ${small} into ${tens} + ${ones}.` });
     steps.push({
       title: `Multiply by ${ones}`,
       detail: `${big} × ${ones} = ${big * ones}.`,
@@ -247,6 +561,7 @@ function buildMultiply(a: number, b: number): WorkedExampleSpec {
     kind: "multiply",
     methodTitle: small < 10 ? "Short Multiplication" : "Long Multiplication",
     prompt: `${a} × ${b}`,
+    displayEquation: `${a} × ${b} = ${prod}`,
     answer: String(prod),
     steps,
     columnGrid: {
@@ -259,7 +574,35 @@ function buildMultiply(a: number, b: number): WorkedExampleSpec {
   };
 }
 
-function buildBusStop(dividend: number, divisor: number): WorkedExampleSpec {
+function buildDivision(dividend: number, divisor: number): WorkedExampleSpec {
+  const quotient = dividend / divisor;
+  if (dividend <= 144 && divisor <= 12 && quotient <= 12) {
+    return {
+      kind: "bus_stop_div",
+      methodTitle: "Equal Grouping & Division Fact",
+      prompt: `${dividend} ÷ ${divisor}`,
+      displayEquation: `${dividend} ÷ ${divisor} = ${quotient}`,
+      answer: String(quotient),
+      arrayVisual: { rows: divisor, cols: quotient, total: dividend, mode: "divide" },
+      steps: [
+        {
+          title: `Share ${dividend} into ${divisor} equal rows`,
+          detail: `Arrange all ${dividend} dots evenly across ${divisor} groups.`,
+        },
+        {
+          title: "Count one row",
+          detail: `Each group has ${quotient} dots.`,
+          highlight: String(quotient),
+        },
+        {
+          title: "Check with multiplication",
+          detail: `${divisor} × ${quotient} = ${dividend}.`,
+          highlight: String(quotient),
+        },
+      ],
+    };
+  }
+
   const digits = String(dividend).split("").map(Number);
   const quotientDigits: string[] = [];
   const remainders: number[] = [];
@@ -294,6 +637,7 @@ function buildBusStop(dividend: number, divisor: number): WorkedExampleSpec {
     kind: "bus_stop_div",
     methodTitle: "Bus-Stop Short Division",
     prompt: `${dividend} ÷ ${divisor}`,
+    displayEquation: `${dividend} ÷ ${divisor} = ${answer}`,
     answer,
     steps,
     busStop: { divisor, digits, quotientDigits, remainders },
@@ -317,6 +661,7 @@ function buildFractionAddSub(
   const simpDen = commonDen / g;
   const sym = op === "+" ? "+" : "−";
   const simplifiedText = simpDen === 1 ? String(simpNum) : `${simpNum}/${simpDen}`;
+  const ans = expectedAnswer || simplifiedText;
 
   const steps: WorkedStep[] = [
     {
@@ -349,7 +694,8 @@ function buildFractionAddSub(
     kind: "fraction_add_sub",
     methodTitle: op === "+" ? "Adding Fractions" : "Subtracting Fractions",
     prompt: `${n1}/${d1} ${sym} ${n2}/${d2}`,
-    answer: expectedAnswer || simplifiedText,
+    displayEquation: `${n1}/${d1} ${sym} ${n2}/${d2} = ${ans}`,
+    answer: ans,
     steps,
     fractionBars: {
       leftLabel: `${eq1}/${commonDen}`,
@@ -376,7 +722,7 @@ function buildPercentage(pct: number, total: number): WorkedExampleSpec {
   const steps: WorkedStep[] = [
     {
       title: "Find 10% first",
-      detail: `Divide ${total} by 10 to get 10% = ${ten}.`,
+      detail: `Split ${total} into 10 equal parts: ${total} ÷ 10 = ${ten}.`,
       highlight: String(ten),
     },
   ];
@@ -416,23 +762,73 @@ function buildPercentage(pct: number, total: number): WorkedExampleSpec {
 
   return {
     kind: "percentage",
-    methodTitle: "Percentage Chunking",
+    methodTitle: "Percentage Bar & Chunking",
     prompt: `${pct}% of ${total}`,
+    displayEquation: `${pct}% of ${total} = ${exact}`,
     answer: String(exact),
     steps,
+    percentBar: { pct, total, tenVal: ten, result: exact },
   };
 }
 
+/**
+ * Returns a visual worked-example spec ONLY when a real visual teaching method exists.
+ * Returns null for generic/word prompts so `Show me how` never duplicates the inline hint.
+ */
 export function buildWorkedExample(
   prompt: string,
   expectedAnswer: string,
-  fallbackHint?: string
+  _fallbackHint?: string
 ): WorkedExampleSpec | null {
-  const cleaned = prompt
+  const raw = prompt.replace(/\s+/g, " ").trim();
+
+  // Missing-number bonds: "a + ? = target", "? + a = target"
+  const addMissRight = /^(\d+)\s*\+\s*\?\s*=\s*(\d+)$/.exec(raw);
+  if (addMissRight) {
+    const known = Number(addMissRight[1]);
+    const whole = Number(addMissRight[2]);
+    if (whole >= known && whole > 0) {
+      const missing = whole - known;
+      return buildMissingBond(whole, known, missing, `${known} + ${missing} = ${whole}`, raw, "add_missing");
+    }
+  }
+  const addMissLeft = /^\?\s*\+\s*(\d+)\s*=\s*(\d+)$/.exec(raw);
+  if (addMissLeft) {
+    const known = Number(addMissLeft[1]);
+    const whole = Number(addMissLeft[2]);
+    if (whole >= known && whole > 0) {
+      const missing = whole - known;
+      return buildMissingBond(whole, known, missing, `${missing} + ${known} = ${whole}`, raw, "add_missing");
+    }
+  }
+  // "target − ? = a"
+  const subMissMid = /^(\d+)\s*[\-−]\s*\?\s*=\s*(\d+)$/.exec(raw);
+  if (subMissMid) {
+    const whole = Number(subMissMid[1]);
+    const known = Number(subMissMid[2]);
+    if (whole >= known && whole > 0) {
+      const missing = whole - known;
+      return buildMissingBond(whole, known, missing, `${whole} − ${missing} = ${known}`, raw, "sub_missing");
+    }
+  }
+
+  const cleaned = raw
     .replace(/=\s*\?.*$/, "")
     .replace(/=\s*$/, "")
     .replace(/\s+/g, " ")
     .trim();
+
+  // Doubles & halves
+  const doubleMatch = /^Double\s+(\d+)$/i.exec(cleaned);
+  if (doubleMatch) {
+    const n = Number(doubleMatch[1]);
+    if (n > 0 && n <= 500) return buildDoubleHalf(n, "double");
+  }
+  const halfMatch = /^Half of\s+(\d+)$/i.exec(cleaned);
+  if (halfMatch) {
+    const n = Number(halfMatch[1]);
+    if (n > 0 && n % 2 === 0 && n <= 1000) return buildDoubleHalf(n, "half");
+  }
 
   const fracMatch = /^(\d+)\/(\d+)\s*([+\-−])\s*(\d+)\/(\d+)$/.exec(cleaned);
   if (fracMatch) {
@@ -457,14 +853,24 @@ export function buildWorkedExample(
 
   const addMatch = /^(\d+)\s*\+\s*(\d+)$/.exec(cleaned);
   if (addMatch) {
-    return buildColumnAdd(Number(addMatch[1]), Number(addMatch[2]));
+    const a = Number(addMatch[1]);
+    const b = Number(addMatch[2]);
+    if ((a <= 20 && b <= 20) || (Math.max(a, b) <= 100 && Math.min(a, b) < 10)) {
+      return buildMentalAdd(a, b);
+    }
+    return buildColumnAdd(a, b);
   }
 
   const subMatch = /^(\d+)\s*[\-−]\s*(\d+)$/.exec(cleaned);
   if (subMatch) {
     const a = Number(subMatch[1]);
     const b = Number(subMatch[2]);
-    if (a >= b) return buildColumnSub(a, b);
+    if (a >= b) {
+      if (a <= 20 || (b < 10 && a <= 100)) {
+        return buildMentalSub(a, b);
+      }
+      return buildColumnSub(a, b);
+    }
   }
 
   const mulMatch = /^(\d+)\s*[×xX*]\s*(\d+)$/.exec(cleaned);
@@ -477,23 +883,8 @@ export function buildWorkedExample(
     const dividend = Number(divMatch[1]);
     const divisor = Number(divMatch[2]);
     if (divisor >= 2 && divisor <= 12 && dividend % divisor === 0 && dividend >= divisor) {
-      return buildBusStop(dividend, divisor);
+      return buildDivision(dividend, divisor);
     }
-  }
-
-  const hint = fallbackHint?.trim();
-  if (hint) {
-    return {
-      kind: "generic",
-      methodTitle: "Step-by-Step Method",
-      prompt: cleaned || prompt,
-      answer: expectedAnswer,
-      steps: [
-        { title: "Read the question carefully", detail: cleaned || prompt },
-        { title: "Key method", detail: hint },
-        { title: "Final answer", detail: `The answer is ${expectedAnswer}.`, highlight: expectedAnswer },
-      ],
-    };
   }
 
   return null;

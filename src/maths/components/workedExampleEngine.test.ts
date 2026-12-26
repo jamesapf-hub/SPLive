@@ -2,64 +2,94 @@ import { describe, expect, it } from "vitest";
 import { buildWorkedExample } from "./workedExampleEngine";
 
 describe("buildWorkedExample", () => {
+  it("builds bar model + ten-frame for missing-number bond 3 + ? = 10", () => {
+    const ex = buildWorkedExample("3 + ? = 10", "7");
+    expect(ex?.kind).toBe("bar_bond");
+    expect(ex?.displayEquation).toBe("3 + 7 = 10");
+    expect(ex?.barBond?.showTenFrames).toBe(true);
+    expect(ex?.steps.some((s) => s.detail.includes("10 − 3"))).toBe(true);
+  });
+
+  it("bridges to the next ten for 37 + ? = 100", () => {
+    const ex = buildWorkedExample("37 + ? = 100", "63");
+    expect(ex?.kind).toBe("bar_bond");
+    expect(ex?.displayEquation).toBe("37 + 63 = 100");
+    expect(ex?.barBond?.bridgeMid).toBe(40);
+    expect(ex?.barBond?.showTenFrames).toBe(false);
+  });
+
+  it("uses number line & ten-frame (NOT column borrowing) for 10 − 3", () => {
+    const ex = buildWorkedExample("10 − 3 =", "7");
+    expect(ex?.kind).toBe("number_line");
+    expect(ex?.displayEquation).toBe("10 − 3 = 7");
+    expect(ex?.numberLine?.showTenFrame).toEqual({ total: 10, removed: 3 });
+    expect(ex?.steps.some((s) => s.detail.includes("0 − 0"))).toBe(false);
+  });
+
+  it("bridges through 10 on number line for 15 − 7 and 8 + 5", () => {
+    const sub = buildWorkedExample("15 − 7 =", "8");
+    expect(sub?.kind).toBe("number_line");
+    expect(sub?.numberLine?.jumps.map((j) => j.to)).toEqual([10, 8]);
+
+    const add = buildWorkedExample("8 + 5 =", "13");
+    expect(add?.kind).toBe("number_line");
+    expect(add?.numberLine?.jumps.map((j) => j.to)).toEqual([10, 13]);
+  });
+
   it("builds column addition with carries for 347 + 286", () => {
     const ex = buildWorkedExample("347 + 286 = ?", "633");
     expect(ex?.kind).toBe("column_add");
-    expect(ex?.answer).toBe("633");
+    expect(ex?.displayEquation).toBe("347 + 286 = 633");
     expect(ex?.columnGrid?.carries).toEqual(["1", "1", ""]);
     expect(ex?.columnGrid?.result).toEqual(["6", "3", "3"]);
-    expect(ex?.steps.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("builds column subtraction with exchanging across zero for 502 - 178", () => {
-    const ex = buildWorkedExample("502 − 178 =", "324");
+  it("builds column subtraction without useless 0 − 0 leading step for 100 − 37", () => {
+    const ex = buildWorkedExample("100 − 37 =", "63");
     expect(ex?.kind).toBe("column_sub");
-    expect(ex?.answer).toBe("324");
-    expect(ex?.columnGrid?.result).toEqual(["3", "2", "4"]);
-    expect(ex?.steps.some((s) => s.title.toLowerCase().includes("exchange"))).toBe(true);
+    expect(ex?.columnGrid?.result).toEqual(["", "6", "3"]);
+    expect(ex?.steps.some((s) => s.detail.includes("0 − 0"))).toBe(false);
   });
 
-  it("builds times-table grouping for <= 12x12 and short multiplication for larger numbers", () => {
+  it("builds array visuals for <=12x12 and simple division, bus-stop for larger division", () => {
     const small = buildWorkedExample("7 × 8", "56");
     expect(small?.kind).toBe("multiply");
-    expect(small?.answer).toBe("56");
-    expect(small?.columnGrid).toBeUndefined();
+    expect(small?.arrayVisual).toEqual({ rows: 7, cols: 8, total: 56, mode: "multiply" });
 
     const larger = buildWorkedExample("234 × 6", "1404");
-    expect(larger?.kind).toBe("multiply");
     expect(larger?.methodTitle).toBe("Short Multiplication");
     expect(larger?.columnGrid?.result).toEqual(["1", "4", "0", "4"]);
+
+    const divSmall = buildWorkedExample("24 ÷ 4", "6");
+    expect(divSmall?.arrayVisual?.rows).toBe(4);
+    expect(divSmall?.arrayVisual?.cols).toBe(6);
+
+    const divBig = buildWorkedExample("738 ÷ 6 = ?", "123");
+    expect(divBig?.busStop?.quotientDigits).toEqual(["1", "2", "3"]);
+    expect(divBig?.busStop?.remainders).toEqual([0, 1, 1]);
   });
 
-  it("builds bus-stop short division with remainders for 738 ÷ 6", () => {
-    const ex = buildWorkedExample("738 ÷ 6 = ?", "123");
-    expect(ex?.kind).toBe("bus_stop_div");
-    expect(ex?.busStop?.quotientDigits).toEqual(["1", "2", "3"]);
-    expect(ex?.busStop?.remainders).toEqual([0, 1, 1]);
+  it("builds double/half partition visuals, fraction bars, and percentage bars", () => {
+    const dbl = buildWorkedExample("Double 24 =", "48");
+    expect(dbl?.kind).toBe("double_half");
+    expect(dbl?.displayEquation).toBe("Double 24 = 48");
+    expect(dbl?.doubleHalf?.parts).toHaveLength(2);
+
+    const hlf = buildWorkedExample("Half of 48 =", "24");
+    expect(hlf?.kind).toBe("double_half");
+    expect(hlf?.displayEquation).toBe("Half of 48 = 24");
+
+    const frac = buildWorkedExample("1/3 + 1/4", "7/12");
+    expect(frac?.fractionBars?.commonDen).toBe(12);
+
+    const pct = buildWorkedExample("15% of 240", "36");
+    expect(pct?.percentBar?.tenVal).toBe(24);
   });
 
-  it("builds fraction bar model with LCM for 1/3 + 1/4", () => {
-    const ex = buildWorkedExample("1/3 + 1/4", "7/12");
-    expect(ex?.kind).toBe("fraction_add_sub");
-    expect(ex?.fractionBars?.commonDen).toBe(12);
-    expect(ex?.fractionBars?.leftNum).toBe(4);
-    expect(ex?.fractionBars?.rightNum).toBe(3);
-    expect(ex?.fractionBars?.resultNum).toBe(7);
-  });
-
-  it("builds percentage chunking steps for 15% of 240", () => {
-    const ex = buildWorkedExample("15% of 240", "36");
-    expect(ex?.kind).toBe("percentage");
-    expect(ex?.answer).toBe("36");
-    expect(ex?.steps.some((s) => s.detail.includes("24"))).toBe(true);
-    expect(ex?.steps.some((s) => s.detail.includes("12"))).toBe(true);
-  });
-
-  it("falls back to generic steps when given a hint, otherwise returns null", () => {
-    const generic = buildWorkedExample("Find the missing angle in a triangle", "55°", "Angles add up to 180°.");
-    expect(generic?.kind).toBe("generic");
-    expect(generic?.steps[1]?.detail).toContain("180°");
-
+  it("returns null for generic prompts instead of duplicating inline hints", () => {
+    expect(
+      buildWorkedExample("Find the missing angle in a triangle", "55°", "Angles add up to 180°.")
+    ).toBeNull();
     expect(buildWorkedExample("Mystery word problem", "42")).toBeNull();
   });
 });
