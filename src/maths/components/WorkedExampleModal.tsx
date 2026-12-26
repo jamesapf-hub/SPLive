@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrayVisual,
   BarBondVisual,
@@ -21,7 +22,15 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
   const isLast = stepIdx >= spec.steps.length - 1;
   const revealAnswer = showAll || stepIdx >= 1;
 
-  return (
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  const modal = (
     <div
       className="modal-backdrop"
       role="dialog"
@@ -220,4 +229,6 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
       </div>
     </div>
   );
+
+  return typeof document !== "undefined" ? createPortal(modal, document.body) : modal;
 }

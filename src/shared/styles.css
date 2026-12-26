@@ -8319,6 +8319,26 @@ body:has(.reading-card) #seasonal-canvas {
   background: #dbeafe;
 }
 
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-card {
+  background: var(--card, #ffffff);
+  border-radius: 22px;
+  border: 2px solid var(--border, #e2e8f0);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+  color: var(--ink, #1e293b);
+}
+
 .worked-modal {
   width: min(92vw, max(60vw, 640px));
   max-width: 880px;
@@ -8805,6 +8825,13 @@ body:has(.reading-card) #seasonal-canvas {
 }
 
 @media print {
+  .modal-backdrop {
+    position: static;
+    background: none;
+    backdrop-filter: none;
+    padding: 0;
+  }
+
   .worked-modal,
   .custom-link-modal {
     width: auto;

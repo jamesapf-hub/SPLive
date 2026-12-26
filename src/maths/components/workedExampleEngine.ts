@@ -122,10 +122,8 @@ function buildMissingBond(
   mode: "add_missing" | "sub_missing"
 ): WorkedExampleSpec {
   const showTenFrames = whole <= 20;
-  const bridgeMid =
-    whole === 100 && known % 10 !== 0
-      ? Math.ceil(known / 10) * 10
-      : undefined;
+  const candidateMid = whole === 100 && known % 10 !== 0 ? Math.ceil(known / 10) * 10 : undefined;
+  const bridgeMid = candidateMid !== undefined && candidateMid < whole ? candidateMid : undefined;
 
   const steps: WorkedStep[] = [
     {

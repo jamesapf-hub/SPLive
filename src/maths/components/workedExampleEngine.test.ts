@@ -18,6 +18,15 @@ describe("buildWorkedExample", () => {
     expect(ex?.barBond?.showTenFrames).toBe(false);
   });
 
+  it("uses clean subtraction without a +0 bridge hop for 92 + ? = 100", () => {
+    const ex = buildWorkedExample("92 + ? = 100", "8");
+    expect(ex?.kind).toBe("bar_bond");
+    expect(ex?.displayEquation).toBe("92 + 8 = 100");
+    expect(ex?.barBond?.bridgeMid).toBeUndefined();
+    expect(ex?.steps.some((s) => s.detail.includes("100 − 92 = 8"))).toBe(true);
+    expect(ex?.steps.some((s) => s.detail.includes("+ 0"))).toBe(false);
+  });
+
   it("uses number line & ten-frame (NOT column borrowing) for 10 − 3", () => {
     const ex = buildWorkedExample("10 − 3 =", "7");
     expect(ex?.kind).toBe("number_line");
