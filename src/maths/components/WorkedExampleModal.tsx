@@ -16,7 +16,7 @@ interface WorkedExampleModalProps {
 
 export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
   const [stepIdx, setStepIdx] = useState(0);
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(true);
 
   const visibleSteps = showAll ? spec.steps : spec.steps.slice(0, stepIdx + 1);
   const isLast = stepIdx >= spec.steps.length - 1;
@@ -208,7 +208,12 @@ export function WorkedExampleModal({ spec, onClose }: WorkedExampleModalProps) {
           <button
             type="button"
             className="sub-chip"
-            onClick={() => setShowAll((v) => !v)}
+            onClick={() => {
+              setShowAll((v) => {
+                if (v) setStepIdx(0);
+                return !v;
+              });
+            }}
           >
             {showAll ? "Step-by-step" : "Show all steps"}
           </button>

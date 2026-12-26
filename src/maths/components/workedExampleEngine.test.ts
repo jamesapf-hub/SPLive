@@ -10,20 +10,31 @@ describe("buildWorkedExample", () => {
     expect(ex?.steps.some((s) => s.detail.includes("10 − 3"))).toBe(true);
   });
 
+  it("builds 10-tens block bond-to-10 scaling visual for 40 + ? = 100", () => {
+    const ex = buildWorkedExample("40 + ? = 100", "60");
+    expect(ex?.kind).toBe("bar_bond");
+    expect(ex?.displayEquation).toBe("40 + 60 = 100");
+    expect(ex?.barBond?.tensBlocks).toEqual({ totalTens: 10, knownTens: 4, missingTens: 6 });
+    expect(ex?.steps.some((s) => s.detail.includes("4 tens"))).toBe(true);
+    expect(ex?.steps.some((s) => s.detail.includes("10 − 4 = 6"))).toBe(true);
+  });
+
   it("bridges to the next ten for 37 + ? = 100", () => {
     const ex = buildWorkedExample("37 + ? = 100", "63");
     expect(ex?.kind).toBe("bar_bond");
     expect(ex?.displayEquation).toBe("37 + 63 = 100");
     expect(ex?.barBond?.bridgeMid).toBe(40);
+    expect(ex?.barBond?.bridgeLine).toEqual({ start: 37, mid: 40, end: 100, hop1: 3, hop2: 60 });
     expect(ex?.barBond?.showTenFrames).toBe(false);
   });
 
-  it("uses clean subtraction without a +0 bridge hop for 92 + ? = 100", () => {
+  it("uses clean ones-digit bond without a +0 bridge hop for 92 + ? = 100", () => {
     const ex = buildWorkedExample("92 + ? = 100", "8");
     expect(ex?.kind).toBe("bar_bond");
     expect(ex?.displayEquation).toBe("92 + 8 = 100");
     expect(ex?.barBond?.bridgeMid).toBeUndefined();
-    expect(ex?.steps.some((s) => s.detail.includes("100 − 92 = 8"))).toBe(true);
+    expect(ex?.barBond?.bridgeLine).toEqual({ start: 92, end: 100, hop1: 8 });
+    expect(ex?.steps.some((s) => s.detail.includes("2 + 8 = 10"))).toBe(true);
     expect(ex?.steps.some((s) => s.detail.includes("+ 0"))).toBe(false);
   });
 

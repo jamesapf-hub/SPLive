@@ -36,6 +36,8 @@ export interface WorkedExampleSpec {
     mode: "add_missing" | "sub_missing";
     showTenFrames: boolean;
     bridgeMid?: number;
+    tensBlocks?: { totalTens: number; knownTens: number; missingTens: number };
+    bridgeLine?: { start: number; mid?: number; end: number; hop1: number; hop2?: number };
   };
   numberLine?: {
     start: number;
@@ -122,50 +124,128 @@ function buildMissingBond(
   mode: "add_missing" | "sub_missing"
 ): WorkedExampleSpec {
   const showTenFrames = whole <= 20;
+  const isTensTo100 = whole === 100 && known % 10 === 0 && known > 0 && known < 100;
   const candidateMid = whole === 100 && known % 10 !== 0 ? Math.ceil(known / 10) * 10 : undefined;
   const bridgeMid = candidateMid !== undefined && candidateMid < whole ? candidateMid : undefined;
 
-  const steps: WorkedStep[] = [
-    {
-      title: "See the whole and the part",
-      detail: `The whole is ${whole} and we already know one part is ${known}.`,
-      highlight: String(known),
-    },
-  ];
+  let tensBlocks: { totalTens: number; knownTens: number; missingTens: number } | undefined;
+  let bridgeLine: { start: number; mid?: number; end: number; hop1: number; hop2?: number } | undefined;
+  let steps: WorkedStep[];
+  let methodTitle = "Number Bond & Bar Model";
 
-  if (bridgeMid !== undefined) {
+  if (isTensTo100) {
+    const knownTens = known / 10;
+    const missingTens = missing / 10;
+    methodTitle = "Bond to 100 (Tens Blocks)";
+    tensBlocks = { totalTens: 10, knownTens, missingTens };
+    steps = [
+      {
+        title: "Use your bond to 10",
+        detail: `${known} is ${knownTens} tens and 100 is 10 tens.`,
+        highlight: String(knownTens),
+      },
+      {
+        title: "Find the missing tens",
+        detail: `10 − ${knownTens} = ${missingTens} (because ${knownTens} + ${missingTens} = 10), so you need ${missingTens} more tens.`,
+        highlight: String(missingTens),
+      },
+      {
+        title: "Convert back from tens",
+        detail: `${missingTens} tens = ${missing}, so ${displayEquation}.`,
+        highlight: String(missing),
+      },
+    ];
+  } else if (bridgeMid !== undefined) {
     const hop1 = bridgeMid - known;
     const hop2 = whole - bridgeMid;
-    steps.push({
-      title: "Bridge to the next ten first",
-      detail: `${known} + ${hop1} = ${bridgeMid}, then ${bridgeMid} + ${hop2} = ${whole}. So ${hop1} + ${hop2} = ${missing}.`,
-      highlight: String(missing),
-    });
+    methodTitle = "Bridge to 100";
+    bridgeLine = { start: known, mid: bridgeMid, end: whole, hop1, hop2 };
+    steps = [
+      {
+        title: `Jump to the next ten (${bridgeMid})`,
+        detail: `${known} + ${hop1} = ${bridgeMid} (using ${known % 10} + ${hop1} = 10).`,
+        highlight: String(hop1),
+      },
+      {
+        title: "Jump in tens to 100",
+        detail: `${bridgeMid} + ${hop2} = ${whole}.`,
+        highlight: String(hop2),
+      },
+      {
+        title: "Add both jumps together",
+        detail: `${hop1} + ${hop2} = ${missing}, so ${displayEquation}.`,
+        highlight: String(missing),
+      },
+    ];
+  } else if (whole === 100 && known > 90 && known < 100) {
+    const ones = known % 10;
+    methodTitle = "Bond to 100 (Ones Digit)";
+    bridgeLine = { start: known, end: whole, hop1: missing };
+    steps = [
+      {
+        title: "Spot the ones digit",
+        detail: `${known} has ${ones} ones — just count on from ${known} to the next ten (100).`,
+        highlight: String(ones),
+      },
+      {
+        title: "Use your bond to 10",
+        detail: `${ones} + ${missing} = 10, so ${known} + ${missing} = 100.`,
+        highlight: String(missing),
+      },
+    ];
+  } else if (showTenFrames) {
+    methodTitle = `Make ${whole} (Ten-Frame & Bar)`;
+    steps = [
+      {
+        title: `Show ${known} on the ${whole > 10 ? "20" : "10"}-frame`,
+        detail: `${known} blue counters are filled. Count the empty green spaces needed to make ${whole}.`,
+        highlight: String(known),
+      },
+      {
+        title: "Turn it into subtraction",
+        detail: `${whole} − ${known} = ${missing}.`,
+        highlight: String(missing),
+      },
+      {
+        title: "Check the bond",
+        detail:
+          mode === "add_missing"
+            ? `Put both parts together: ${displayEquation}.`
+            : `Take away the missing part to check: ${displayEquation}.`,
+        highlight: String(missing),
+      },
+    ];
   } else {
-    steps.push({
-      title: "Turn it into subtraction",
-      detail: `${whole} − ${known} = ${missing}.`,
-      highlight: String(missing),
-    });
+    steps = [
+      {
+        title: "See the whole and the part",
+        detail: `The whole is ${whole} and we already know one part is ${known}.`,
+        highlight: String(known),
+      },
+      {
+        title: "Turn it into subtraction",
+        detail: `${whole} − ${known} = ${missing}.`,
+        highlight: String(missing),
+      },
+      {
+        title: "Check the bond",
+        detail:
+          mode === "add_missing"
+            ? `Both parts together make the whole: ${displayEquation}.`
+            : `Take away the missing part to check: ${displayEquation}.`,
+        highlight: String(missing),
+      },
+    ];
   }
-
-  steps.push({
-    title: "Check the bond",
-    detail:
-      mode === "add_missing"
-        ? `Both parts together make the whole: ${displayEquation}.`
-        : `Take away the missing part to check: ${displayEquation}.`,
-    highlight: String(missing),
-  });
 
   return {
     kind: "bar_bond",
-    methodTitle: "Number Bond & Bar Model",
+    methodTitle,
     prompt: originalPrompt,
     displayEquation,
     answer: String(missing),
     steps,
-    barBond: { whole, known, missing, mode, showTenFrames, bridgeMid },
+    barBond: { whole, known, missing, mode, showTenFrames, bridgeMid, tensBlocks, bridgeLine },
   };
 }
 

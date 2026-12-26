@@ -92,6 +92,115 @@ export function BarBondVisual({ spec, revealAnswer }: VisualProps) {
         </div>
       </div>
 
+      {b.tensBlocks && (
+        <div className="worked-tens-wrap" aria-hidden="true">
+          <div className="worked-tens-grid">
+            {Array.from({ length: b.tensBlocks.totalTens }, (_, idx) => {
+              const isKnown = idx < b.tensBlocks!.knownTens;
+              const isMissing = !isKnown && revealAnswer;
+              return (
+                <div
+                  key={idx}
+                  className={`worked-tens-block${
+                    isKnown
+                      ? " worked-tens-block--known"
+                      : isMissing
+                        ? " worked-tens-block--miss"
+                        : ""
+                  }`}
+                >
+                  10
+                </div>
+              );
+            })}
+          </div>
+          <div className="worked-visual-caption">
+            <strong>{b.tensBlocks.knownTens} tens</strong> ({b.known}) +{" "}
+            <strong>{revealAnswer ? `${b.tensBlocks.missingTens} tens` : "? tens"}</strong>
+            {revealAnswer ? ` (${b.missing})` : ""} = <strong>10 tens (100)</strong>
+          </div>
+        </div>
+      )}
+
+      {b.bridgeLine && (() => {
+        const bl = b.bridgeLine;
+        const pts = bl.mid !== undefined ? [bl.start, bl.mid, bl.end] : [bl.start, bl.end];
+        const xFor = (v: number) => {
+          if (pts.length === 2) return v === bl.start ? 70 : 430;
+          if (v === bl.start) return 60;
+          if (v === bl.mid) return 210;
+          return 440;
+        };
+        const jumps =
+          bl.mid !== undefined && bl.hop2 !== undefined
+            ? [
+                { from: bl.start, to: bl.mid, label: `+${bl.hop1}` },
+                { from: bl.mid, to: bl.end, label: `+${bl.hop2}` },
+              ]
+            : [{ from: bl.start, to: bl.end, label: `+${bl.hop1}` }];
+
+        return (
+          <svg viewBox="0 0 500 108" className="worked-nl-svg" aria-hidden="true">
+            <line x1="30" y1="72" x2="470" y2="72" stroke="#334155" strokeWidth="3" strokeLinecap="round" />
+            {revealAnswer &&
+              jumps.map((j, idx) => {
+                const x1 = xFor(j.from);
+                const x2 = xFor(j.to);
+                const mid = (x1 + x2) / 2;
+                return (
+                  <g key={idx}>
+                    <path
+                      d={`M ${x1} 68 Q ${mid} 18 ${x2} 68`}
+                      fill="none"
+                      stroke="#10b981"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                    />
+                    <text
+                      x={mid}
+                      y="24"
+                      textAnchor="middle"
+                      fontSize="16"
+                      fontWeight="800"
+                      fill="#059669"
+                    >
+                      {j.label}
+                    </text>
+                  </g>
+                );
+              })}
+            {pts.map((v, idx) => {
+              const x = xFor(v);
+              const isStart = idx === 0;
+              const isEnd = idx === pts.length - 1;
+              return (
+                <g key={v}>
+                  <line x1={x} y1="64" x2={x} y2="80" stroke="#334155" strokeWidth="2.5" />
+                  <circle
+                    cx={x}
+                    cy="72"
+                    r="6.5"
+                    fill={isStart ? "#2563eb" : isEnd ? "#10b981" : "#f59e0b"}
+                    stroke="#ffffff"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={x}
+                    y="100"
+                    textAnchor="middle"
+                    fontSize="15"
+                    fontWeight="800"
+                    fill={isStart ? "#1d4ed8" : isEnd ? "#059669" : "#b45309"}
+                  >
+                    {v}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        );
+      })()}
+
       {b.showTenFrames && (
         <TenFrameSvg
           blueCount={b.known}
