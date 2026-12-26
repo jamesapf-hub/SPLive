@@ -19,52 +19,78 @@ function TenFrameSvg({
   frames?: 1 | 2;
   exactTotal?: number;
 }) {
-  // For non-10 / non-20 totals (e.g. 15, 8), render EXACT counter count with zero empty boxes.
-  if (exactTotal !== undefined && exactTotal > 0 && exactTotal !== 10 && exactTotal !== 20) {
-    const perRow = exactTotal > 10 ? 10 : Math.min(exactTotal, 10);
-    const rows = Math.ceil(exactTotal / perRow);
-    const colsWidth = (count: number) => count * 34 + (count > 5 ? 10 : 0) + 12;
-    const svgW = Math.max(colsWidth(Math.min(exactTotal, perRow)), 120);
-    const svgH = rows * 38 + 10;
+  // Render exact count of counters inside crisp 5-wide frames/rows — ZERO empty boxes!
+  if (exactTotal !== undefined && exactTotal > 0) {
+    const frameCounts: number[] = [];
+    let rem = exactTotal;
+    while (rem > 0) {
+      const take = Math.min(10, rem);
+      frameCounts.push(take);
+      rem -= take;
+    }
 
+    let runningOffset = 0;
     return (
       <div className="worked-tenframes" aria-hidden="true">
-        <svg
-          viewBox={`0 0 ${svgW} ${svgH}`}
-          className="worked-counter-svg"
-          style={{ width: `min(100%, ${svgW * 1.1}px)`, height: "auto" }}
-        >
-          {Array.from({ length: exactTotal }, (_, globalIdx) => {
-            const r = Math.floor(globalIdx / perRow);
-            const c = globalIdx % perRow;
-            const rowCount = Math.min(perRow, exactTotal - r * perRow);
-            const rowStartX = (svgW - (rowCount * 34 + (rowCount > 5 ? 10 : 0))) / 2;
-            const x = rowStartX + c * 34 + (c >= 5 ? 10 : 0) + 17;
-            const y = 22 + r * 38;
-            const isBlue = globalIdx < blueCount;
-            const isGreen = !isBlue && globalIdx < blueCount + greenCount;
-            const isCrossed = crossedFrom >= 0 && globalIdx >= crossedFrom && globalIdx < blueCount;
-            return (
-              <g key={globalIdx}>
-                <circle
-                  cx={x}
-                  cy={y}
-                  r={13}
-                  fill={isGreen ? "#10b981" : isCrossed ? "#94a3b8" : "#2563eb"}
-                  opacity={isCrossed ? 0.45 : isBlue || isGreen ? 1 : 0.18}
-                />
-                {isCrossed && (
-                  <path
-                    d={`M${x - 7} ${y - 7} L${x + 7} ${y + 7} M${x + 7} ${y - 7} L${x - 7} ${y + 7}`}
-                    stroke="#dc2626"
-                    strokeWidth={3}
-                    strokeLinecap="round"
-                  />
-                )}
-              </g>
-            );
-          })}
-        </svg>
+        {frameCounts.map((count, fIdx) => {
+          const offset = runningOffset;
+          runningOffset += count;
+          const rows = count > 5 ? 2 : 1;
+          const cols = Math.min(count, 5);
+          const svgW = cols * 41 + 4;
+          const svgH = rows * 41 + 6;
+          return (
+            <svg
+              key={fIdx}
+              viewBox={`0 0 ${svgW} ${svgH}`}
+              className="worked-tenframe-svg"
+              style={{ width: `min(100%, ${svgW}px)`, height: "auto" }}
+            >
+              {Array.from({ length: count }, (_, idx) => {
+                const globalIdx = offset + idx;
+                const col = idx % 5;
+                const row = Math.floor(idx / 5);
+                const x = 4 + col * 41;
+                const y = 4 + row * 41;
+                const isBlue = globalIdx < blueCount;
+                const isGreen = !isBlue && globalIdx < blueCount + greenCount;
+                const isCrossed =
+                  crossedFrom >= 0 && globalIdx >= crossedFrom && globalIdx < blueCount;
+                return (
+                  <g key={idx}>
+                    <rect
+                      x={x}
+                      y={y}
+                      width={37}
+                      height={37}
+                      rx={6}
+                      fill="#ffffff"
+                      stroke="#cbd5e1"
+                      strokeWidth={2}
+                    />
+                    {(isBlue || isGreen) && (
+                      <circle
+                        cx={x + 18.5}
+                        cy={y + 18.5}
+                        r={12}
+                        fill={isGreen ? "#10b981" : isCrossed ? "#94a3b8" : "#2563eb"}
+                        opacity={isCrossed ? 0.45 : 1}
+                      />
+                    )}
+                    {isCrossed && (
+                      <path
+                        d={`M${x + 10} ${y + 10} L${x + 27} ${y + 27} M${x + 27} ${y + 10} L${x + 10} ${y + 27}`}
+                        stroke="#dc2626"
+                        strokeWidth={3}
+                        strokeLinecap="round"
+                      />
+                    )}
+                  </g>
+                );
+              })}
+            </svg>
+          );
+        })}
       </div>
     );
   }
@@ -145,35 +171,60 @@ export function BarBondVisual({ spec, revealAnswer }: VisualProps) {
         </div>
       </div>
 
-      {b.tensBlocks && (
-        <div className="worked-tens-wrap" aria-hidden="true">
-          <div className="worked-tens-grid">
-            {Array.from({ length: b.tensBlocks.totalTens }, (_, idx) => {
-              const isKnown = idx < b.tensBlocks!.knownTens;
-              const isMissing = !isKnown && revealAnswer;
-              return (
-                <div
-                  key={idx}
-                  className={`worked-tens-block${
-                    isKnown
-                      ? " worked-tens-block--known"
-                      : isMissing
-                        ? " worked-tens-block--miss"
-                        : ""
-                  }`}
-                >
-                  10
+      {b.tensBlocks && (() => {
+        const tb = b.tensBlocks;
+        const unit = tb.unitValue ?? 10;
+        const unitSing = unit === 5 ? "five" : "ten";
+        const unitPl = unit === 5 ? "fives" : "tens";
+        const groups: number[][] = [];
+        for (let i = 0; i < tb.totalTens; i += 5) {
+          const end = Math.min(tb.totalTens, i + 5);
+          groups.push(Array.from({ length: end - i }, (_, k) => i + k));
+        }
+        return (
+          <div className="worked-tens-wrap" aria-hidden="true">
+            <div className="worked-tens-grid">
+              {groups.map((grp, gIdx) => (
+                <div key={gIdx} className="worked-tens-group">
+                  {grp.map((idx) => {
+                    const isKnown = idx < tb.knownTens;
+                    const isMissing = !isKnown && revealAnswer;
+                    return (
+                      <div
+                        key={idx}
+                        className={`worked-tens-block${
+                          isKnown
+                            ? " worked-tens-block--known"
+                            : isMissing
+                              ? " worked-tens-block--miss"
+                              : ""
+                        }`}
+                      >
+                        {unit}
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
+              ))}
+            </div>
+            <div className="worked-visual-caption">
+              <strong>
+                {tb.knownTens} {tb.knownTens === 1 ? unitSing : unitPl}
+              </strong>{" "}
+              ({b.known}) +{" "}
+              <strong>
+                {revealAnswer
+                  ? `${tb.missingTens} ${tb.missingTens === 1 ? unitSing : unitPl}`
+                  : `? ${unitPl}`}
+              </strong>
+              {revealAnswer ? ` (${b.missing})` : ""} ={" "}
+              <strong>
+                {tb.totalTens} {tb.totalTens === 1 ? unitSing : unitPl} ({b.whole})
+              </strong>
+            </div>
           </div>
-          <div className="worked-visual-caption">
-            <strong>{b.tensBlocks.knownTens} tens</strong> ({b.known}) +{" "}
-            <strong>{revealAnswer ? `${b.tensBlocks.missingTens} tens` : "? tens"}</strong>
-            {revealAnswer ? ` (${b.missing})` : ""} = <strong>10 tens (100)</strong>
-          </div>
-        </div>
-      )}
+        );
+      })()}
 
       {b.bridgeLine && (() => {
         const bl = b.bridgeLine;

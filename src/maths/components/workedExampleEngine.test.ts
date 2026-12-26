@@ -230,6 +230,26 @@ describe("buildWorkedExample", () => {
       ]);
     }
 
+    const bar40 = buildWorkedExample("Find the missing part", "30", undefined, {
+      barModel: { whole: 40, parts: [10, "?"] },
+    });
+    expect(bar40?.barBond?.tensBlocks).toEqual({
+      totalTens: 4,
+      knownTens: 1,
+      missingTens: 3,
+      unitValue: 10,
+    });
+
+    const bar35 = buildWorkedExample("Find the missing part", "20", undefined, {
+      barModel: { whole: 35, parts: [15, "?"] },
+    });
+    expect(bar35?.barBond?.tensBlocks).toEqual({
+      totalTens: 7,
+      knownTens: 3,
+      missingTens: 4,
+      unitValue: 5,
+    });
+
     const strategy = buildWorkedExample(
       "Find the missing angle in a triangle",
       "55°",

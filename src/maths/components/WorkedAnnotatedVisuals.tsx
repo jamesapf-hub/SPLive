@@ -195,114 +195,237 @@ function ClockAnnotatedSvg({
   const cy = 115;
   const faceR = 72;
   const minRingR = 96;
+  const normHour = ((hours - 1 + 12) % 12) + 1;
+  const nextHour = normHour === 12 ? 1 : normHour + 1;
   const minAngle = (minutes / 60) * 360;
-  const hrAngle = (((hours % 12) + minutes / 60) / 12) * 360;
+  const hrAngle = (((normHour % 12) + minutes / 60) / 12) * 360;
   const [minX, minY] = polarPt(cx, cy, 48, minAngle);
   const [hrX, hrY] = polarPt(cx, cy, 34, hrAngle);
   const [rayX, rayY] = polarPt(cx, cy, minRingR - 14, minAngle);
   const activeSlot = Math.round(minutes / 5) % 12;
 
+  // Soft amber hour-zone wedge between normHour and nextHour
+  const hStartDeg = (normHour % 12) * 30;
+  const hEndDeg = hStartDeg + 30;
+  const [wsX, wsY] = polarPt(cx, cy, faceR - 2, hStartDeg);
+  const [weX, weY] = polarPt(cx, cy, faceR - 2, hEndDeg);
+  const wedgePath = `M ${cx} ${cy} L ${wsX.toFixed(1)} ${wsY.toFixed(1)} A ${faceR - 2} ${faceR - 2} 0 0 1 ${weX.toFixed(1)} ${weY.toFixed(1)} Z`;
+
+  // Zoomed hour-hand arc coordinates (pivot at bottom centre)
+  const zcx = 90;
+  const zcy = 114;
+  const zR = 80;
+  const zStart = -36;
+  const zEnd = 36;
+  const zHandAngle = zStart + (minutes / 60) * (zEnd - zStart);
+  const [zArc1X, zArc1Y] = polarPt(zcx, zcy, zR, zStart - 8);
+  const [zArc2X, zArc2Y] = polarPt(zcx, zcy, zR, zEnd + 8);
+  const [zH1X, zH1Y] = polarPt(zcx, zcy, zR - 10, zStart);
+  const [zH2X, zH2Y] = polarPt(zcx, zcy, zR - 10, zEnd);
+  const [zL1X, zL1Y] = polarPt(zcx, zcy, zR + 15, zStart);
+  const [zL2X, zL2Y] = polarPt(zcx, zcy, zR + 15, zEnd);
+  const [zTipX, zTipY] = polarPt(zcx, zcy, zR - 16, zHandAngle);
+  const [zSweepStartX, zSweepStartY] = polarPt(zcx, zcy, zR - 26, zStart);
+  const [zSweepEndX, zSweepEndY] = polarPt(zcx, zcy, zR - 26, zHandAngle);
+
+  const slot = minutes === 0 ? 12 : Math.floor(minutes / 5);
+  const tableNumbers = Array.from({ length: 12 }, (_, i) => i + 1);
+
   return (
     <div className="worked-visual-box worked-stack">
-      <svg
-        viewBox="0 0 260 230"
-        className="worked-annotate-svg worked-annotate-svg--square"
-        role="img"
-        aria-label={`Analogue clock showing ${hours}:${String(minutes).padStart(2, "0")} with count-in-5s minute labels`}
-      >
-        {/* Subtle outer guide ring */}
-        <circle cx={cx} cy={cy} r={minRingR} fill="none" stroke="#E2E8F0" strokeWidth={1.5} strokeDasharray="3 3" />
+      <div className="worked-clock-grid">
+        {/* Left: Full analogue clock with highlighted hour zone */}
+        <div className="worked-clock-panel">
+          <svg
+            viewBox="0 0 260 230"
+            className="worked-annotate-svg worked-annotate-svg--square"
+            role="img"
+            aria-label={`Analogue clock showing ${hours}:${String(minutes).padStart(2, "0")} with count-in-5s minute labels`}
+          >
+            <circle cx={cx} cy={cy} r={minRingR} fill="none" stroke="#E2E8F0" strokeWidth={1.5} strokeDasharray="3 3" />
+            <circle cx={cx} cy={cy} r={faceR} fill="#FFFFFF" stroke="#0284C7" strokeWidth={5.5} />
 
-        {/* Clock face */}
-        <circle cx={cx} cy={cy} r={faceR} fill="#FFFFFF" stroke="#0284C7" strokeWidth={5.5} />
+            {minutes > 0 && <path d={wedgePath} fill="rgba(245, 158, 11, 0.16)" />}
 
-        {/* Minute ticks */}
-        {Array.from({ length: 60 }, (_, i) => {
-          const isHour = i % 5 === 0;
-          const [x1, y1] = polarPt(cx, cy, isHour ? 62 : 66, i * 6);
-          const [x2, y2] = polarPt(cx, cy, 69, i * 6);
-          return (
+            {Array.from({ length: 60 }, (_, i) => {
+              const isHour = i % 5 === 0;
+              const [x1, y1] = polarPt(cx, cy, isHour ? 62 : 66, i * 6);
+              const [x2, y2] = polarPt(cx, cy, 69, i * 6);
+              return (
+                <line
+                  key={i}
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  stroke={isHour ? "#0F172A" : "#94A3B8"}
+                  strokeWidth={isHour ? 2.4 : 1.2}
+                  strokeLinecap="round"
+                />
+              );
+            })}
+
+            {Array.from({ length: 12 }, (_, i) => {
+              const num = i + 1;
+              const [nx, ny] = polarPt(cx, cy, 52, num * 30);
+              return (
+                <text
+                  key={num}
+                  x={nx}
+                  y={ny}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fontSize={12.5}
+                  fontWeight={800}
+                  fill={num === normHour ? "#B45309" : "#0F172A"}
+                >
+                  {num}
+                </text>
+              );
+            })}
+
             <line
-              key={i}
-              x1={x1}
-              y1={y1}
-              x2={x2}
-              y2={y2}
-              stroke={isHour ? "#0F172A" : "#94A3B8"}
-              strokeWidth={isHour ? 2.4 : 1.2}
+              x1={minX}
+              y1={minY}
+              x2={rayX}
+              y2={rayY}
+              stroke="#2563EB"
+              strokeWidth={2}
+              strokeDasharray="3 3"
+              opacity={0.75}
+            />
+
+            {Array.from({ length: 12 }, (_, i) => {
+              const mins = i * 5;
+              const label = `:${String(mins).padStart(2, "0")}`;
+              const [mx, my] = polarPt(cx, cy, minRingR, i * 30);
+              const isActive = i === activeSlot && minutes % 5 === 0;
+              return (
+                <g key={`m-${i}`}>
+                  {isActive && (
+                    <rect x={mx - 17} y={my - 10} width={34} height={20} rx={10} fill="#2563EB" />
+                  )}
+                  <text
+                    x={mx}
+                    y={my + 0.5}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fontSize={10.5}
+                    fontWeight={isActive ? 900 : 700}
+                    fill={isActive ? "#FFFFFF" : "#64748B"}
+                  >
+                    {label}
+                  </text>
+                </g>
+              );
+            })}
+
+            <line x1={cx} y1={cy} x2={hrX} y2={hrY} stroke="#0F172A" strokeWidth={5.5} strokeLinecap="round" />
+            <line x1={cx} y1={cy} x2={minX} y2={minY} stroke="#0284C7" strokeWidth={3.8} strokeLinecap="round" />
+            <circle cx={cx} cy={cy} r={4.5} fill="#0F172A" />
+            <circle cx={cx} cy={cy} r={1.8} fill="#FFFFFF" />
+          </svg>
+        </div>
+
+        {/* Middle: Zoomed-in Hour Hand Close-Up */}
+        <div className="worked-clock-zoom-card">
+          <span className="worked-clock-kicker">Hour Hand Close-Up</span>
+          <svg
+            viewBox="0 0 180 132"
+            className="worked-clock-zoom-svg"
+            role="img"
+            aria-label={
+              minutes === 0
+                ? `Short hand points straight at ${normHour}`
+                : `Short hand sits between ${normHour} and ${nextHour}, so the hour is still ${normHour}`
+            }
+          >
+            {/* Magnified outer clock rim arc */}
+            <path
+              d={`M ${zArc1X.toFixed(1)} ${zArc1Y.toFixed(1)} A ${zR} ${zR} 0 0 1 ${zArc2X.toFixed(1)} ${zArc2Y.toFixed(1)}`}
+              fill="none"
+              stroke="#D97706"
+              strokeWidth={4}
               strokeLinecap="round"
             />
-          );
-        })}
+            {/* Highlighted tick for current hour and muted tick for next hour */}
+            <line x1={zH1X} y1={zH1Y} x2={polarPt(zcx, zcy, zR, zStart)[0]} y2={polarPt(zcx, zcy, zR, zStart)[1]} stroke="#B45309" strokeWidth={3.2} strokeLinecap="round" />
+            <line x1={zH2X} y1={zH2Y} x2={polarPt(zcx, zcy, zR, zEnd)[0]} y2={polarPt(zcx, zcy, zR, zEnd)[1]} stroke="#94A3B8" strokeWidth={2.4} strokeLinecap="round" />
 
-        {/* Hour numerals 1..12 */}
-        {Array.from({ length: 12 }, (_, i) => {
-          const num = i + 1;
-          const [nx, ny] = polarPt(cx, cy, 52, num * 30);
-          return (
-            <text
-              key={num}
-              x={nx}
-              y={ny}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fontSize={12.5}
-              fontWeight={800}
-              fill="#0F172A"
-            >
-              {num}
+            {/* Subtle 15/30/45 min subdivisions along the hour arc */}
+            {[0.25, 0.5, 0.75].map((f) => {
+              const a = zStart + f * (zEnd - zStart);
+              const [t1x, t1y] = polarPt(zcx, zcy, zR - 6, a);
+              const [t2x, t2y] = polarPt(zcx, zcy, zR - 1, a);
+              return <line key={f} x1={t1x} y1={t1y} x2={t2x} y2={t2y} stroke="#F59E0B" strokeWidth={1.6} />;
+            })}
+
+            {/* Current hour badge & next hour badge */}
+            <circle cx={zL1X} cy={zL1Y} r={13} fill="#FEF3C7" stroke="#D97706" strokeWidth={2} />
+            <text x={zL1X} y={zL1Y + 0.5} textAnchor="middle" dominantBaseline="central" fontSize={13} fontWeight={900} fill="#92400E">
+              {normHour}
             </text>
-          );
-        })}
 
-        {/* Dashed ray from minute hand tip to highlighted outer :MM badge */}
-        <line
-          x1={minX}
-          y1={minY}
-          x2={rayX}
-          y2={rayY}
-          stroke="#2563EB"
-          strokeWidth={2}
-          strokeDasharray="3 3"
-          opacity={0.75}
-        />
+            <circle cx={zL2X} cy={zL2Y} r={12} fill="#F1F5F9" stroke="#CBD5E1" strokeWidth={1.6} />
+            <text x={zL2X} y={zL2Y + 0.5} textAnchor="middle" dominantBaseline="central" fontSize={12.5} fontWeight={800} fill="#64748B">
+              {nextHour}
+            </text>
 
-        {/* Outer count-in-5s minute ring */}
-        {Array.from({ length: 12 }, (_, i) => {
-          const mins = i * 5;
-          const label = `:${String(mins).padStart(2, "0")}`;
-          const [mx, my] = polarPt(cx, cy, minRingR, i * 30);
-          const isActive = i === activeSlot && minutes % 5 === 0;
-          return (
-            <g key={`m-${i}`}>
-              {isActive && (
-                <rect x={mx - 17} y={my - 10} width={34} height={20} rx={10} fill="#2563EB" />
-              )}
-              <text
-                x={mx}
-                y={my + 0.5}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={10.5}
-                fontWeight={isActive ? 900 : 700}
-                fill={isActive ? "#FFFFFF" : "#64748B"}
-              >
-                {label}
-              </text>
-            </g>
-          );
-        })}
+            {/* Dashed amber sweep showing how far past current hour */}
+            {minutes > 0 && (
+              <path
+                d={`M ${zSweepStartX.toFixed(1)} ${zSweepStartY.toFixed(1)} A ${zR - 26} ${zR - 26} 0 0 1 ${zSweepEndX.toFixed(1)} ${zSweepEndY.toFixed(1)}`}
+                fill="none"
+                stroke="#F59E0B"
+                strokeWidth={2.5}
+                strokeDasharray="4 3"
+              />
+            )}
 
-        {/* Hands */}
-        <line x1={cx} y1={cy} x2={hrX} y2={hrY} stroke="#0F172A" strokeWidth={5.5} strokeLinecap="round" />
-        <line x1={cx} y1={cy} x2={minX} y2={minY} stroke="#0284C7" strokeWidth={3.8} strokeLinecap="round" />
-        <circle cx={cx} cy={cy} r={4.5} fill="#0F172A" />
-        <circle cx={cx} cy={cy} r={1.8} fill="#FFFFFF" />
-      </svg>
+            {/* Thick dark short hour hand */}
+            <line x1={zcx} y1={zcy} x2={zTipX} y2={zTipY} stroke="#0F172A" strokeWidth={7} strokeLinecap="round" />
+            <circle cx={zcx} cy={zcy} r={6} fill="#0F172A" />
+            <circle cx={zcx} cy={zcy} r={2.2} fill="#FFFFFF" />
+          </svg>
+          <span className="worked-clock-zoom-caption">
+            {minutes === 0
+              ? `Right at ${normHour} → ${normHour} o'clock`
+              : `Between ${normHour} & ${nextHour} → still ${normHour}!`}
+          </span>
+        </div>
+
+        {/* Right: 1–12 × 5 Minutes Table */}
+        <div className="worked-clock-table-card">
+          <span className="worked-clock-kicker">Minute Hand (× 5)</span>
+          <div className="worked-clock-table" role="list" aria-label="Minutes table counting in fives">
+            {tableNumbers.map((n) => {
+              const isTarget = n === slot;
+              const isActive = minutes > 0 && n < slot;
+              const cls = isTarget
+                ? "worked-clock-row worked-clock-row--target"
+                : isActive
+                  ? "worked-clock-row worked-clock-row--active"
+                  : "worked-clock-row worked-clock-row--muted";
+              const minsLabel = n === 12 ? ":00" : `:${String(n * 5).padStart(2, "0")}`;
+              return (
+                <div key={n} className={cls} role="listitem">
+                  <span>{n === 12 ? "12" : `${n} × 5`}</span>
+                  <span>{minsLabel}</span>
+                </div>
+              );
+            })}
+          </div>
+          {minutes % 5 !== 0 && (
+            <span className="worked-annotate-chip worked-annotate-chip--blue">
+              + {minutes % 5} min → :{String(minutes).padStart(2, "0")}
+            </span>
+          )}
+        </div>
+      </div>
 
       <div className="worked-annotate-chips">
         <span className="worked-annotate-chip worked-annotate-chip--amber">
-          Short hand → hour {hours}
+          Short hand → hour {normHour}
         </span>
         <span className="worked-annotate-chip worked-annotate-chip--blue">
           Long hand →{" "}
@@ -762,7 +885,7 @@ export function WorkedAnnotatedVisual({ spec }: { spec: AnnotatedVisualSpec }) {
       return (
         <div className="worked-visual-box worked-stack">
           <div className="worked-embedded-visual">
-            <QuickMathsVisual q={spec.visual} compact />
+            <QuickMathsVisual q={spec.visual} />
           </div>
           {spec.badges.length > 0 && (
             <div className="worked-annotate-chips">

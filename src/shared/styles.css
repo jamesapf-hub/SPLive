@@ -8340,20 +8340,20 @@ body:has(.reading-card) #seasonal-canvas {
 }
 
 .worked-modal {
-  width: min(92vw, max(60vw, 640px));
-  max-width: 860px;
-  height: min(82dvh, 580px);
+  width: min(94vw, max(80vw, 760px));
+  max-width: 1120px;
+  height: min(84dvh, 660px);
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 22px;
+  padding: 22px 26px;
   overflow: hidden;
 }
 
 @media (max-width: 680px) {
   .worked-modal {
     width: 94vw;
-    height: min(86dvh, 580px);
+    height: min(88dvh, 660px);
     padding: 16px;
   }
 }
@@ -8432,13 +8432,21 @@ body:has(.reading-card) #seasonal-canvas {
 
 .worked-tens-grid {
   width: 100%;
-  display: grid;
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.worked-tens-group {
+  display: inline-flex;
   gap: 5px;
 }
 
 .worked-tens-block {
+  width: 44px;
   height: 46px;
+  flex: 0 0 auto;
   border-radius: 8px;
   background: #e2e8f0;
   color: #475569;
@@ -8777,9 +8785,16 @@ body:has(.reading-card) #seasonal-canvas {
 }
 
 .worked-embedded-visual {
+  width: 100%;
   max-width: 100%;
   display: flex;
   justify-content: center;
+}
+
+.worked-embedded-visual .qm-visual-svg {
+  width: min(100%, 400px);
+  height: auto;
+  max-height: 185px;
 }
 
 .worked-running-totals {
@@ -9045,6 +9060,124 @@ body:has(.reading-card) #seasonal-canvas {
   background: #f1f5f9;
   border-color: #cbd5e1;
   color: #334155;
+}
+
+.worked-clock-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(195px, 1.05fr) minmax(175px, 0.95fr) minmax(210px, 1.15fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.worked-clock-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.worked-clock-zoom-card {
+  width: 100%;
+  background: #fffbeb;
+  border: 1.5px solid #fde68a;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.worked-clock-kicker {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.worked-clock-zoom-card .worked-clock-kicker {
+  color: #b45309;
+}
+
+.worked-clock-zoom-svg {
+  width: 100%;
+  max-width: 196px;
+  height: auto;
+  display: block;
+}
+
+.worked-clock-zoom-caption {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #92400e;
+  text-align: center;
+}
+
+.worked-clock-table-card {
+  width: 100%;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.worked-clock-table {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 6px;
+}
+
+.worked-clock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid transparent;
+}
+
+.worked-clock-row--active {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+.worked-clock-row--target {
+  background: #2563eb;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.worked-clock-row--muted {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+  color: #94a3b8;
+  opacity: 0.7;
+}
+
+@media (max-width: 720px) {
+  .worked-clock-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .worked-clock-zoom-svg {
+    max-width: 210px;
+  }
 }
 
 .custom-link-body {

@@ -63,7 +63,7 @@ export interface WorkedExampleSpec {
     mode: "add_missing" | "sub_missing";
     showTenFrames: boolean;
     bridgeMid?: number;
-    tensBlocks?: { totalTens: number; knownTens: number; missingTens: number };
+    tensBlocks?: { totalTens: number; knownTens: number; missingTens: number; unitValue?: number };
     bridgeLine?: { start: number; mid?: number; end: number; hop1: number; hop2?: number };
   };
   numberLine?: {

@@ -6,6 +6,36 @@ function gcd(a: number, b: number): number {
   return b === 0 ? Math.abs(a) : gcd(b, a % b);
 }
 
+function buildUnitBlocks(
+  whole: number,
+  known: number,
+  missing: number
+): { totalTens: number; knownTens: number; missingTens: number; unitValue: number } | undefined {
+  if (
+    whole > 20 &&
+    whole <= 100 &&
+    known >= 0 &&
+    missing >= 0 &&
+    whole % 10 === 0 &&
+    known % 10 === 0 &&
+    missing % 10 === 0
+  ) {
+    return { totalTens: whole / 10, knownTens: known / 10, missingTens: missing / 10, unitValue: 10 };
+  }
+  if (
+    whole > 20 &&
+    whole <= 50 &&
+    known >= 0 &&
+    missing >= 0 &&
+    whole % 5 === 0 &&
+    known % 5 === 0 &&
+    missing % 5 === 0
+  ) {
+    return { totalTens: whole / 5, knownTens: known / 5, missingTens: missing / 5, unitValue: 5 };
+  }
+  return undefined;
+}
+
 const SHAPE_FACTS: Record<
   ShapeId,
   { label: string; sides: number; corners: number; rightAngles: number; symmetry: string }
@@ -249,6 +279,7 @@ export function buildFromVisualSpec(
         : wholeNum - knownNum;
     if (Number.isFinite(wholeNum) && Number.isFinite(knownNum) && Number.isFinite(missingNum) && wholeNum > 0) {
       const findingWhole = pw.whole === "?";
+      const missingPart = findingWhole ? Number(pw.right) : missingNum;
       return {
         kind: "bar_bond",
         methodTitle: "Part-Whole Model",
@@ -261,9 +292,10 @@ export function buildFromVisualSpec(
         barBond: {
           whole: wholeNum,
           known: knownNum,
-          missing: findingWhole ? Number(pw.right) : missingNum,
+          missing: missingPart,
           mode: "add_missing",
           showTenFrames: wholeNum <= 20,
+          tensBlocks: buildUnitBlocks(wholeNum, knownNum, missingPart),
         },
         steps: findingWhole
           ? [
@@ -302,6 +334,7 @@ export function buildFromVisualSpec(
           missing,
           mode: "add_missing",
           showTenFrames: wholeNum <= 20,
+          tensBlocks: buildUnitBlocks(wholeNum, known, missing),
         },
         steps: findingWhole
           ? [
