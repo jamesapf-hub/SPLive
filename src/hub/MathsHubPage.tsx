@@ -16,6 +16,7 @@ export function MathsHubPage() {
       title="Numbers"
       ariaLabel="Numbers year groups"
       items={MATHS_HUB_ITEMS}
+      customLinkSubject="tables"
     />
   );
 }

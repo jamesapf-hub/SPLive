@@ -1,4 +1,7 @@
 import {
+  parseFeatureFlagsJson,
+} from "../../src/school/featureFlags";
+import {
   ALL_STAFF_AUTH_MODES,
   isAuthBrokerHost,
   isLocalHost,
@@ -82,13 +85,19 @@ export async function handleSchoolsRequest(
   }
 
   const row = await env.SCHOOLS_REGISTRY.prepare(
-    "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at FROM schools WHERE code = ?"
+    "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, feature_flags_json FROM schools WHERE code = ?"
   )
     .bind(code)
     .first<
       Pick<
         RegistrySchoolRow,
-        "code" | "status" | "auth_modes_json" | "max_pupils" | "dpa_version" | "dpa_accepted_at"
+        | "code"
+        | "status"
+        | "auth_modes_json"
+        | "max_pupils"
+        | "dpa_version"
+        | "dpa_accepted_at"
+        | "feature_flags_json"
       >
     >();
 
@@ -108,6 +117,7 @@ export async function handleSchoolsRequest(
   }
 
   const authModes = parseRegistryAuthModes(row.auth_modes_json);
+  const featureFlags = parseFeatureFlagsJson(row.feature_flags_json);
 
   if (url.pathname === "/api/school/health" && request.method === "GET") {
     return noStoreJson({
@@ -115,6 +125,7 @@ export async function handleSchoolsRequest(
       code: row.code,
       status: row.status,
       authModes,
+      featureFlags,
     });
   }
 
@@ -127,6 +138,7 @@ export async function handleSchoolsRequest(
       code: row.code,
       status: row.status,
       authModes,
+      featureFlags,
     });
   }
 
@@ -148,6 +160,7 @@ export async function handleSchoolsRequest(
     forwardedHeaders.set("X-School-Code", row.code);
     forwardedHeaders.set("X-School-Max-Pupils", String(row.max_pupils));
     forwardedHeaders.set("X-School-Auth-Modes", JSON.stringify(authModes));
+    forwardedHeaders.set("X-School-Feature-Flags", JSON.stringify(featureFlags));
     forwardedHeaders.set("X-Forwarded-Proto", url.protocol.replace(":", ""));
 
     const hasBody = request.method !== "GET" && request.method !== "HEAD";

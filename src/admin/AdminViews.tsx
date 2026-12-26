@@ -6,6 +6,7 @@ import {
   isPlainPrimaryClick,
   type AuditEntry,
   type DemoCredentialsBanner,
+  type MatRecord,
   type SchoolRecord,
   type SchoolSummary,
   type StatusFilter,
@@ -94,6 +95,7 @@ export interface SchoolsViewProps {
   loading: boolean;
   totalSchoolsCount: number;
   schools: SchoolRecord[];
+  mats: MatRecord[];
   summaries: Record<string, SchoolSummary>;
   busyCode: string;
   statusFilter: StatusFilter;
@@ -103,6 +105,9 @@ export interface SchoolsViewProps {
   onSeedDemo: (code: string) => void;
   onOpenSupport: (code: string) => void;
   onNewInvite: (code: string) => void;
+  onOpenSettings: (school: SchoolRecord) => void;
+  onOpenWelcome: (school: SchoolRecord) => void;
+  onOpenDiagnostics: (code: string) => void;
   onToggleSuspend: (school: SchoolRecord) => void;
   onWipeSchool: (code: string) => void;
 }
@@ -111,6 +116,7 @@ export function SchoolsView({
   loading,
   totalSchoolsCount,
   schools,
+  mats,
   summaries,
   busyCode,
   statusFilter,
@@ -120,6 +126,9 @@ export function SchoolsView({
   onSeedDemo,
   onOpenSupport,
   onNewInvite,
+  onOpenSettings,
+  onOpenWelcome,
+  onOpenDiagnostics,
   onToggleSuspend,
   onWipeSchool,
 }: SchoolsViewProps) {
@@ -166,6 +175,8 @@ export function SchoolsView({
               {schools.map((school) => {
                 const summary = summaries[school.code];
                 const isBusy = busyCode === school.code;
+                const matName = school.matId ? mats.find((m) => m.id === school.matId)?.name : null;
+                const disabledFlagsCount = Object.values(school.featureFlags).filter((v) => !v).length;
                 return (
                   <tr key={school.code}>
                     <td>
@@ -175,9 +186,16 @@ export function SchoolsView({
                         target="_blank"
                         rel="noreferrer"
                       >
-                        learn-{school.code}.splive.uk
+                        {school.displayName ? `${school.displayName} (${school.code})` : `learn-${school.code}.splive.uk`}
                       </a>
-                      <div className="admin-cell-sub">Max {school.maxPupils} pupils</div>
+                      <div className="admin-cell-sub">
+                        Max {school.maxPupils} pupils
+                        {matName ? ` · ${matName}` : ""}
+                        {disabledFlagsCount > 0 ? ` · ${disabledFlagsCount} flag(s) off` : ""}
+                        {school.pilotExpiresAt
+                          ? ` · Pilot ends ${formatDateTime(school.pilotExpiresAt).slice(0, 11)}`
+                          : ""}
+                      </div>
                     </td>
                     <td>
                       <span className={`admin-badge admin-badge--${school.status}`}>
@@ -252,6 +270,30 @@ export function SchoolsView({
                           type="button"
                           className="admin-btn admin-btn--secondary admin-btn--sm"
                           disabled={isBusy}
+                          onClick={() => onOpenSettings(school)}
+                        >
+                          Flags &amp; MAT
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--secondary admin-btn--sm"
+                          disabled={isBusy}
+                          onClick={() => onOpenWelcome(school)}
+                        >
+                          Welcome Pack
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--secondary admin-btn--sm"
+                          disabled={isBusy}
+                          onClick={() => onOpenDiagnostics(school.code)}
+                        >
+                          Diagnostics
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn admin-btn--secondary admin-btn--sm"
+                          disabled={isBusy}
                           onClick={() => onToggleSuspend(school)}
                         >
                           {school.status === "suspended" ? "Activate" : "Suspend"}
@@ -279,12 +321,19 @@ export function SchoolsView({
 
 export interface ProvisionSchoolViewProps {
   code: string;
+  displayName: string;
+  matId: string;
+  pilotExpiry: string;
+  mats: MatRecord[];
   status: "pilot" | "active";
   maxPupils: string;
   authModes: StaffAuthMode[];
   creating: boolean;
   cancelHref: string;
   onCodeChange: (value: string) => void;
+  onDisplayNameChange: (value: string) => void;
+  onMatIdChange: (value: string) => void;
+  onPilotExpiryChange: (value: string) => void;
   onStatusChange: (value: "pilot" | "active") => void;
   onMaxPupilsChange: (value: string) => void;
   onToggleAuthMode: (mode: StaffAuthMode) => void;
@@ -294,12 +343,19 @@ export interface ProvisionSchoolViewProps {
 
 export function ProvisionSchoolView({
   code,
+  displayName,
+  matId,
+  pilotExpiry,
+  mats,
   status,
   maxPupils,
   authModes,
   creating,
   cancelHref,
   onCodeChange,
+  onDisplayNameChange,
+  onMatIdChange,
+  onPilotExpiryChange,
   onStatusChange,
   onMaxPupilsChange,
   onToggleAuthMode,
@@ -324,6 +380,35 @@ export function ProvisionSchoolView({
                 placeholder="e.g. 134567"
                 value={code}
                 onChange={(e) => onCodeChange(e.target.value)}
+              />
+            </label>
+            <label className="admin-field">
+              <span>Display Name (optional)</span>
+              <input
+                type="text"
+                placeholder="e.g. Oakwood Primary"
+                value={displayName}
+                onChange={(e) => onDisplayNameChange(e.target.value)}
+                maxLength={100}
+              />
+            </label>
+            <label className="admin-field">
+              <span>MAT / Trust (optional)</span>
+              <select value={matId} onChange={(e) => onMatIdChange(e.target.value)}>
+                <option value="">Independent (None)</option>
+                {mats.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="admin-field">
+              <span>Pilot Expiry (optional)</span>
+              <input
+                type="date"
+                value={pilotExpiry}
+                onChange={(e) => onPilotExpiryChange(e.target.value)}
               />
             </label>
             <label className="admin-field">

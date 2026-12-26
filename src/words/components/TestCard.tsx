@@ -13,6 +13,7 @@ interface TestCardProps {
   isDictating: boolean;
   soundEnabled: boolean;
   onChangeTyped: (value: string) => void;
+  onBackspace?: () => void;
   onToggleSound: () => void;
   onReplayDictation: () => void;
   onSubmitWord: () => void;
@@ -32,6 +33,7 @@ export function TestCard({
   isDictating,
   soundEnabled,
   onChangeTyped,
+  onBackspace,
   onToggleSound,
   onReplayDictation,
   onSubmitWord,
@@ -108,6 +110,7 @@ export function TestCard({
         <SpellingKeyboard
           value={typed}
           onChange={onChangeTyped}
+          onBackspace={onBackspace}
           onSubmit={onSubmitWord}
           maxLength={maxLength}
           extraKeys={extraKeys}

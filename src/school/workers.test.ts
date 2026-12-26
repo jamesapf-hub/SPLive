@@ -4,6 +4,7 @@ import { generateTotpCode, generateTotpSecret, hashSecret } from "../../worker/s
 import { handleSchoolsRequest } from "../../worker/schools/router";
 import type {
   AuditLogRow,
+  MatRow,
   RegistrySchoolRow,
   SchoolRegistryDB,
   SchoolRegistryStatement,
@@ -12,6 +13,7 @@ import type {
 
 function createInMemoryRegistry(): SchoolRegistryDB {
   const schools = new Map<string, RegistrySchoolRow>();
+  const mats = new Map<string, MatRow>();
   const audit: AuditLogRow[] = [];
   const bgSessions = new Map<string, { actor_email: string; created_at: number; expires_at: number }>();
   let bgAttempts: { failed_count: number; locked_until: number; last_attempt_at: number } | null = null;
@@ -29,6 +31,10 @@ function createInMemoryRegistry(): SchoolRegistryDB {
             const row = schools.get(String(args[0])) ?? null;
             return row as T | null;
           }
+          if (query.includes("FROM mats WHERE id = ?")) {
+            const row = mats.get(String(args[0])) ?? null;
+            return row as T | null;
+          }
           if (query.includes("FROM admin_breakglass_sessions WHERE token_hash = ?")) {
             const hash = String(args[0]);
             const now = Number(args[1]);
@@ -42,6 +48,23 @@ function createInMemoryRegistry(): SchoolRegistryDB {
           return null;
         },
         async all<T>() {
+          if (query.includes("FROM schools WHERE mat_id = ?")) {
+            const matId = String(args[0]);
+            return { results: [...schools.values()].filter((s) => s.mat_id === matId) as T[] };
+          }
+          if (query.includes("GROUP BY mat_id")) {
+            const counts = new Map<string, number>();
+            for (const s of schools.values()) {
+              if (s.mat_id) counts.set(s.mat_id, (counts.get(s.mat_id) ?? 0) + 1);
+            }
+            return {
+              results: [...counts.entries()].map(([mat_id, cnt]) => ({ mat_id, cnt })) as T[],
+            };
+          }
+          if (query.includes("FROM mats ORDER BY")) {
+            const results = [...mats.values()].sort((a, b) => a.name.localeCompare(b.name));
+            return { results: results as T[] };
+          }
           if (query.includes("FROM schools ORDER BY")) {
             const results = [...schools.values()].sort((a, b) => b.created_at - a.created_at);
             return { results: results as T[] };
@@ -53,8 +76,47 @@ function createInMemoryRegistry(): SchoolRegistryDB {
           return { results: [] as T[] };
         },
         async run() {
+          if (query.startsWith("INSERT INTO mats")) {
+            const [id, name, notes, createdAt, updatedAt] = args;
+            mats.set(String(id), {
+              id: String(id),
+              name: String(name),
+              notes: notes === null ? null : String(notes),
+              created_at: Number(createdAt),
+              updated_at: Number(updatedAt),
+            });
+            return { success: true };
+          }
+          if (query.startsWith("UPDATE mats SET")) {
+            const [name, notes, updatedAt, id] = args;
+            const prev = mats.get(String(id));
+            if (prev) {
+              mats.set(String(id), {
+                ...prev,
+                name: String(name),
+                notes: notes === null ? null : String(notes),
+                updated_at: Number(updatedAt),
+              });
+            }
+            return { success: true };
+          }
+          if (query.startsWith("DELETE FROM mats WHERE id = ?")) {
+            mats.delete(String(args[0]));
+            return { success: true };
+          }
           if (query.startsWith("INSERT INTO schools")) {
-            const [code, status, authModesJson, maxPupils, createdAt, updatedAt] = args;
+            const [
+              code,
+              status,
+              authModesJson,
+              maxPupils,
+              createdAt,
+              updatedAt,
+              matId,
+              displayName,
+              pilotExpiresAt,
+              featureFlagsJson,
+            ] = args;
             schools.set(String(code), {
               code: String(code),
               status: status as RegistrySchoolRow["status"],
@@ -66,25 +128,63 @@ function createInMemoryRegistry(): SchoolRegistryDB {
               created_at: Number(createdAt),
               updated_at: Number(updatedAt),
               delete_after: null,
+              mat_id: matId === null || matId === undefined ? null : String(matId),
+              display_name:
+                displayName === null || displayName === undefined ? null : String(displayName),
+              pilot_expires_at:
+                pilotExpiresAt === null || pilotExpiresAt === undefined
+                  ? null
+                  : Number(pilotExpiresAt),
+              feature_flags_json: featureFlagsJson ? String(featureFlagsJson) : "{}",
             });
             return { success: true };
           }
-        if (query.startsWith("UPDATE schools SET dpa_version = ?")) {
-          const [dpaVersion, dpaAcceptedAt, dpaAcceptedBy, updatedAt, code] = args;
-          const prev = schools.get(String(code));
-          if (prev) {
-            schools.set(String(code), {
-              ...prev,
-              dpa_version: String(dpaVersion),
-              dpa_accepted_at: Number(dpaAcceptedAt),
-              dpa_accepted_by: String(dpaAcceptedBy),
-              updated_at: Number(updatedAt),
-            });
+          if (query.startsWith("UPDATE schools SET mat_id = NULL WHERE mat_id = ?")) {
+            const matId = String(args[0]);
+            for (const [code, row] of schools.entries()) {
+              if (row.mat_id === matId) schools.set(code, { ...row, mat_id: null });
+            }
+            return { success: true };
           }
-          return { success: true };
-        }
-        if (query.startsWith("UPDATE schools SET")) {
-            const [status, authModesJson, maxPupils, updatedAt, code] = args;
+          if (query.startsWith("UPDATE schools SET feature_flags_json = ?")) {
+            const [flagsJson, expiry, updatedAt, code] = args;
+            const prev = schools.get(String(code));
+            if (prev) {
+              schools.set(String(code), {
+                ...prev,
+                feature_flags_json: String(flagsJson),
+                pilot_expires_at: expiry === null ? null : Number(expiry),
+                updated_at: Number(updatedAt),
+              });
+            }
+            return { success: true };
+          }
+          if (query.startsWith("UPDATE schools SET dpa_version = ?")) {
+            const [dpaVersion, dpaAcceptedAt, dpaAcceptedBy, updatedAt, code] = args;
+            const prev = schools.get(String(code));
+            if (prev) {
+              schools.set(String(code), {
+                ...prev,
+                dpa_version: String(dpaVersion),
+                dpa_accepted_at: Number(dpaAcceptedAt),
+                dpa_accepted_by: String(dpaAcceptedBy),
+                updated_at: Number(updatedAt),
+              });
+            }
+            return { success: true };
+          }
+          if (query.startsWith("UPDATE schools SET")) {
+            const [
+              status,
+              authModesJson,
+              maxPupils,
+              matId,
+              displayName,
+              pilotExpiresAt,
+              featureFlagsJson,
+              updatedAt,
+              code,
+            ] = args;
             const prev = schools.get(String(code));
             if (prev) {
               schools.set(String(code), {
@@ -92,6 +192,14 @@ function createInMemoryRegistry(): SchoolRegistryDB {
                 status: status as RegistrySchoolRow["status"],
                 auth_modes_json: String(authModesJson),
                 max_pupils: Number(maxPupils),
+                mat_id: matId === null || matId === undefined ? null : String(matId),
+                display_name:
+                  displayName === null || displayName === undefined ? null : String(displayName),
+                pilot_expires_at:
+                  pilotExpiresAt === null || pilotExpiresAt === undefined
+                    ? null
+                    : Number(pilotExpiresAt),
+                feature_flags_json: featureFlagsJson ? String(featureFlagsJson) : prev.feature_flags_json,
                 updated_at: Number(updatedAt),
               });
             }
@@ -154,7 +262,7 @@ function createInMemoryRegistry(): SchoolRegistryDB {
 }
 
 function createFakeTenantStubs() {
-  const calls: Array<{ code: string; path: string; method: string }> = [];
+  const calls: Array<{ code: string; path: string; method: string; featureFlagsHeader?: string | null }> = [];
   const state = new Map<string, { initialized: boolean; authModes: string[]; status?: string }>();
 
   function getTenantStub(code: string): SchoolTenantStub {
@@ -162,7 +270,13 @@ function createFakeTenantStubs() {
       async fetch(input: RequestInfo | URL, init?: RequestInit) {
         const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url);
         const method = init?.method ?? (input instanceof Request ? input.method : "GET");
-        calls.push({ code, path: url.pathname, method });
+        const hdrs = input instanceof Request ? input.headers : new Headers(init?.headers);
+        calls.push({
+          code,
+          path: url.pathname,
+          method,
+          featureFlagsHeader: hdrs.get("X-School-Feature-Flags"),
+        });
 
         if (url.pathname === "/internal/init" && method === "POST") {
           const body = JSON.parse(String(init?.body ?? "{}")) as { authModes?: string[] };
@@ -203,6 +317,26 @@ function createFakeTenantStubs() {
             hasRosterVault: true,
             authModes: current?.authModes ?? ["local"],
           });
+        }
+        if (url.pathname === "/internal/diagnostics" && method === "GET") {
+          const flagsRaw = hdrs.get("X-School-Feature-Flags");
+          return Response.json({
+            code,
+            checkedAt: Date.now(),
+            schemaOk: true,
+            missingTables: [],
+            tableCounts: { staffUsers: 2, classes: 3, pupils: 24, attemptBatches: 120 },
+            activeLockouts: 0,
+            dpaAccepted: true,
+            dpaVersion: "2026-12-v1",
+            ssoConfigured: { entraTenantId: false, googleHostedDomain: false, allowedDomainCount: 0 },
+            authModes: ["local"],
+            featureFlags: flagsRaw ? JSON.parse(flagsRaw) : {},
+            recentAuditActions: [{ action: "create_class", actorType: "staff", createdAt: Date.now() }],
+          });
+        }
+        if (url.pathname === "/api/school/pupil/me") {
+          return Response.json({ ok: true });
         }
         if (url.pathname === "/internal/wipe" && method === "POST") {
           state.delete(code);
@@ -793,5 +927,142 @@ describe("splive-admin & splive-schools routers", () => {
       env
     );
     expect(afterLogout.status).toBe(401);
+  });
+
+  it("supports MAT CRUD, bulk feature flags, header forwarding, and zero-PII diagnostics", async () => {
+    const db = createInMemoryRegistry();
+    const stubs = createFakeTenantStubs();
+    const adminEnv = {
+      ASSETS: { fetch: async () => new Response("admin-ui") },
+      SCHOOLS_REGISTRY: db,
+      getTenantStub: stubs.getTenantStub,
+      ADMIN_ALLOWED_EMAILS: "owner@example.uk",
+    };
+    const schoolsEnv = {
+      ASSETS: { fetch: async () => new Response("<html>ok</html>", { status: 200 }) },
+      SCHOOLS_REGISTRY: db,
+      getTenantStub: stubs.getTenantStub,
+    };
+    const authHeaders = {
+      "Cf-Access-Authenticated-User-Email": "owner@example.uk",
+      "Content-Type": "application/json",
+    };
+
+    // Create MAT
+    const matRes = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/api/admin/mats", {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({ name: "Oakwood Academies Trust", notes: "Yorkshire pilot" }),
+      }),
+      adminEnv
+    );
+    expect(matRes.status).toBe(201);
+    const { mat } = (await matRes.json()) as { mat: { id: string; name: string } };
+    expect(mat.id.startsWith("mat_")).toBe(true);
+
+    // Provision school assigned to MAT
+    const schoolRes = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/api/admin/schools", {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({
+          code: "24681",
+          status: "pilot",
+          matId: mat.id,
+          displayName: "Oakwood Primary",
+        }),
+      }),
+      adminEnv
+    );
+    expect(schoolRes.status).toBe(201);
+
+    // Update MAT name
+    const matPatch = await handleAdminRequest(
+      new Request(`https://learn-admin.splive.uk/api/admin/mats/${mat.id}`, {
+        method: "PATCH",
+        headers: authHeaders,
+        body: JSON.stringify({ name: "Oakwood Trust" }),
+      }),
+      adminEnv
+    );
+    expect(matPatch.status).toBe(200);
+    expect(((await matPatch.json()) as { mat: { name: string } }).mat.name).toBe("Oakwood Trust");
+
+    // Bulk toggle farm=false and set pilot expiry
+    const expiry = Date.UTC(2027, 2, 31, 23, 59, 59);
+    const bulkRes = await handleAdminRequest(
+      new Request(`https://learn-admin.splive.uk/api/admin/mats/${mat.id}/bulk`, {
+        method: "POST",
+        headers: authHeaders,
+        body: JSON.stringify({ featureFlags: { farm: false }, pilotExpiresAt: expiry }),
+      }),
+      adminEnv
+    );
+    expect(bulkRes.status).toBe(200);
+    expect(await bulkRes.json()).toMatchObject({ ok: true, updatedCount: 1 });
+
+    // Confirm schools router forwards X-School-Feature-Flags with farm=false
+    const fwdRes = await handleSchoolsRequest(
+      new Request("https://learn-24681.splive.uk/api/school/pupil/me"),
+      schoolsEnv
+    );
+    expect(fwdRes.status).toBe(200);
+    const forwardedCall = stubs.calls.find((c) => c.path === "/api/school/pupil/me");
+    expect(forwardedCall?.featureFlagsHeader).toBeTruthy();
+    expect(JSON.parse(forwardedCall!.featureFlagsHeader!)).toMatchObject({
+      farm: false,
+      satsMocks: true,
+    });
+
+    // Diagnostics returns schemaOk, latencyMs, tableCounts, and no pupil names
+    const diagRes = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/api/admin/schools/24681/diagnostics", {
+        headers: authHeaders,
+      }),
+      adminEnv
+    );
+    expect(diagRes.status).toBe(200);
+    const diag = (await diagRes.json()) as Record<string, unknown>;
+    expect(diag.schemaOk).toBe(true);
+    expect(typeof diag.latencyMs).toBe("number");
+    expect(diag.tableCounts).toBeTruthy();
+
+    // Overview includes mat roll-up and school health
+    const ovRes = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/api/admin/overview", {
+        headers: authHeaders,
+      }),
+      adminEnv
+    );
+    expect(ovRes.status).toBe(200);
+    const ov = (await ovRes.json()) as {
+      mats: Array<{ id: string; schoolCount: number; name: string }>;
+      schools: Array<{ code: string; health: { level: string } }>;
+    };
+    expect(ov.mats[0]).toMatchObject({ id: mat.id, name: "Oakwood Trust", schoolCount: 1 });
+    expect(ov.schools[0]?.health?.level).toBeTruthy();
+
+    // Delete MAT detaches schools cleanly
+    const delMat = await handleAdminRequest(
+      new Request(`https://learn-admin.splive.uk/api/admin/mats/${mat.id}`, {
+        method: "DELETE",
+        headers: authHeaders,
+      }),
+      adminEnv
+    );
+    expect(delMat.status).toBe(200);
+    const listAfter = await handleAdminRequest(
+      new Request("https://learn-admin.splive.uk/api/admin/schools", {
+        headers: authHeaders,
+      }),
+      adminEnv
+    );
+    const listJson = (await listAfter.json()) as {
+      schools: Array<{ code: string; matId: string | null }>;
+      mats: unknown[];
+    };
+    expect(listJson.mats).toHaveLength(0);
+    expect(listJson.schools[0]?.matId).toBeNull();
   });
 });

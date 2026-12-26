@@ -11,6 +11,8 @@ import {
   type PupilRecord,
   type StaffRole,
 } from "./api";
+import { CsvImportModal } from "./CsvImportModal";
+import { ParentSlipsModal } from "./ParentSlipsModal";
 import { PrintCardsModal, type PrintablePupilCard } from "./PrintCardsModal";
 import { VaultGateCard, type UnlockedVaultState } from "./VaultGateCard";
 
@@ -20,6 +22,7 @@ interface PupilRosterTabProps {
   logoUrl?: string | null;
   role: StaffRole;
   classes: ClassRecord[];
+  parentSlipsEnabled?: boolean;
   onClassesChanged: () => Promise<void>;
   vaultVersion: number;
   vaultPayload: EncryptedRosterVault | null;
@@ -34,6 +37,7 @@ export function PupilRosterTab({
   logoUrl,
   role,
   classes,
+  parentSlipsEnabled = true,
   onClassesChanged,
   vaultVersion,
   vaultPayload,
@@ -43,6 +47,8 @@ export function PupilRosterTab({
 }: PupilRosterTabProps) {
   const [selectedClassId, setSelectedClassId] = useState<string>("");
   const [pupils, setPupils] = useState<PupilRecord[]>([]);
+  const [showCsvImport, setShowCsvImport] = useState(false);
+  const [showParentSlips, setShowParentSlips] = useState(false);
   const [loadingPupils, setLoadingPupils] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -314,31 +320,51 @@ export function PupilRosterTab({
       <section className="panel">
         <div className="panel-header">
           <h2 className="panel-title">Classes &amp; Pupils</h2>
-          {classes.length > 0 && (
-            <div className="action-group">
-              <select
-                value={selectedClassId}
-                onChange={(e) => setSelectedClassId(e.target.value)}
-                aria-label="Select class"
-                style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #c5cdd6" }}
+          <div className="action-group">
+            {role === "admin" && (
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => setShowCsvImport(true)}
               >
-                {classes.map((cls) => (
-                  <option key={cls.id} value={cls.id}>
-                    {cls.label} ({yearGroupLabel(cls.yearGroup)} · {cls.pupilCount})
-                  </option>
-                ))}
-              </select>
-              {selectedClass && pupils.some((p) => p.active) && (
-                <button
-                  type="button"
-                  className="btn btn--secondary btn--sm"
-                  onClick={handlePrintClassCards}
+                Import MIS CSV
+              </button>
+            )}
+            {classes.length > 0 && (
+              <>
+                <select
+                  value={selectedClassId}
+                  onChange={(e) => setSelectedClassId(e.target.value)}
+                  aria-label="Select class"
+                  style={{ padding: "6px 10px", borderRadius: 6, border: "1px solid #c5cdd6" }}
                 >
-                  Print Class QR Cards
-                </button>
-              )}
-            </div>
-          )}
+                  {classes.map((cls) => (
+                    <option key={cls.id} value={cls.id}>
+                      {cls.label} ({yearGroupLabel(cls.yearGroup)} · {cls.pupilCount})
+                    </option>
+                  ))}
+                </select>
+                {parentSlipsEnabled && selectedClass && pupils.some((p) => p.active) && (
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    onClick={() => setShowParentSlips(true)}
+                  >
+                    Parents&apos; Evening Slips
+                  </button>
+                )}
+                {selectedClass && pupils.some((p) => p.active) && (
+                  <button
+                    type="button"
+                    className="btn btn--secondary btn--sm"
+                    onClick={handlePrintClassCards}
+                  >
+                    Print Class QR Cards
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
 
         {classes.length === 0 ? (
@@ -476,6 +502,32 @@ export function PupilRosterTab({
           logoUrl={logoUrl}
           cards={printCards}
           onClose={() => setPrintCards(null)}
+        />
+      )}
+
+      {showCsvImport && (
+        <CsvImportModal
+          classes={classes}
+          vaultVersion={vaultVersion}
+          vaultPayload={vaultPayload}
+          unlockedVault={unlockedVault}
+          onClassesChanged={onClassesChanged}
+          onVaultUpdated={(next) => {
+            onVaultMetaUpdated(next.version, next.payload);
+            onVaultUnlocked(next);
+          }}
+          onClose={() => setShowCsvImport(false)}
+        />
+      )}
+
+      {showParentSlips && (
+        <ParentSlipsModal
+          schoolCode={schoolCode}
+          schoolName={schoolName}
+          classes={classes}
+          initialClassId={selectedClassId}
+          decryptedNames={unlockedVault?.names ?? null}
+          onClose={() => setShowParentSlips(false)}
         />
       )}
     </div>

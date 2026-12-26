@@ -1,5 +1,6 @@
 import type { EncryptedRosterVault } from "../cryptoVault";
 import type { SchoolCurriculumMap } from "../../explore/curriculumConfig";
+import type { FeatureFlags } from "../featureFlags";
 import type { StaffAuthMode } from "../tenantHost";
 
 export type StaffRole = "admin" | "slt" | "teacher";
@@ -78,7 +79,101 @@ export interface SchoolContext {
   dpaAccepted: boolean;
   dpaVersion: string;
   authModes: StaffAuthMode[];
+  featureFlags?: FeatureFlags;
   hasRosterVault: boolean;
+}
+
+export interface StaffAssignmentRecord {
+  id: string;
+  classId: string;
+  title: string;
+  subject: string;
+  skillId: string;
+  targetRounds: number;
+  weekStartIso: string;
+  dueIso: string | null;
+  createdAt: number;
+}
+
+export interface AssignmentsResponse {
+  assignments: StaffAssignmentRecord[];
+  pupils: Array<{
+    id: string;
+    handle: string;
+    progress: Record<string, { completed: number; target: number; done: boolean }>;
+  }>;
+}
+
+export interface SltReportResponse {
+  generatedAt: number;
+  schoolCode: string;
+  schoolName?: string;
+  hasLogo?: boolean;
+  logoUpdatedAt?: number | null;
+  totalPupils: number;
+  totalClasses: number;
+  currentTerm: {
+    activePupils: number;
+    rounds: number;
+    questions: number;
+    accuracyPct: number | null;
+    schoolRounds: number;
+    homeRounds: number;
+  };
+  previousTerm: {
+    activePupils: number;
+    rounds: number;
+    questions: number;
+    accuracyPct: number | null;
+    schoolRounds: number;
+    homeRounds: number;
+  };
+  delta: {
+    rounds: number;
+    questions: number;
+    accuracyPct: number | null;
+    activePupils: number;
+  };
+  byYearGroup: Array<{
+    yearGroup: number;
+    pupils: number;
+    activePupils: number;
+    rounds: number;
+    accuracyPct: number | null;
+  }>;
+  mtcReadiness: {
+    attempts: number;
+    accuracyPct: number | null;
+    avgMs: number | null;
+  };
+  topStrengths: Array<{
+    skillId: string;
+    subject: string;
+    yearGroup: number;
+    attempts: number;
+    accuracyPct: number;
+  }>;
+  priorityGaps: Array<{
+    skillId: string;
+    subject: string;
+    yearGroup: number;
+    attempts: number;
+    accuracyPct: number;
+  }>;
+}
+
+export interface SpellingPatternsResponse {
+  days: number;
+  totalErrors: number;
+  patterns: Array<{
+    patternKey: string;
+    label: string;
+    tip: string;
+    count: number;
+    sharePct: number;
+    avgBackspaces: number;
+    affectedPupils: number;
+  }>;
 }
 
 export interface StaffUserRecord {
@@ -574,6 +669,38 @@ export const staffApi = {
     apiJson<{ entries: SchoolAuditEntry[] }>("/api/school/staff/audit"),
   getOverview: () =>
     apiJson<SchoolOverviewResponse>("/api/school/staff/overview"),
+  listAssignments: (classId: string) =>
+    apiJson<AssignmentsResponse>(
+      `/api/school/staff/assignments?classId=${encodeURIComponent(classId)}`
+    ),
+  createAssignment: (body: {
+    classId: string;
+    title: string;
+    subject: string;
+    skillId: string;
+    targetRounds: number;
+    weekStartIso?: string;
+    dueIso?: string;
+  }) =>
+    apiJson<{ assignment: StaffAssignmentRecord }>("/api/school/staff/assignments", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  deleteAssignment: (id: string) =>
+    apiJson<{ ok: boolean; id: string }>(
+      `/api/school/staff/assignments/${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    ),
+  getSltReport: () => apiJson<SltReportResponse>("/api/school/staff/slt-report"),
+  getSpellingPatterns: (params: { classId?: string; days?: 14 | 30 | 90 } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.classId) qs.set("classId", params.classId);
+    if (params.days) qs.set("days", String(params.days));
+    const suffix = qs.toString();
+    return apiJson<SpellingPatternsResponse>(
+      `/api/school/staff/spelling-patterns${suffix ? `?${suffix}` : ""}`
+    );
+  },
 };
 
 export function yearGroupLabel(year: number): string {

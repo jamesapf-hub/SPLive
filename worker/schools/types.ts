@@ -1,4 +1,13 @@
+import type { FeatureFlags } from "../../src/school/featureFlags";
 import type { SchoolStatus, StaffAuthMode } from "../../src/school/tenantHost";
+
+export interface MatRow {
+  id: string;
+  name: string;
+  notes: string | null;
+  created_at: number;
+  updated_at: number;
+}
 
 export interface RegistrySchoolRow {
   code: string;
@@ -11,6 +20,10 @@ export interface RegistrySchoolRow {
   created_at: number;
   updated_at: number;
   delete_after: number | null;
+  mat_id?: string | null;
+  display_name?: string | null;
+  pilot_expires_at?: number | null;
+  feature_flags_json?: string;
 }
 
 export interface AuditLogRow {
@@ -37,6 +50,29 @@ export interface TenantSummary {
   totalQuestions: number;
   hasRosterVault: boolean;
   authModes: StaffAuthMode[];
+}
+
+export interface TenantDiagnostics {
+  code: string;
+  checkedAt: number;
+  schemaOk: boolean;
+  missingTables: string[];
+  tableCounts: Record<string, number>;
+  activeLockouts: number;
+  dpaAccepted: boolean;
+  dpaVersion: string | null;
+  ssoConfigured: {
+    entraTenantId: boolean;
+    googleHostedDomain: boolean;
+    allowedDomainCount: number;
+  };
+  authModes: StaffAuthMode[];
+  featureFlags: FeatureFlags;
+  recentAuditActions: Array<{
+    action: string;
+    actorType: string;
+    createdAt: number;
+  }>;
 }
 
 export interface TenantInitResult {

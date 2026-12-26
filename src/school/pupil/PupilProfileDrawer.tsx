@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { formatSkillLabel } from "../../shared/curriculumSkills";
+import { useSchoolAssignedTasks, useSchoolFeatureFlags } from "../../shared/schoolFlags";
 
 interface StickerItem {
   id: string;
@@ -70,6 +71,8 @@ export function PupilProfileDrawer({ onPrefsSynced, onClose }: PupilProfileDrawe
   const [rewards, setRewards] = useState<RewardsPayload | null>(null);
   const [progress, setProgress] = useState<ProgressPayload | null>(null);
   const [busy, setBusy] = useState(false);
+  const featureFlags = useSchoolFeatureFlags();
+  const assignedTasks = useSchoolAssignedTasks();
 
   const loadAll = useCallback(async () => {
     const [rRes, pRes] = await Promise.all([
@@ -158,6 +161,37 @@ export function PupilProfileDrawer({ onPrefsSynced, onClose }: PupilProfileDrawe
         <div className="pupil-modal-body">
           {tab === "progress" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {featureFlags.assignedTasks && assignedTasks.length > 0 && (
+                <div style={{ padding: 12, borderRadius: 14, background: "#eff6ff", border: "2px solid #bfdbfe" }}>
+                  <div style={{ fontWeight: 800, marginBottom: 6, color: "#1e3a8a" }}>
+                    This Week&apos;s Class Tasks
+                  </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                    {assignedTasks.map((t) => (
+                      <div
+                        key={t.id}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          fontSize: "0.86rem",
+                          fontWeight: 700,
+                          color: t.done ? "#166534" : "#1e293b",
+                        }}
+                      >
+                        <span>
+                          {t.done ? "✓ " : "○ "}
+                          {t.title}
+                        </span>
+                        <span style={{ fontSize: "0.78rem", opacity: 0.85 }}>
+                          {Math.min(t.completedRounds, t.targetRounds)}/{t.targetRounds}
+                          {t.dueIso ? ` · due ${t.dueIso}` : ""}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               <p style={{ margin: 0, fontWeight: 700, color: "#475569", fontSize: "0.9rem" }}>
                 Look how much greener your map is! This map is just for you — no scores compared with anyone else.
               </p>

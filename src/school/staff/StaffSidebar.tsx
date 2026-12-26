@@ -1,6 +1,6 @@
 import { useEffect, useState, type MouseEvent } from "react";
 
-export type StaffTab = "overview" | "heatmap" | "pupils" | "spellings" | "curriculum" | "staff" | "rollover";
+export type StaffTab = "overview" | "heatmap" | "pupils" | "tasks" | "spellings" | "curriculum" | "staff" | "rollover";
 export type StaffThemePreference = "light" | "dark" | "system";
 
 interface StaffSidebarProps {
@@ -9,6 +9,7 @@ interface StaffSidebarProps {
   onNavigate: (tab: StaffTab) => void;
   isAdmin: boolean;
   isSupport: boolean;
+  assignedTasksEnabled?: boolean;
   schoolName?: string;
   logoUrl?: string | null;
   classesCount: number;
@@ -92,6 +93,15 @@ function PupilsIcon() {
       <circle cx="9" cy="7" r="4" />
       <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
       <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+
+function TasksIcon() {
+  return (
+    <svg className="staff-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="4" width="16" height="16" rx="2" />
+      <path d="m9 12 2 2 4-4" />
     </svg>
   );
 }
@@ -194,6 +204,7 @@ export function StaffSidebar({
   onNavigate,
   isAdmin,
   isSupport,
+  assignedTasksEnabled = true,
   schoolName,
   logoUrl,
   classesCount,
@@ -332,6 +343,19 @@ export function StaffSidebar({
               </>
             )}
           </a>
+
+          {assignedTasksEnabled && (
+            <a
+              href={buildTabHref("tasks")}
+              className={`staff-nav-item${activeTab === "tasks" ? " staff-nav-item--active" : ""}`}
+              aria-current={activeTab === "tasks" ? "page" : undefined}
+              onClick={(e) => handleNavClick(e, "tasks")}
+              title={collapsed ? "Assigned Tasks" : undefined}
+            >
+              <TasksIcon />
+              {!collapsed && <span className="staff-nav-label">Assigned Tasks</span>}
+            </a>
+          )}
 
           <a
             href={buildTabHref("spellings")}

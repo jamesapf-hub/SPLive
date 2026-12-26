@@ -1,4 +1,6 @@
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { CustomPracticeModal } from "./CustomPracticeModal";
+import type { CustomSubject } from "./customPractice";
 import { PageHeader } from "./PageHeader";
 import { YEAR_THEME, type SchoolYear } from "./yearMeta";
 
@@ -16,6 +18,7 @@ interface YearHubLayoutProps {
   backHref?: string;
   backLabel?: string;
   items: YearHubItem[];
+  customLinkSubject?: CustomSubject;
 }
 
 export function YearHubLayout({
@@ -25,7 +28,9 @@ export function YearHubLayout({
   backHref = "/",
   backLabel = "← Home",
   items,
+  customLinkSubject,
 }: YearHubLayoutProps) {
+  const [showCustom, setShowCustom] = useState(false);
   return (
     <main className="app-shell">
       <section className="card card--rainbow card--wide start-screen" aria-label={ariaLabel}>
@@ -84,7 +89,42 @@ export function YearHubLayout({
             );
           })}
         </div>
+
+        {customLinkSubject && (
+          <div className="hub-footer-controls">
+            <div className="blast-utility-row--single">
+              <button
+                type="button"
+                className="blast-action-btn blast-action-btn--share"
+                onClick={() => setShowCustom(true)}
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width={15}
+                  height={15}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2.2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                </svg>
+                <span>Custom Link</span>
+              </button>
+            </div>
+          </div>
+        )}
       </section>
+
+      {showCustom && customLinkSubject && (
+        <CustomPracticeModal
+          defaultSubject={customLinkSubject}
+          onClose={() => setShowCustom(false)}
+        />
+      )}
     </main>
   );
 }

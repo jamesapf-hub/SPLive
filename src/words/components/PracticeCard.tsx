@@ -27,6 +27,7 @@ interface PracticeCardProps {
   allowPicture?: boolean;
   onToggleShowPicture: () => void;
   onChangeTyped: (value: string) => void;
+  onBackspace?: () => void;
   onToggleSound: () => void;
   onSpeakWord: (slow?: boolean) => void;
   onSpeakSentence: () => void;
@@ -50,6 +51,7 @@ export function PracticeCard({
   allowPicture = true,
   onToggleShowPicture,
   onChangeTyped,
+  onBackspace,
   onToggleSound,
   onSpeakWord,
   onSpeakSentence,
@@ -261,6 +263,7 @@ export function PracticeCard({
               <SpellingKeyboard
                 value={typed}
                 onChange={onChangeTyped}
+                onBackspace={onBackspace}
                 onSubmit={onCheck}
                 maxLength={maxLength}
                 extraKeys={extraKeys}

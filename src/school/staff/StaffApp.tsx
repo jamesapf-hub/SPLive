@@ -6,6 +6,7 @@ import {
 } from "../cryptoVault";
 import type { StaffAuthMode } from "../tenantHost";
 import { staffApi, type ClassRecord, type SchoolContext, type StaffProfile } from "./api";
+import { AssignmentsTab } from "./AssignmentsTab";
 import { CurriculumTab } from "./CurriculumTab";
 import { HeatmapTab } from "./HeatmapTab";
 import { MfaSettingsModal } from "./MfaSettingsModal";
@@ -27,6 +28,7 @@ const TAB_TITLES: Record<StaffTab, string> = {
   overview: "Overview",
   heatmap: "Heatmaps",
   pupils: "Classes & Pupils",
+  tasks: "Assigned Tasks",
   spellings: "Spellings",
   curriculum: "Curriculum",
   staff: "Staff & Access",
@@ -38,6 +40,7 @@ function readInitialTab(): StaffTab {
   if (
     raw === "heatmap" ||
     raw === "pupils" ||
+    raw === "tasks" ||
     raw === "spellings" ||
     raw === "curriculum" ||
     raw === "staff" ||
@@ -354,10 +357,17 @@ export function StaffApp() {
       // Ignore refresh error.
     }
   };
+  const flags = school.featureFlags;
+  const assignedTasksEnabled = flags?.assignedTasks !== false;
+  const parentSlipsEnabled = flags?.parentSlips !== false;
+  const spellingInsightsEnabled = flags?.spellingInsights !== false;
+
   const resolvedTab: StaffTab =
     staff.role !== "admin" && (activeTab === "staff" || activeTab === "rollover")
       ? "overview"
-      : activeTab;
+      : activeTab === "tasks" && !assignedTasksEnabled
+        ? "overview"
+        : activeTab;
 
   return (
     <div className="staff-shell">
@@ -367,6 +377,7 @@ export function StaffApp() {
         onNavigate={navigateTab}
         isAdmin={staff.role === "admin"}
         isSupport={Boolean(staff.isSupport)}
+        assignedTasksEnabled={assignedTasksEnabled}
         schoolName={school.schoolName}
         logoUrl={schoolLogoUrl}
         classesCount={classes.length}
@@ -482,6 +493,7 @@ export function StaffApp() {
         <main className="staff-main">
           {resolvedTab === "overview" ? (
             <StaffOverviewTab
+              role={staff.role}
               onOpenHeatmap={() => navigateTab("heatmap")}
               onOpenPupils={() => navigateTab("pupils")}
             />
@@ -498,6 +510,12 @@ export function StaffApp() {
                 setVaultPayload(payload);
               }}
             />
+          ) : resolvedTab === "tasks" ? (
+            <AssignmentsTab
+              role={staff.role}
+              classes={classes}
+              decryptedNames={unlockedVault?.names ?? null}
+            />
           ) : resolvedTab === "pupils" ? (
             <PupilRosterTab
               schoolCode={school.code}
@@ -505,6 +523,7 @@ export function StaffApp() {
               logoUrl={schoolLogoUrl}
               role={staff.role}
               classes={classes}
+              parentSlipsEnabled={parentSlipsEnabled}
               onClassesChanged={loadClasses}
               vaultVersion={vaultVersion}
               vaultPayload={vaultPayload}
@@ -519,6 +538,7 @@ export function StaffApp() {
             <SpellingsTab
               classes={classes}
               role={staff.role}
+              spellingInsightsEnabled={spellingInsightsEnabled}
               onOpenSettings={() => setShowSettingsModal(true)}
             />
           ) : resolvedTab === "curriculum" ? (

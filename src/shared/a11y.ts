@@ -3,14 +3,18 @@ import { loadVoice } from "./voice";
 export const A11Y_STORAGE_KEY = "learn_a11y_v1";
 
 export type ReadSpeed = "slow" | "normal" | "fast";
+export type KeyboardLayoutPref = "auto" | "qwerty" | "abc";
 
 export const READ_SPEED_ORDER: ReadSpeed[] = ["slow", "normal", "fast"];
+export const KEYBOARD_LAYOUT_ORDER: KeyboardLayoutPref[] = ["auto", "qwerty", "abc"];
 
 export interface A11yPrefs {
   creamTint: boolean;
   wideText: boolean;
   readAloud: boolean;
   readSpeed: ReadSpeed;
+  keyboardLayout: KeyboardLayoutPref;
+  highlightVowels: boolean;
 }
 
 const DEFAULT_PREFS: A11yPrefs = {
@@ -18,6 +22,8 @@ const DEFAULT_PREFS: A11yPrefs = {
   wideText: false,
   readAloud: false,
   readSpeed: "normal",
+  keyboardLayout: "auto",
+  highlightVowels: false,
 };
 
 const READ_SPEED_RATE: Record<ReadSpeed, number> = {
@@ -43,6 +49,17 @@ export function nextReadSpeed(cur: ReadSpeed): ReadSpeed {
   return READ_SPEED_ORDER[(idx + 1) % READ_SPEED_ORDER.length];
 }
 
+export function nextKeyboardLayout(cur: KeyboardLayoutPref): KeyboardLayoutPref {
+  const idx = KEYBOARD_LAYOUT_ORDER.indexOf(cur);
+  return KEYBOARD_LAYOUT_ORDER[(idx + 1) % KEYBOARD_LAYOUT_ORDER.length];
+}
+
+export function getKeyboardLayoutLabel(layout: KeyboardLayoutPref): string {
+  if (layout === "abc") return "A–Z";
+  if (layout === "qwerty") return "QWERTY";
+  return "Auto";
+}
+
 export function getReadSpeedRate(speed: ReadSpeed): number {
   return READ_SPEED_RATE[speed] ?? READ_SPEED_RATE.normal;
 }
@@ -65,11 +82,17 @@ export function loadA11yPrefs(): A11yPrefs {
       parsed.readSpeed && READ_SPEED_ORDER.includes(parsed.readSpeed)
         ? parsed.readSpeed
         : "normal";
+    const keyboardLayout: KeyboardLayoutPref =
+      parsed.keyboardLayout && KEYBOARD_LAYOUT_ORDER.includes(parsed.keyboardLayout)
+        ? parsed.keyboardLayout
+        : "auto";
     return {
       creamTint: Boolean(parsed.creamTint),
       wideText: Boolean(parsed.wideText),
       readAloud: Boolean(parsed.readAloud),
       readSpeed,
+      keyboardLayout,
+      highlightVowels: Boolean(parsed.highlightVowels),
     };
   } catch {
     return { ...DEFAULT_PREFS };
@@ -80,6 +103,7 @@ export function saveA11yPrefs(prefs: A11yPrefs): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(A11Y_STORAGE_KEY, JSON.stringify(prefs));
+    window.dispatchEvent(new Event("splive-a11y-change"));
   } catch {
     // Ignore storage errors.
   }

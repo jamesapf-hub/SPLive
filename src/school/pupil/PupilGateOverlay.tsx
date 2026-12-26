@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import {
+  setActiveAssignedTasks,
+  setActiveFeatureFlags,
+  useSchoolAssignedTasks,
+  useSchoolFeatureFlags,
+  type PupilAssignedTask,
+} from "../../shared/schoolFlags";
+import {
   bindOnlineFlush,
   flushQueuedBatches,
   getPendingBatchCount,
@@ -63,6 +70,8 @@ export function PupilGateOverlay() {
   const [equippedFrame, setEquippedFrame] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [slotEl, setSlotEl] = useState<HTMLElement | null>(null);
+  const featureFlags = useSchoolFeatureFlags();
+  const assignedTasks = useSchoolAssignedTasks();
 
   // Login step state
   const [step, setStep] = useState<"handle" | "pin">("handle");
@@ -128,11 +137,21 @@ export function PupilGateOverlay() {
     let active = true;
     fetch("/api/school/status", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((status: { schoolName?: string; hasLogo?: boolean; logoUpdatedAt?: number | null } | null) => {
-        if (!active || !status) return;
-        if (typeof status.schoolName === "string") setSchoolName(status.schoolName);
-        if (status.hasLogo) setLogoUrl(`/api/school/logo?v=${status.logoUpdatedAt ?? 0}`);
-      })
+      .then(
+        (
+          status: {
+            schoolName?: string;
+            hasLogo?: boolean;
+            logoUpdatedAt?: number | null;
+            featureFlags?: Record<string, boolean>;
+          } | null
+        ) => {
+          if (!active || !status) return;
+          if (typeof status.schoolName === "string") setSchoolName(status.schoolName);
+          if (status.hasLogo) setLogoUrl(`/api/school/logo?v=${status.logoUpdatedAt ?? 0}`);
+          if (status.featureFlags) setActiveFeatureFlags(status.featureFlags);
+        }
+      )
       .catch(() => undefined);
 
     async function init() {
@@ -147,10 +166,14 @@ export function PupilGateOverlay() {
             inactivityLogoutMins?: number;
             wallet?: PupilWalletSummary;
             bonusWindow?: { active?: boolean };
+            featureFlags?: Record<string, boolean>;
+            assignedTasks?: PupilAssignedTask[];
           };
           if (!active) return;
           setPupil(data.pupil);
           if (data.wallet) setWallet(data.wallet);
+          if (data.featureFlags) setActiveFeatureFlags(data.featureFlags);
+          setActiveAssignedTasks(Array.isArray(data.assignedTasks) ? data.assignedTasks : []);
           setBonusActive(Boolean(data.bonusWindow?.active));
           setIdleMins(data.inactivityLogoutMins ?? 20);
           lastActivityRef.current = Date.now();
@@ -309,10 +332,21 @@ export function PupilGateOverlay() {
       // Fetch full /me metadata (bonus window, etc.) non-blockingly.
       void fetch("/api/school/pupil/me", { credentials: "same-origin", cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
-        .then((me: { wallet?: PupilWalletSummary; bonusWindow?: { active?: boolean } } | null) => {
-          if (me?.wallet) setWallet(me.wallet);
-          if (me?.bonusWindow) setBonusActive(Boolean(me.bonusWindow.active));
-        })
+        .then(
+          (
+            me: {
+              wallet?: PupilWalletSummary;
+              bonusWindow?: { active?: boolean };
+              featureFlags?: Record<string, boolean>;
+              assignedTasks?: PupilAssignedTask[];
+            } | null
+          ) => {
+            if (me?.wallet) setWallet(me.wallet);
+            if (me?.bonusWindow) setBonusActive(Boolean(me.bonusWindow.active));
+            if (me?.featureFlags) setActiveFeatureFlags(me.featureFlags);
+            if (Array.isArray(me?.assignedTasks)) setActiveAssignedTasks(me.assignedTasks);
+          }
+        )
         .catch(() => undefined);
     } catch {
       setError("Unable to sign in right now. Check Wi-Fi and try again.");
@@ -421,14 +455,16 @@ export function PupilGateOverlay() {
             </div>
 
             <div className="pupil-avatar-links pupil-avatar-rewards">
-              <a
-                role="menuitem"
-                className="pupil-avatar-item pupil-avatar-item--farm"
-                href="/farm/"
-                onClick={() => setMenuOpen(false)}
-              >
-                🌱 My Farm
-              </a>
+              {featureFlags.farm && (
+                <a
+                  role="menuitem"
+                  className="pupil-avatar-item pupil-avatar-item--farm"
+                  href="/farm/"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  🌱 My Farm
+                </a>
+              )}
               <button
                 type="button"
                 role="menuitem"
@@ -439,6 +475,13 @@ export function PupilGateOverlay() {
                 }}
               >
                 🏅 My Stuff &amp; Stickers
+                {featureFlags.assignedTasks &&
+                  assignedTasks.filter((t) => !t.done).length > 0 && (
+                    <span className="pupil-avatar-pending" style={{ marginLeft: 6 }}>
+                      {assignedTasks.filter((t) => !t.done).length} task
+                      {assignedTasks.filter((t) => !t.done).length === 1 ? "" : "s"}
+                    </span>
+                  )}
               </button>
             </div>
 

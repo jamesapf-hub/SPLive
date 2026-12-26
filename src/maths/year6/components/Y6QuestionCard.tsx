@@ -4,7 +4,10 @@ import { loadA11yPrefs, speakQuestionText, stopQuestionSpeech, type A11yPrefs } 
 import type { Y6Question } from "../types";
 import { DiagramSvg } from "./DiagramSvg";
 import { MathDisplay } from "./MathDisplay";
+import { useSchoolFeatureFlags } from "../../../shared/schoolFlags";
 import { Scratchpad } from "./Scratchpad";
+import { WorkedExampleModal } from "../../components/WorkedExampleModal";
+import { buildWorkedExample, type WorkedExampleSpec } from "../../components/workedExampleEngine";
 import { EquationPrompt } from "../../components/EquationPrompt";
 import {
   applyBackspace,
@@ -81,6 +84,8 @@ export function Y6QuestionCard({
   onBack,
 }: Y6QuestionCardProps) {
   const [showPad, setShowPad] = useState(false);
+  const featureFlags = useSchoolFeatureFlags();
+  const [workedSpec, setWorkedSpec] = useState<WorkedExampleSpec | null>(null);
   const [showGrid, setShowGrid] = useState(false);
   const [boardMode, setBoardMode] = useState(false);
   const [boardRevealed, setBoardRevealed] = useState(false);
@@ -436,8 +441,8 @@ export function Y6QuestionCard({
                   </button>
                 )}
               </div>
-            ) : showPad ? (
-              <Scratchpad resetKey={question.id} />
+            ) : showPad && featureFlags.scratchpad ? (
+              <Scratchpad resetKey={question.id} examLook={examStyle} />
             ) : (
               <>
                 {needsNumericPad && (
@@ -595,6 +600,23 @@ export function Y6QuestionCard({
                 <p className="y6-explanation">
                   <MathDisplay text={question.explanation} />
                 </p>
+                {featureFlags.workedExamples && (() => {
+                  const spec = buildWorkedExample(
+                    question.prompt,
+                    question.acceptedAnswers[0] ?? "",
+                    checkedResult.mistakeHint ?? question.explanation
+                  );
+                  if (!spec) return null;
+                  return (
+                    <button
+                      type="button"
+                      className="sub-chip worked-trigger-btn"
+                      onClick={() => setWorkedSpec(spec)}
+                    >
+                      Show me how
+                    </button>
+                  );
+                })()}
               </div>
             )}
 
@@ -641,6 +663,9 @@ export function Y6QuestionCard({
             </div>
           </div>
         </div>
+      )}
+      {workedSpec && (
+        <WorkedExampleModal spec={workedSpec} onClose={() => setWorkedSpec(null)} />
       )}
     </section>
   );

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
   applyA11yClasses,
+  getKeyboardLayoutLabel,
   getReadSpeedLabel,
   loadA11yPrefs,
+  nextKeyboardLayout,
   nextReadSpeed,
   saveA11yPrefs,
   type A11yPrefs,
@@ -61,8 +63,12 @@ export function A11yBar({ allowReadAloud = false, onPrefsChange, extraTools }: A
     return () => document.removeEventListener("mousedown", onDocClick);
   }, [open]);
 
-  const toggle = (key: "creamTint" | "wideText" | "readAloud") => {
+  const toggle = (key: "creamTint" | "wideText" | "readAloud" | "highlightVowels") => {
     setPrefs((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const cycleKeyboard = () => {
+    setPrefs((prev) => ({ ...prev, keyboardLayout: nextKeyboardLayout(prev.keyboardLayout) }));
   };
 
   const cycleSpeed = () => {
@@ -78,6 +84,8 @@ export function A11yBar({ allowReadAloud = false, onPrefsChange, extraTools }: A
   const anyActive =
     prefs.creamTint ||
     prefs.wideText ||
+    prefs.highlightVowels ||
+    prefs.keyboardLayout !== "auto" ||
     (allowReadAloud && prefs.readAloud) ||
     seasonPref !== "auto" ||
     Boolean(extraTools?.some((t) => t.active));
@@ -131,6 +139,23 @@ export function A11yBar({ allowReadAloud = false, onPrefsChange, extraTools }: A
           >
             <span>Wider letter spacing</span>
             <span>{prefs.wideText ? "On" : "Off"}</span>
+          </button>
+          <button
+            type="button"
+            className={`a11y-option${prefs.keyboardLayout !== "auto" ? " a11y-option--on" : ""}`}
+            title="Tap to switch spelling keyboard layout"
+            onClick={cycleKeyboard}
+          >
+            <span>Spelling keyboard</span>
+            <span>{getKeyboardLayoutLabel(prefs.keyboardLayout)}</span>
+          </button>
+          <button
+            type="button"
+            className={`a11y-option${prefs.highlightVowels ? " a11y-option--on" : ""}`}
+            onClick={() => toggle("highlightVowels")}
+          >
+            <span>Highlight vowels (a e i o u)</span>
+            <span>{prefs.highlightVowels ? "On" : "Off"}</span>
           </button>
           {allowReadAloud && (
             <>

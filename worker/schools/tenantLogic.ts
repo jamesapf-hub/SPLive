@@ -1,3 +1,4 @@
+import { normalizeFeatureFlags } from "../../src/school/featureFlags";
 import {
   ALL_STAFF_AUTH_MODES,
   normalizeAuthModes,
@@ -13,6 +14,7 @@ import {
   verifyTotpCode,
 } from "./crypto";
 import { handleAnalyticsRequest } from "./tenantAnalytics";
+import { handleAssignmentsRequest } from "./tenantAssignments";
 import { handleSeedDemoRequest } from "./tenantDemoSeed";
 import { readSchoolSettings } from "./tenantCalendar";
 import { handleFarmRequest } from "./tenantFarm";
@@ -27,6 +29,11 @@ import {
   handleSchoolLogoGet,
   handleSettingsRequest,
 } from "./tenantSettings";
+import { handleSltReportRequest } from "./tenantSltReport";
+import {
+  handlePupilSpellingPatterns,
+  handleStaffSpellingPatterns,
+} from "./tenantSpellingPatterns";
 import { handleSpellingsRequest } from "./tenantSpellings";
 import {
   handleTenantSupportInternal,
@@ -49,12 +56,14 @@ import {
   noStoreJson,
   parseCookie,
   readAuthModes,
+  readFeatureFlags,
   readJsonBody,
+  readSsoPolicy,
   setMeta,
   type SqlAdapter,
   type StaffRole,
 } from "./tenantSchema";
-import type { TenantInitResult, TenantSummary } from "./types";
+import type { TenantDiagnostics, TenantInitResult, TenantSummary } from "./types";
 
 export interface TenantHandlerOpts {
   pbkdf2Iterations?: number;
@@ -75,6 +84,7 @@ export async function handleTenantRequest(
   const iterations = opts.pbkdf2Iterations ?? SERVER_PBKDF2_ITERATIONS;
   const isSecure = isHttpsRequest(request);
   const authModesHeader = request.headers.get("X-School-Auth-Modes");
+  const featureFlagsHeader = request.headers.get("X-School-Feature-Flags");
   const schoolCodeHeader = request.headers.get("X-School-Code");
 
   // --- Internal operator endpoints ---
@@ -114,7 +124,11 @@ export async function handleTenantRequest(
 
   if (url.pathname === "/internal/config" && request.method === "POST") {
     ensureSchema(sql);
-    const body = await readJsonBody<{ authModes?: unknown; status?: unknown }>(request);
+    const body = await readJsonBody<{
+      authModes?: unknown;
+      status?: unknown;
+      featureFlags?: unknown;
+    }>(request);
     if (!body) return noStoreJson({ error: "Invalid JSON body." }, 400);
     if (body.authModes !== undefined) {
       const parsedModes = normalizeAuthModes(body.authModes);
@@ -123,10 +137,89 @@ export async function handleTenantRequest(
       }
       setMeta(sql, "auth_modes_json", JSON.stringify(parsedModes));
     }
+    if (body.featureFlags !== undefined) {
+      setMeta(sql, "feature_flags_json", JSON.stringify(normalizeFeatureFlags(body.featureFlags)));
+    }
     if (typeof body.status === "string") {
       setMeta(sql, "status", body.status);
     }
-    return noStoreJson({ ok: true, authModes: readAuthModes(sql) });
+    return noStoreJson({
+      ok: true,
+      authModes: readAuthModes(sql),
+      featureFlags: readFeatureFlags(sql),
+    });
+  }
+
+  if (url.pathname === "/internal/diagnostics" && request.method === "GET") {
+    ensureSchema(sql);
+    const now = Date.now();
+    const expectedTables = [
+      "school_meta",
+      "staff_users",
+      "classes",
+      "pupils",
+      "roster_vault",
+      "attempt_batches",
+      "pupil_skill_rollup",
+      "spelling_schedules",
+      "pupil_farm",
+      "pupil_prefs",
+      "pupil_mtc_facts",
+      "pupil_review_items",
+      "class_assignments",
+      "spelling_error_patterns",
+      "school_audit_log",
+    ];
+    const existingRows = sql
+      .exec<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .toArray();
+    const existingSet = new Set(existingRows.map((r) => r.name));
+    const missingTables = expectedTables.filter((t) => !existingSet.has(t));
+
+    const tableCounts: Record<string, number> = {
+      staffUsers: countTable(sql, "SELECT COUNT(*) AS cnt FROM staff_users"),
+      classes: countTable(sql, "SELECT COUNT(*) AS cnt FROM classes WHERE archived = 0"),
+      pupils: countTable(sql, "SELECT COUNT(*) AS cnt FROM pupils WHERE active = 1"),
+      attemptBatches: countTable(sql, "SELECT COUNT(*) AS cnt FROM attempt_batches"),
+      rosterVault: countTable(sql, "SELECT COUNT(*) AS cnt FROM roster_vault"),
+      spellingSchedules: countTable(sql, "SELECT COUNT(*) AS cnt FROM spelling_schedules WHERE archived = 0"),
+      auditEntries: countTable(sql, "SELECT COUNT(*) AS cnt FROM school_audit_log"),
+    };
+    const activeLockouts = countTable(
+      sql,
+      "SELECT COUNT(*) AS cnt FROM pupils WHERE active = 1 AND locked_until > ?",
+      now
+    );
+    const ssoPolicy = readSsoPolicy(sql);
+    const recentAuditRows = sql
+      .exec<{ action: string; actor_type: string; created_at: number }>(
+        "SELECT action, actor_type, created_at FROM school_audit_log ORDER BY created_at DESC LIMIT 10"
+      )
+      .toArray();
+
+    const diagnostics: TenantDiagnostics = {
+      code: getMeta(sql, "code") ?? "",
+      checkedAt: now,
+      schemaOk: missingTables.length === 0,
+      missingTables,
+      tableCounts,
+      activeLockouts,
+      dpaAccepted: getMeta(sql, "dpa_accepted_at") !== null,
+      dpaVersion: getMeta(sql, "dpa_version"),
+      ssoConfigured: {
+        entraTenantId: Boolean(ssoPolicy.entraTenantId),
+        googleHostedDomain: Boolean(ssoPolicy.googleHostedDomain),
+        allowedDomainCount: ssoPolicy.allowedDomains.length,
+      },
+      authModes: readAuthModes(sql, authModesHeader),
+      featureFlags: readFeatureFlags(sql, featureFlagsHeader),
+      recentAuditActions: recentAuditRows.map((r) => ({
+        action: r.action,
+        actorType: r.actor_type,
+        createdAt: Number(r.created_at),
+      })),
+    };
+    return noStoreJson(diagnostics);
   }
 
   if (url.pathname === "/internal/summary" && request.method === "GET") {
@@ -244,6 +337,7 @@ export async function handleTenantRequest(
       initialized: getMeta(sql, "initialized_at") !== null,
       dpaAccepted: getMeta(sql, "dpa_accepted_at") !== null,
       authModes: readAuthModes(sql, authModesHeader),
+      featureFlags: readFeatureFlags(sql, featureFlagsHeader),
       schoolName: settings.schoolName,
       ...logoMeta,
     });
@@ -254,11 +348,22 @@ export async function handleTenantRequest(
     return handleSchoolLogoGet(sql);
   }
 
-  // --- Pupil farmyard (strictly school-tenant only) ---
+  // --- Pupil farmyard (strictly school-tenant only, gated by featureFlags.farm) ---
   if (url.pathname.startsWith("/api/school/pupil/farm")) {
     ensureSchema(sql);
+    const flags = readFeatureFlags(sql, featureFlagsHeader);
+    if (!flags.farm) {
+      return noStoreJson({ error: "Farmyard rewards are disabled for this school." }, 403);
+    }
     const farmRes = await handleFarmRequest(request, url, sql, isSecure);
     if (farmRes) return farmRes;
+  }
+
+  // --- Pupil anonymized spelling error patterns (Wave 3.5) ---
+  if (url.pathname === "/api/school/pupil/spelling-patterns") {
+    ensureSchema(sql);
+    const patRes = await handlePupilSpellingPatterns(request, url, sql, isSecure);
+    if (patRes) return patRes;
   }
 
   // --- Pupil rewards, sticker book, cosmetics & private skill map (#6, #7, #19) ---
@@ -525,6 +630,7 @@ export async function handleTenantRequest(
           dpaAccepted: getMeta(sql, "dpa_accepted_at") !== null,
           dpaVersion: getMeta(sql, "dpa_version") ?? DPA_CURRENT_VERSION,
           authModes: readAuthModes(sql, authModesHeader),
+          featureFlags: readFeatureFlags(sql, featureFlagsHeader),
           hasRosterVault: countTable(sql, "SELECT COUNT(*) AS cnt FROM roster_vault") > 0,
         },
       });
@@ -789,6 +895,15 @@ export async function handleTenantRequest(
 
     const spellingsRes = await handleSpellingsRequest(request, url, sql, staff);
     if (spellingsRes) return spellingsRes;
+
+    const spellPatRes = handleStaffSpellingPatterns(request, url, sql, staff);
+    if (spellPatRes) return spellPatRes;
+
+    const assignmentsRes = await handleAssignmentsRequest(request, url, sql, staff);
+    if (assignmentsRes) return assignmentsRes;
+
+    const sltRes = handleSltReportRequest(request, url, sql, staff);
+    if (sltRes) return sltRes;
 
     const focusRes = await handleFocusRequest(request, url, sql, staff);
     if (focusRes) return focusRes;

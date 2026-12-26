@@ -1,3 +1,10 @@
+import { evaluatePilotHealth } from "../../src/admin/pilotHealth";
+import {
+  mergeFeatureFlags,
+  normalizeFeatureFlags,
+  parseFeatureFlagsJson,
+  type FeatureFlags,
+} from "../../src/school/featureFlags";
 import {
   ALL_STAFF_AUTH_MODES,
   buildSchoolOrigin,
@@ -7,6 +14,7 @@ import {
   type SchoolStatus,
   type StaffAuthMode,
 } from "../../src/school/tenantHost";
+import { handleMatsAndDiagnostics, listSerializedMats } from "./matsAndDiagnostics";
 import type {
   AuditLogRow,
   RegistrySchoolRow,
@@ -45,6 +53,10 @@ interface SerializedSchool {
   updatedAt: number;
   deleteAfter: number | null;
   portalUrl: string;
+  matId: string | null;
+  displayName: string | null;
+  pilotExpiresAt: number | null;
+  featureFlags: FeatureFlags;
 }
 
 const VALID_MUTABLE_STATUSES = new Set<SchoolStatus>(["pilot", "active", "suspended"]);
@@ -80,6 +92,10 @@ function serializeSchool(row: RegistrySchoolRow): SerializedSchool {
     updatedAt: row.updated_at,
     deleteAfter: row.delete_after,
     portalUrl: buildSchoolOrigin(row.code),
+    matId: row.mat_id ?? null,
+    displayName: row.display_name ?? null,
+    pilotExpiresAt: row.pilot_expires_at ?? null,
+    featureFlags: parseFeatureFlagsJson(row.feature_flags_json),
   };
 }
 
@@ -264,6 +280,15 @@ export async function handleAdminRequest(
     });
   }
 
+  const matDiagRes = await handleMatsAndDiagnostics(
+    request,
+    apiPath,
+    actorEmail,
+    env,
+    writeAudit
+  );
+  if (matDiagRes) return matDiagRes;
+
   if (apiPath === "/api/admin/overview" && request.method === "GET") {
     const publicPromise = env.getPublicMetricsStub
       ? env
@@ -283,10 +308,16 @@ export async function handleAdminRequest(
       : Promise.resolve(null);
 
     const schoolsPromise = env.SCHOOLS_REGISTRY.prepare(
-      "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after FROM schools ORDER BY created_at DESC"
+      "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after, mat_id, display_name, pilot_expires_at, feature_flags_json FROM schools ORDER BY created_at DESC"
     ).all<RegistrySchoolRow>();
 
-    const [publicMetrics, schoolsResult] = await Promise.all([publicPromise, schoolsPromise]);
+    const matsPromise = listSerializedMats(env.SCHOOLS_REGISTRY);
+
+    const [publicMetrics, schoolsResult, matsList] = await Promise.all([
+      publicPromise,
+      schoolsPromise,
+      matsPromise,
+    ]);
     const rows = schoolsResult.results;
 
     let activeCount = 0;
@@ -338,6 +369,18 @@ export async function handleAdminRequest(
       schoolQuestionsTotal += totalQuestions;
       if (hasRosterVault) vaultsConfigured += 1;
 
+      const pilotExpiresAt = row.pilot_expires_at ?? null;
+      const health = evaluatePilotHealth({
+        status: row.status,
+        reachable: summary !== null,
+        dpaAccepted: row.dpa_accepted_at !== null,
+        hasRosterVault,
+        activePupilCount,
+        activePupils7d,
+        rounds7d,
+        pilotExpiresAt,
+      });
+
       return {
         code: row.code,
         status: row.status,
@@ -353,10 +396,31 @@ export async function handleAdminRequest(
         totalQuestions,
         hasRosterVault,
         reachable: summary !== null,
+        matId: row.mat_id ?? null,
+        displayName: row.display_name ?? null,
+        pilotExpiresAt,
+        featureFlags: parseFeatureFlagsJson(row.feature_flags_json),
+        health,
       };
     });
 
     schoolBreakdown.sort((a, b) => b.activePupilCount - a.activePupilCount);
+
+    const matRollup = matsList.map((mat) => {
+      const members = schoolBreakdown.filter((s) => s.matId === mat.id);
+      return {
+        ...mat,
+        schoolCount: members.length,
+        activePupilCount: members.reduce((sum, s) => sum + s.activePupilCount, 0),
+        activePupils7d: members.reduce((sum, s) => sum + s.activePupils7d, 0),
+        rounds7d: members.reduce((sum, s) => sum + s.rounds7d, 0),
+        atRiskCount: members.filter((s) => s.health.level === "at_risk").length,
+        attentionCount: members.filter((s) => s.health.level === "attention").length,
+      };
+    });
+
+    const atRiskSchools = schoolBreakdown.filter((s) => s.health.level === "at_risk").length;
+    const attentionSchools = schoolBreakdown.filter((s) => s.health.level === "attention").length;
 
     return noStoreJson({
       publicMetrics,
@@ -375,7 +439,10 @@ export async function handleAdminRequest(
         schoolRounds7d,
         schoolQuestionsTotal,
         vaultsConfigured,
+        atRiskSchools,
+        attentionSchools,
       },
+      mats: matRollup,
       schools: schoolBreakdown,
       updatedAt: Date.now(),
     });
@@ -408,16 +475,18 @@ export async function handleAdminRequest(
   }
 
   if (apiPath === "/api/admin/schools" && request.method === "GET") {
-    const [schoolsResult, auditResult] = await Promise.all([
+    const [schoolsResult, auditResult, mats] = await Promise.all([
       env.SCHOOLS_REGISTRY.prepare(
-        "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after FROM schools ORDER BY created_at DESC"
+        "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after, mat_id, display_name, pilot_expires_at, feature_flags_json FROM schools ORDER BY created_at DESC"
       ).all<RegistrySchoolRow>(),
       env.SCHOOLS_REGISTRY.prepare(
         "SELECT id, actor_email, action, school_code, details_json, created_at FROM admin_audit_log ORDER BY created_at DESC LIMIT 50"
       ).all<AuditLogRow>(),
+      listSerializedMats(env.SCHOOLS_REGISTRY),
     ]);
     return noStoreJson({
       schools: schoolsResult.results.map(serializeSchool),
+      mats,
       auditLog: auditResult.results,
     });
   }
@@ -428,6 +497,10 @@ export async function handleAdminRequest(
       status?: unknown;
       authModes?: unknown;
       maxPupils?: unknown;
+      matId?: unknown;
+      displayName?: unknown;
+      pilotExpiresAt?: unknown;
+      featureFlags?: unknown;
     } = {};
     try {
       body = (await request.json()) as typeof body;
@@ -487,11 +560,36 @@ export async function handleAdminRequest(
       }
     }
 
+    const matId =
+      typeof body.matId === "string" && body.matId.trim() ? body.matId.trim() : null;
+    const displayName =
+      typeof body.displayName === "string" && body.displayName.trim()
+        ? body.displayName.trim().slice(0, 100)
+        : null;
+    const pilotExpiresAt =
+      body.pilotExpiresAt !== undefined && body.pilotExpiresAt !== null && body.pilotExpiresAt !== ""
+        ? Number.isFinite(Number(body.pilotExpiresAt))
+          ? Math.trunc(Number(body.pilotExpiresAt))
+          : null
+        : null;
+    const featureFlags = normalizeFeatureFlags(body.featureFlags);
+
     const now = Date.now();
     await env.SCHOOLS_REGISTRY.prepare(
-      "INSERT INTO schools (code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after) VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?, NULL)"
+      "INSERT INTO schools (code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after, mat_id, display_name, pilot_expires_at, feature_flags_json) VALUES (?, ?, ?, ?, NULL, NULL, NULL, ?, ?, NULL, ?, ?, ?, ?)"
     )
-      .bind(code, requestedStatus, JSON.stringify(authModes), maxPupilsRaw, now, now)
+      .bind(
+        code,
+        requestedStatus,
+        JSON.stringify(authModes),
+        maxPupilsRaw,
+        now,
+        now,
+        matId,
+        displayName,
+        pilotExpiresAt,
+        JSON.stringify(featureFlags)
+      )
       .run();
 
     const stub = env.getTenantStub(code);
@@ -528,6 +626,10 @@ export async function handleAdminRequest(
       updatedAt: now,
       deleteAfter: null,
       portalUrl,
+      matId,
+      displayName,
+      pilotExpiresAt,
+      featureFlags,
     };
 
     return noStoreJson(
@@ -732,7 +834,7 @@ export async function handleAdminRequest(
   if (schoolMatch && request.method === "PATCH") {
     const code = schoolMatch[1];
     const existing = await env.SCHOOLS_REGISTRY.prepare(
-      "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after FROM schools WHERE code = ?"
+      "SELECT code, status, auth_modes_json, max_pupils, dpa_version, dpa_accepted_at, dpa_accepted_by, created_at, updated_at, delete_after, mat_id, display_name, pilot_expires_at, feature_flags_json FROM schools WHERE code = ?"
     )
       .bind(code)
       .first<RegistrySchoolRow>();
@@ -744,6 +846,10 @@ export async function handleAdminRequest(
       status?: unknown;
       authModes?: unknown;
       maxPupils?: unknown;
+      matId?: unknown;
+      displayName?: unknown;
+      pilotExpiresAt?: unknown;
+      featureFlags?: unknown;
     } = {};
     try {
       body = (await request.json()) as typeof body;
@@ -779,11 +885,52 @@ export async function handleAdminRequest(
       nextMaxPupils = n;
     }
 
+    let nextMatId = existing.mat_id ?? null;
+    if (body.matId !== undefined) {
+      nextMatId =
+        typeof body.matId === "string" && body.matId.trim() ? body.matId.trim() : null;
+    }
+    let nextDisplayName = existing.display_name ?? null;
+    if (body.displayName !== undefined) {
+      nextDisplayName =
+        typeof body.displayName === "string" && body.displayName.trim()
+          ? body.displayName.trim().slice(0, 100)
+          : null;
+    }
+    let nextPilotExpiresAt = existing.pilot_expires_at ?? null;
+    if (body.pilotExpiresAt !== undefined) {
+      if (body.pilotExpiresAt === null || body.pilotExpiresAt === "") {
+        nextPilotExpiresAt = null;
+      } else {
+        const n = Number(body.pilotExpiresAt);
+        if (!Number.isFinite(n) || n < 0) {
+          return noStoreJson({ error: "Invalid pilotExpiresAt timestamp." }, 400);
+        }
+        nextPilotExpiresAt = Math.trunc(n);
+      }
+    }
+    let nextFeatureFlags: FeatureFlags = parseFeatureFlagsJson(existing.feature_flags_json);
+    const hasFeatureFlagsUpdate = body.featureFlags !== undefined;
+    if (hasFeatureFlagsUpdate) {
+      nextFeatureFlags = mergeFeatureFlags(nextFeatureFlags, body.featureFlags);
+    }
+    const nextFeatureFlagsJson = JSON.stringify(nextFeatureFlags);
+
     const updatedAt = Date.now();
     await env.SCHOOLS_REGISTRY.prepare(
-      "UPDATE schools SET status = ?, auth_modes_json = ?, max_pupils = ?, updated_at = ? WHERE code = ?"
+      "UPDATE schools SET status = ?, auth_modes_json = ?, max_pupils = ?, mat_id = ?, display_name = ?, pilot_expires_at = ?, feature_flags_json = ?, updated_at = ? WHERE code = ?"
     )
-      .bind(nextStatus, nextAuthModesJson, nextMaxPupils, updatedAt, code)
+      .bind(
+        nextStatus,
+        nextAuthModesJson,
+        nextMaxPupils,
+        nextMatId,
+        nextDisplayName,
+        nextPilotExpiresAt,
+        nextFeatureFlagsJson,
+        updatedAt,
+        code
+      )
       .run();
 
     if (nextStatus === "active") {
@@ -801,6 +948,7 @@ export async function handleAdminRequest(
       body: JSON.stringify({
         status: nextStatus,
         ...(nextAuthModesParsed ? { authModes: nextAuthModesParsed } : {}),
+        ...(hasFeatureFlagsUpdate ? { featureFlags: nextFeatureFlags } : {}),
       }),
     });
 
@@ -808,6 +956,9 @@ export async function handleAdminRequest(
       status: nextStatus,
       ...(nextAuthModesParsed ? { authModes: nextAuthModesParsed } : {}),
       maxPupils: nextMaxPupils,
+      ...(body.matId !== undefined ? { matId: nextMatId } : {}),
+      ...(body.pilotExpiresAt !== undefined ? { pilotExpiresAt: nextPilotExpiresAt } : {}),
+      ...(hasFeatureFlagsUpdate ? { featureFlags: nextFeatureFlags } : {}),
     });
 
     const updatedRow: RegistrySchoolRow = {
@@ -815,6 +966,10 @@ export async function handleAdminRequest(
       status: nextStatus,
       auth_modes_json: nextAuthModesJson,
       max_pupils: nextMaxPupils,
+      mat_id: nextMatId,
+      display_name: nextDisplayName,
+      pilot_expires_at: nextPilotExpiresAt,
+      feature_flags_json: nextFeatureFlagsJson,
       updated_at: updatedAt,
     };
     return noStoreJson({ school: serializeSchool(updatedRow) });

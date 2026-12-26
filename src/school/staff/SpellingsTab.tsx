@@ -14,6 +14,7 @@ import {
   type ClassRecord,
   type HolidayBlock,
   type SchoolSettings,
+  type SpellingPatternsResponse,
   type SpellingScheduleItem,
   type SpellingScheduleRecord,
 } from "./api";
@@ -21,6 +22,7 @@ import {
 interface SpellingsTabProps {
   classes: ClassRecord[];
   role: "admin" | "slt" | "teacher";
+  spellingInsightsEnabled?: boolean;
   onOpenSettings: () => void;
 }
 
@@ -125,7 +127,12 @@ function itemsToWordEntries(items: readonly SpellingScheduleItem[], year: number
   }));
 }
 
-export function SpellingsTab({ classes, role, onOpenSettings }: SpellingsTabProps) {
+export function SpellingsTab({
+  classes,
+  role,
+  spellingInsightsEnabled = true,
+  onOpenSettings,
+}: SpellingsTabProps) {
   const canAllYears = role === "admin" || role === "slt";
   const availableYears = useMemo(() => {
     if (canAllYears) return [0, 1, 2, 3, 4, 5, 6];
@@ -149,6 +156,21 @@ export function SpellingsTab({ classes, role, onOpenSettings }: SpellingsTabProp
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [patternsData, setPatternsData] = useState<SpellingPatternsResponse | null>(null);
+
+  useEffect(() => {
+    if (!spellingInsightsEnabled) {
+      setPatternsData(null);
+      return;
+    }
+    staffApi
+      .getSpellingPatterns({
+        classId: selectedClassId || undefined,
+        days: 30,
+      })
+      .then((res) => setPatternsData(res))
+      .catch(() => setPatternsData(null));
+  }, [selectedClassId, spellingInsightsEnabled]);
 
   // Week editor modal
   const [editingWeekIso, setEditingWeekIso] = useState<string | null>(null);
@@ -752,6 +774,49 @@ export function SpellingsTab({ classes, role, onOpenSettings }: SpellingsTabProp
           customTitle={`${printSchedule.title} (${formatWeekRange(printSchedule.weekStartIso)})`}
           onClose={() => setPrintSchedule(null)}
         />
+      )}
+
+      {spellingInsightsEnabled && patternsData && (
+        <section className="panel" style={{ marginTop: "1rem" }}>
+          <div className="panel-header">
+            <h3 className="panel-title">Class Spelling Error Patterns (30 Days)</h3>
+            <span className="muted" style={{ fontSize: "0.82rem" }}>
+              {patternsData.totalErrors} anonymized pattern(s) · zero raw pupil text stored
+            </span>
+          </div>
+          {patternsData.patterns.length === 0 ? (
+            <p className="muted">
+              Patterns appear automatically once pupils complete Spelling rounds using the on-screen keyboard.
+            </p>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Pattern</th>
+                    <th>Count</th>
+                    <th>Share</th>
+                    <th>Avg Backspaces</th>
+                    <th>Pupils</th>
+                    <th>Teaching Focus</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {patternsData.patterns.slice(0, 6).map((p) => (
+                    <tr key={p.patternKey}>
+                      <td><strong>{p.label}</strong></td>
+                      <td>{p.count}</td>
+                      <td>{p.sharePct}%</td>
+                      <td>{p.avgBackspaces}</td>
+                      <td>{p.affectedPupils}</td>
+                      <td className="muted" style={{ fontSize: "0.82rem" }}>{p.tip}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       )}
 
       {/* Keep HALF_TERMS referenced cleanly for half-term metadata display */}

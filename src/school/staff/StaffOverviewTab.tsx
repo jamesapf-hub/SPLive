@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { staffApi, type SchoolOverviewResponse } from "./api";
+import { staffApi, type SchoolOverviewResponse, type StaffRole } from "./api";
+import { SltReportModal } from "./SltReportModal";
 
 interface StaffOverviewTabProps {
+  role?: StaffRole;
   onOpenHeatmap: () => void;
   onOpenPupils: () => void;
 }
@@ -30,10 +32,11 @@ function formatShortDay(isoDay: string): string {
   return `${parts[2]}/${parts[1]}`;
 }
 
-export function StaffOverviewTab({ onOpenHeatmap, onOpenPupils }: StaffOverviewTabProps) {
+export function StaffOverviewTab({ role, onOpenHeatmap, onOpenPupils }: StaffOverviewTabProps) {
   const [data, setData] = useState<SchoolOverviewResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [showSltReport, setShowSltReport] = useState(false);
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -94,6 +97,15 @@ export function StaffOverviewTab({ onOpenHeatmap, onOpenPupils }: StaffOverviewT
             </p>
           </div>
           <div className="action-group">
+            {(role === "admin" || role === "slt") && (
+              <button
+                type="button"
+                className="btn btn--secondary btn--sm"
+                onClick={() => setShowSltReport(true)}
+              >
+                SLT / Ofsted Report
+              </button>
+            )}
             <button type="button" className="btn btn--secondary btn--sm" onClick={onOpenPupils}>
               Classes &amp; Pupils
             </button>
@@ -245,6 +257,8 @@ export function StaffOverviewTab({ onOpenHeatmap, onOpenPupils }: StaffOverviewT
           </div>
         )}
       </section>
+      {/* Keep modal mounted cleanly inside overview */}
+      {showSltReport && <SltReportModal onClose={() => setShowSltReport(false)} />}
     </div>
   );
 }

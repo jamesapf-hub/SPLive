@@ -4,7 +4,12 @@ import { recordLocalMastery } from "../../shared/localMastery";
 import { A11yBar } from "../../shared/A11yBar";
 import { PageHeader } from "../../shared/PageHeader";
 import { QuizResultsView } from "../../shared/QuizResultsView";
+import { useSchoolFeatureFlags } from "../../shared/schoolFlags";
+import { Scratchpad } from "../../shared/Scratchpad";
 import { StartActionBar } from "../../shared/StartActionBar";
+import { parseCustomPracticeFromSearch } from "../../shared/customPractice";
+import { WorkedExampleModal } from "../components/WorkedExampleModal";
+import { buildWorkedExample, type WorkedExampleSpec } from "../components/workedExampleEngine";
 import { copyShareUrl } from "../../shared/shareLink";
 import { WorksheetModal } from "../../shared/WorksheetModal";
 import {
@@ -41,7 +46,15 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
   const theme = YEAR_THEME[year];
   const topics = YEAR_MATHS_TOPICS[year];
   const [phase, setPhase] = useState<"start" | "active" | "results">("start");
-  const [topic, setTopic] = useState("mixed");
+  const [topic, setTopic] = useState(() => {
+    if (typeof window === "undefined") return "mixed";
+    const parsed = parseCustomPracticeFromSearch(window.location.search);
+    if (parsed.topic && topics.some((t) => t.id === parsed.topic)) return parsed.topic;
+    return "mixed";
+  });
+  const [showPad, setShowPad] = useState(false);
+  const featureFlags = useSchoolFeatureFlags();
+  const [workedSpec, setWorkedSpec] = useState<WorkedExampleSpec | null>(null);
   const [quickQs, setQuickQs] = useState<QuickMathsQuestion[]>([]);
   const [y5Qs, setY5Qs] = useState<Y6Question[]>([]);
   const [index, setIndex] = useState(0);
@@ -305,6 +318,16 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
               Q{index + 1}/{total}
             </span>
             <div className="top-right">
+              {year >= 3 && (
+                <button
+                  type="button"
+                  className={`sub-chip${showPad ? " sub-chip--active" : ""}`}
+                  aria-pressed={showPad}
+                  onClick={() => setShowPad((v) => !v)}
+                >
+                  ✎ Working
+                </button>
+              )}
               {(a11y.readAloud || year <= 2) && (
                 <button
                   type="button"
@@ -342,6 +365,7 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                   </div>
                 )}
               </div>
+              {year >= 3 && showPad && featureFlags.scratchpad && <Scratchpad resetKey={qQuick.id} />}
             </div>
 
             <div className="y6-q-right">
@@ -426,6 +450,19 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
                         </span>
                       </div>
                       <p className="y6-explanation">{checked.hint}</p>
+                      {featureFlags.workedExamples && (() => {
+                        const spec = buildWorkedExample(qQuick.prompt, qQuick.answer, checked.hint);
+                        if (!spec) return null;
+                        return (
+                          <button
+                            type="button"
+                            className="sub-chip worked-trigger-btn"
+                            onClick={() => setWorkedSpec(spec)}
+                          >
+                            Show me how
+                          </button>
+                        );
+                      })()}
                     </div>
                   )}
 
@@ -488,6 +525,9 @@ export function YearBaseMathsApp({ year, onExit }: YearBaseMathsAppProps) {
           />
         );
       })()}
+      {workedSpec && (
+        <WorkedExampleModal spec={workedSpec} onClose={() => setWorkedSpec(null)} />
+      )}
     </main>
   );
 }

@@ -22,6 +22,7 @@ if (rootEl) {
         title="Words"
         ariaLabel="Words year groups"
         items={ENGLISH_HUB_ITEMS}
+        customLinkSubject="words"
       />
     </StrictMode>
   );

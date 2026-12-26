@@ -9,6 +9,8 @@ import { A11yBar } from "../../shared/A11yBar";
 import { IconTileGrid } from "../../shared/IconTileGrid";
 import { PageHeader } from "../../shared/PageHeader";
 import { QuizResultsView } from "../../shared/QuizResultsView";
+import { useSchoolFeatureFlags } from "../../shared/schoolFlags";
+import { Scratchpad } from "../../shared/Scratchpad";
 import type { TileIconName } from "../../shared/TileIcon";
 import { loadA11yPrefs, speakQuestionText, type A11yPrefs } from "../../shared/a11y";
 import { recordSkillBatch } from "../../shared/schoolSession";
@@ -60,6 +62,8 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
   const [selectedReadIdx, setSelectedReadIdx] = useState<number | null>(null);
   const [checked, setChecked] = useState<boolean | null>(null);
   const [rows, setRows] = useState<ScoreRow[]>([]);
+  const featureFlags = useSchoolFeatureFlags();
+  const [showPad, setShowPad] = useState(false);
 
   const paperMeta = KS1_SAT_PAPERS.find((p) => p.id === paperId) ?? KS1_SAT_PAPERS[0];
   const isExamActive = phase === "active" && timed;
@@ -307,6 +311,16 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
               {timed ? ` • ${fmtClock(remainingSec)}` : ""}
             </span>
             <div className="top-right">
+              {qMaths && (
+                <button
+                  type="button"
+                  className={`sub-chip${showPad ? " sub-chip--active" : ""}`}
+                  aria-pressed={showPad}
+                  onClick={() => setShowPad((v) => !v)}
+                >
+                  ✎ Working
+                </button>
+              )}
               {(qMaths || qGps || curReadQ) && (
                 <button
                   type="button"
@@ -352,6 +366,7 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
                       </div>
                     )}
                   </div>
+                  {showPad && featureFlags.scratchpad && <Scratchpad resetKey={qMaths.id} examLook={isExamActive} />}
                 </div>
 
                 <div className="y6-q-right">

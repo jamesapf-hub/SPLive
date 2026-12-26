@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSchoolFeatureFlags } from "../shared/schoolFlags";
 import { ElevenPlusApp } from "../elevenplus/ElevenPlusApp";
 import { A11yBar } from "../shared/A11yBar";
 import { IconTileGrid, type IconTileItem } from "../shared/IconTileGrid";
@@ -86,6 +87,7 @@ export function ExploreApp({
   onExit,
   yearCurriculum,
 }: ExploreAppProps = {}) {
+  const featureFlags = useSchoolFeatureFlags();
   const schoolMap = useSchoolCurriculumMap();
   const [urlYear] = useState<SchoolYear | null>(() =>
     initialYear !== undefined ? initialYear : readInitialYear()
@@ -262,7 +264,7 @@ export function ExploreApp({
     };
   });
 
-  if (activeCurriculum.elevenPlusEnabled) {
+  if (activeCurriculum.elevenPlusEnabled && featureFlags.elevenPlus) {
     tileItems.push({
       id: "elevenplus",
       icon: "puzzle",

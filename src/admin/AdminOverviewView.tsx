@@ -157,6 +157,8 @@ export function AdminOverviewView({
             <span className="admin-kpi-value">{formatNum(net.schoolsTotal)}</span>
             <span className="admin-kpi-sub">
               {net.schoolsActive} active · {net.schoolsPilot} pilot · {net.schoolsSuspended} suspended
+              {(net.atRiskSchools ?? 0) > 0 ? ` · ${net.atRiskSchools} at risk` : ""}
+              {(net.attentionSchools ?? 0) > 0 ? ` · ${net.attentionSchools} attention` : ""}
             </span>
           </div>
           <div className="admin-kpi">
@@ -183,6 +185,50 @@ export function AdminOverviewView({
         </div>
       </div>
 
+      {/* Section 2b: MAT Roll-Up (if any MATs exist) */}
+      {overview.mats && overview.mats.length > 0 && (
+        <div className="admin-ov-band admin-ov-band--flush">
+          <div className="admin-ov-head admin-ov-head--padded">
+            <h2 className="admin-ov-title">MAT Roll-Up</h2>
+            <span className="admin-ov-note">{overview.mats.length} trust(s)</span>
+          </div>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>Trust</th>
+                  <th>Schools</th>
+                  <th>Pupils</th>
+                  <th>Active 7d</th>
+                  <th>Rounds 7d</th>
+                  <th>Health</th>
+                </tr>
+              </thead>
+              <tbody>
+                {overview.mats.map((m) => (
+                  <tr key={m.id}>
+                    <td><strong>{m.name}</strong></td>
+                    <td className="admin-mono-cell">{m.schoolCount}</td>
+                    <td className="admin-mono-cell">{formatNum(m.activePupilCount)}</td>
+                    <td className="admin-mono-cell">{formatNum(m.activePupils7d)}</td>
+                    <td className="admin-mono-cell">{formatNum(m.rounds7d)}</td>
+                    <td>
+                      {m.atRiskCount > 0 ? (
+                        <span className="admin-badge admin-badge--suspended">{m.atRiskCount} at risk</span>
+                      ) : m.attentionCount > 0 ? (
+                        <span className="admin-badge admin-badge--pilot">{m.attentionCount} attention</span>
+                      ) : (
+                        <span className="admin-badge admin-badge--active">Healthy</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Section 3: Schools Snapshot Table */}
       <div className="admin-ov-band admin-ov-band--flush">
         <div className="admin-ov-head admin-ov-head--padded">
@@ -199,6 +245,7 @@ export function AdminOverviewView({
                 <tr>
                   <th>Portal</th>
                   <th>Status</th>
+                  <th>Health</th>
                   <th>Students</th>
                   <th>Live</th>
                   <th>Active 7d</th>
@@ -218,13 +265,35 @@ export function AdminOverviewView({
                         target="_blank"
                         rel="noreferrer"
                       >
-                        learn-{row.code}.splive.uk
+                        {row.displayName ? `${row.displayName} (${row.code})` : `learn-${row.code}.splive.uk`}
                       </a>
                     </td>
                     <td>
                       <span className={`admin-badge admin-badge--${row.status}`}>
                         {row.status}
                       </span>
+                    </td>
+                    <td>
+                      {row.health ? (
+                        <span
+                          className={`admin-badge admin-badge--${
+                            row.health.level === "at_risk"
+                              ? "suspended"
+                              : row.health.level === "attention"
+                                ? "pilot"
+                                : "active"
+                          }`}
+                          title={row.health.reasons.join(" · ")}
+                        >
+                          {row.health.level === "at_risk"
+                            ? "At risk"
+                            : row.health.level === "attention"
+                              ? "Attention"
+                              : "Healthy"}
+                        </span>
+                      ) : (
+                        <span className="admin-muted">—</span>
+                      )}
                     </td>
                     <td className="admin-mono-cell">
                       {row.reachable ? formatNum(row.activePupilCount) : "—"}

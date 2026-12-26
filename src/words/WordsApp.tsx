@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { recordSkillBatch } from "../shared/schoolSession";
+import { isSchoolPortalHost, recordSkillBatch } from "../shared/schoolSession";
+import { useSchoolFeatureFlags } from "../shared/schoolFlags";
+import { classifySpellingPattern, type SpellingPatternKey } from "./lib/spellingPatterns";
 import { FridaySpellingsApp } from "./FridaySpellingsApp";
 import { PracticeCard, type CardFeedback } from "./components/PracticeCard";
 import { ResultsScreen } from "./components/ResultsScreen";
@@ -36,6 +38,7 @@ import {
   saveSoundEnabled,
 } from "./lib/storage";
 import { usePwa } from "../shared/usePwa";
+import { parseCustomPracticeFromSearch } from "../shared/customPractice";
 import { useVoice, type VoiceId } from "../shared/voice";
 
 type Phase = "select" | "practice" | "test" | "results";
@@ -59,7 +62,12 @@ export function WordsApp({ year, embedded = false, initialFridayList = null, onE
   );
   const [phase, setPhase] = useState<Phase>("select");
   const [sessionMode, setSessionMode] = useState<WordsSessionMode>("practice");
-  const [roundSize, setRoundSize] = useState<RoundSize>(10);
+  const [roundSize, setRoundSize] = useState<RoundSize>(() => {
+    if (typeof window === "undefined") return 10;
+    const parsed = parseCustomPracticeFromSearch(window.location.search);
+    if (parsed.count === 20) return 20;
+    return 10;
+  });
   const [practiceMode, setPracticeMode] = useState<PracticeMode>("standard");
   const [mastery, setMastery] = useState<MasteryStore>(() => loadMastery(year));
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => loadSoundEnabled());
@@ -75,7 +83,10 @@ export function WordsApp({ year, embedded = false, initialFridayList = null, onE
   const [attempts, setAttempts] = useState<WordAttempt[]>([]);
   const [recordedCurrent, setRecordedCurrent] = useState(false);
   const [isDictating, setIsDictating] = useState(false);
+  const featureFlags = useSchoolFeatureFlags();
   const reportedRef = useRef(false);
+  const wordBackspacesRef = useRef(0);
+  const patternQueueRef = useRef<Array<{ patternKey: SpellingPatternKey; backspaces: number }>>([]);
 
   useEffect(() => {
     if (phase !== "results") {
@@ -92,7 +103,17 @@ export function WordsApp({ year, embedded = false, initialFridayList = null, onE
       correct: attempts.filter((a) => a.correct).length,
       total: attempts.length,
     });
-  }, [phase, attempts, year, sessionMode]);
+    if (isSchoolPortalHost() && featureFlags.spellingInsights && patternQueueRef.current.length > 0) {
+      const items = patternQueueRef.current.slice(0, 30);
+      patternQueueRef.current = [];
+      void fetch("/api/school/pupil/spelling-patterns", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      }).catch(() => undefined);
+    }
+  }, [phase, attempts, year, sessionMode, featureFlags.spellingInsights]);
 
   const currentWord = roundWords[currentIndex];
 
@@ -198,6 +219,13 @@ export function WordsApp({ year, embedded = false, initialFridayList = null, onE
 
     if (!recordedCurrent) {
       const hintsUsed = revealedIndices.length;
+      if (!correct) {
+        patternQueueRef.current.push({
+          patternKey: classifySpellingPattern(currentWord.word, typed),
+          backspaces: wordBackspacesRef.current,
+        });
+      }
+      wordBackspacesRef.current = 0;
       setAttempts((prev) => [
         ...prev,
         {
@@ -249,6 +277,13 @@ export function WordsApp({ year, embedded = false, initialFridayList = null, onE
     setIsDictating(false);
 
     const correct = isSpellingCorrect(typed, currentWord.word);
+    if (!correct) {
+      patternQueueRef.current.push({
+        patternKey: classifySpellingPattern(currentWord.word, typed),
+        backspaces: wordBackspacesRef.current,
+      });
+    }
+    wordBackspacesRef.current = 0;
     setAttempts((prev) => [
       ...prev,
       {
@@ -366,6 +401,9 @@ export function WordsApp({ year, embedded = false, initialFridayList = null, onE
           allowPicture={year >= 3}
           onToggleShowPicture={() => setShowPicture((prev) => !prev)}
           onChangeTyped={setTyped}
+          onBackspace={() => {
+            wordBackspacesRef.current += 1;
+          }}
           onToggleSound={() => setSoundEnabled((prev) => !prev)}
           onSpeakWord={(slow = false) => speakWord(currentWord.word, slow)}
           onSpeakSentence={() => speakSentence(currentWord.id)}
@@ -386,6 +424,9 @@ export function WordsApp({ year, embedded = false, initialFridayList = null, onE
           isDictating={isDictating}
           soundEnabled={soundEnabled}
           onChangeTyped={setTyped}
+          onBackspace={() => {
+            wordBackspacesRef.current += 1;
+          }}
           onToggleSound={() => {
             setSoundEnabled((prev) => {
               if (prev) {

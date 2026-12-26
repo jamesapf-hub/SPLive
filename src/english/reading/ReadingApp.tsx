@@ -20,6 +20,7 @@ import {
   type ReadingPassage,
 } from "./passages";
 import { loadReadingProgress, recordReadingScore, type ReadingProgressStore } from "./storage";
+import { useSchoolFeatureFlags } from "../../shared/schoolFlags";
 import { ReadingSatsPaper } from "./ReadingSatsPaper";
 import { recordSkillBatch } from "../../shared/schoolSession";
 
@@ -71,6 +72,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
   const [yesNoVal, setYesNoVal] = useState<boolean | null>(null);
   const [checked, setChecked] = useState<boolean | null>(null);
   const [scores, setScores] = useState<Array<{ qPrompt: string; ok: boolean }>>([]);
+  const featureFlags = useSchoolFeatureFlags();
   const [satsMockMode, setSatsMockMode] = useState(false);
   const passageScrollRef = useRef<HTMLDivElement | HTMLParagraphElement | null>(null);
   const [hasMorePassage, setHasMorePassage] = useState(false);
@@ -313,7 +315,7 @@ export function ReadingApp({ year, embedded = false, onExit }: ReadingAppProps =
             <button type="button" className="sub-chip reading-surprise-btn" onClick={pickSurprise}>
               🎲 Surprise Me
             </button>
-            {activeYear === 6 && (
+            {activeYear === 6 && featureFlags.satsMocks && (
               <button
                 type="button"
                 className="sub-chip"

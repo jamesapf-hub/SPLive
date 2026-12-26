@@ -1694,3 +1694,207 @@ html.dark .staff-kpi-value--mint {
     gap: 10px;
   }
 }
+
+/* ============================================================================
+ * Wave 3 — CSV Import, Parents' Evening Slips, Assigned Tasks & SLT Report
+ * ============================================================================ */
+
+.w3-row-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.w3-select,
+.w3-input,
+.w3-textarea {
+  padding: 0.48rem 0.68rem;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-overlay);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.86rem;
+}
+
+.w3-textarea {
+  width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.w3-preview-box {
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-tint);
+}
+
+.w3-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+}
+
+.w3-assign-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-tint);
+}
+
+.w3-assign-form .w3-input:first-child {
+  flex: 1 1 220px;
+}
+
+.w3-slips-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.w3-slip-card {
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 14px 16px;
+  background: var(--surface-overlay);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.w3-slip-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.w3-slip-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+}
+
+.w3-slip-name {
+  margin: 2px 0;
+  font-size: 1.15rem;
+}
+
+.w3-slip-handle {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
+.w3-slip-qr {
+  border: 1px solid var(--hairline);
+  border-radius: 8px;
+  background: #fff;
+  padding: 3px;
+}
+
+.w3-slip-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.w3-slip-section {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-secondary);
+  margin-bottom: 4px;
+}
+
+.w3-slip-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.w3-slip-note {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-secondary);
+}
+
+.w3-slip-foot {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  border-top: 1px dashed var(--hairline);
+  padding-top: 6px;
+}
+
+.w3-slt-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.w3-slt-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.w3-slt-kpi {
+  padding: 0.8rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-tint);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.w3-slt-kpi span {
+  font-size: 0.76rem;
+  color: var(--ink-muted);
+  font-weight: 600;
+}
+
+.w3-slt-kpi strong {
+  font-size: 1.35rem;
+}
+
+.w3-slt-kpi small {
+  font-size: 0.76rem;
+  color: var(--ink-secondary);
+}
+
+.w3-slt-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.w3-slt-h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.92rem;
+}
+
+@media print {
+  .w3-slip-card {
+    border: 1px solid #94a3b8;
+    background: #fff;
+    color: #0f172a;
+    margin-bottom: 12px;
+  }
+  .w3-slip-card:nth-child(2n) {
+    page-break-after: always;
+    break-after: page;
+  }
+}

@@ -16,6 +16,7 @@ export function BlastHubPage() {
       title="5-Min Blast"
       ariaLabel="5-Min Blast year groups"
       items={BLAST_HUB_ITEMS}
+      customLinkSubject="blast"
     />
   );
 }

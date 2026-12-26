@@ -14,6 +14,7 @@ interface AdminSidebarProps {
   buildViewHref: (view: AdminView) => string;
   onNavigate: (view: AdminView) => void;
   schoolsCount: number;
+  matsCount: number;
   demosCount: number;
   auditCount: number;
   operatorEmail: string;
@@ -47,6 +48,17 @@ function SchoolIcon() {
       <path d="M5 21V9l7-5 7 5v12" />
       <path d="M9 21v-6h6v6" />
       <path d="M10 11h4" />
+    </svg>
+  );
+}
+
+function MatIcon() {
+  return (
+    <svg className="admin-nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="5" r="2.5" />
+      <circle cx="5.5" cy="18" r="2.5" />
+      <circle cx="18.5" cy="18" r="2.5" />
+      <path d="M12 7.5v4.5M12 12l-5 4M12 12l5 4" />
     </svg>
   );
 }
@@ -133,6 +145,7 @@ export function AdminSidebar({
   buildViewHref,
   onNavigate,
   schoolsCount,
+  matsCount,
   demosCount,
   auditCount,
   operatorEmail,
@@ -241,6 +254,22 @@ export function AdminSidebar({
               <>
                 <span className="admin-nav-label">Schools</span>
                 <span className="admin-nav-count">{schoolsCount}</span>
+              </>
+            )}
+          </a>
+
+          <a
+            href={buildViewHref("mats")}
+            className={`admin-nav-item${activeView === "mats" ? " admin-nav-item--active" : ""}`}
+            aria-current={activeView === "mats" ? "page" : undefined}
+            onClick={(e) => handleNavClick(e, "mats")}
+            title={collapsed ? "MATs" : undefined}
+          >
+            <MatIcon />
+            {!collapsed && (
+              <>
+                <span className="admin-nav-label">MATs</span>
+                <span className="admin-nav-count">{matsCount}</span>
               </>
             )}
           </a>

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  ABC_ROWS,
   QWERTY_ROWS,
+  VOWELS,
   applySpellingBackspace,
   applySpellingChar,
   extractExtraSpellingKeys,
@@ -32,6 +34,16 @@ describe("SpellingKeyboard helpers", () => {
     expect(applySpellingChar("abc", " ", 10, [" "])).toBe("abc ");
     expect(applySpellingChar("abc", "1", 10, ["'", "-", " "])).toBe("abc");
     expect(applySpellingChar("abcd", "e", 4)).toBe("abcd");
+  });
+
+  it("contains every letter a-z exactly once across ABC rows and highlights standard vowels", () => {
+    const flat = ABC_ROWS.flat();
+    expect(flat).toHaveLength(26);
+    expect(new Set(flat).size).toBe(26);
+    for (let code = 97; code <= 122; code += 1) {
+      expect(flat).toContain(String.fromCharCode(code));
+    }
+    expect(Array.from(VOWELS).sort()).toEqual(["a", "e", "i", "o", "u"]);
   });
 
   it("deletes one character cleanly on backspace", () => {

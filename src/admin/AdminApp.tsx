@@ -4,8 +4,12 @@ import {
   type StaffAuthMode,
 } from "../school/tenantHost";
 import { AdminDemoView } from "./AdminDemoView";
+import { AdminMatsView } from "./AdminMatsView";
 import { AdminOverviewView } from "./AdminOverviewView";
 import { AdminSidebar } from "./AdminSidebar";
+import { SchoolSettingsDrawer } from "./SchoolSettingsDrawer";
+import { TenantDiagnosticsModal } from "./TenantDiagnosticsModal";
+import { WelcomePackModal } from "./WelcomePackModal";
 import {
   AuditLogView,
   BreakGlassLoginView,
@@ -13,6 +17,7 @@ import {
   ProvisionSchoolView,
   SchoolsView,
 } from "./AdminViews";
+import type { FeatureFlagKey, FeatureFlags } from "../school/featureFlags";
 import {
   formatDateTime,
   formatDemoPackText,
@@ -22,6 +27,8 @@ import {
   type AuditEntry,
   type DemoCredentialsBanner,
   type DemoPackRecord,
+  type MatRecord,
+  type SchoolDiagnostics,
   type SchoolRecord,
   type SchoolSummary,
   type SetupLinkBanner,
@@ -35,6 +42,7 @@ const SIDEBAR_STORAGE_KEY = "splive_admin_sidebar_collapsed";
 const VIEW_TITLES: Record<AdminView, string> = {
   overview: "Overview",
   schools: "Schools",
+  mats: "MATs",
   demo: "Demo",
   new: "Provision School",
   audit: "Audit Log",
@@ -48,7 +56,11 @@ function readInitialRoute(): {
   const params = new URLSearchParams(window.location.search);
   const rawView = params.get("view");
   const view: AdminView =
-    rawView === "schools" || rawView === "demo" || rawView === "new" || rawView === "audit"
+    rawView === "schools" ||
+    rawView === "mats" ||
+    rawView === "demo" ||
+    rawView === "new" ||
+    rawView === "audit"
       ? rawView
       : "overview";
   const rawStatus = params.get("status");
@@ -165,6 +177,7 @@ export function AdminApp() {
   const [bgSubmitting, setBgSubmitting] = useState<boolean>(false);
 
   const [schools, setSchools] = useState<SchoolRecord[]>([]);
+  const [mats, setMats] = useState<MatRecord[]>([]);
   const [demos, setDemos] = useState<DemoPackRecord[]>([]);
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
   const [overview, setOverview] = useState<AdminOverviewData | null>(null);
@@ -180,10 +193,22 @@ export function AdminApp() {
 
   // Create form state
   const [newCode, setNewCode] = useState<string>("");
+  const [newDisplayName, setNewDisplayName] = useState<string>("");
+  const [newMatId, setNewMatId] = useState<string>("");
+  const [newPilotExpiry, setNewPilotExpiry] = useState<string>("");
   const [newStatus, setNewStatus] = useState<"pilot" | "active">("pilot");
   const [newMaxPupils, setNewMaxPupils] = useState<string>("600");
   const [newAuthModes, setNewAuthModes] = useState<StaffAuthMode[]>([...ALL_STAFF_AUTH_MODES]);
   const [creating, setCreating] = useState<boolean>(false);
+
+  // Wave 2 modals state
+  const [settingsSchool, setSettingsSchool] = useState<SchoolRecord | null>(null);
+  const [savingSettings, setSavingSettings] = useState<boolean>(false);
+  const [welcomeSchool, setWelcomeSchool] = useState<SchoolRecord | null>(null);
+  const [diagSchoolCode, setDiagSchoolCode] = useState<string | null>(null);
+  const [diagData, setDiagData] = useState<SchoolDiagnostics | null>(null);
+  const [diagLoading, setDiagLoading] = useState<boolean>(false);
+  const [diagError, setDiagError] = useState<string>("");
 
   // Support session state
   const [supportTarget, setSupportTarget] = useState<string | null>(null);
@@ -316,6 +341,7 @@ export function AdminApp() {
         };
         const listData = (await listRes.json()) as {
           schools: SchoolRecord[];
+          mats?: MatRecord[];
           auditLog: AuditEntry[];
         };
         const ovData = ovRes.ok ? ((await ovRes.json()) as AdminOverviewData) : null;
@@ -327,6 +353,7 @@ export function AdminApp() {
         setAuthMode(meData.authMode ?? "breakglass");
         setBreakGlassExpiresAt(meData.expiresAt ?? null);
         setSchools(listData.schools);
+        setMats(listData.mats ?? []);
         setAuditLog(listData.auditLog);
         setOverview(ovData);
         setDemos(demosData.demos);
@@ -349,6 +376,7 @@ export function AdminApp() {
       };
       const listData = (await listRes.json()) as {
         schools: SchoolRecord[];
+        mats?: MatRecord[];
         auditLog: AuditEntry[];
       };
       const ovData = ovRes.ok ? ((await ovRes.json()) as AdminOverviewData) : null;
@@ -359,6 +387,7 @@ export function AdminApp() {
       setAuthMode(meData.authMode ?? "access");
       setBreakGlassExpiresAt(meData.expiresAt ?? null);
       setSchools(listData.schools);
+      setMats(listData.mats ?? []);
       setAuditLog(listData.auditLog);
       setOverview(ovData);
       setDemos(demosData.demos);
@@ -434,6 +463,11 @@ export function AdminApp() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           code: newCode.trim() || undefined,
+          displayName: newDisplayName.trim() || undefined,
+          matId: newMatId || undefined,
+          pilotExpiresAt: newPilotExpiry
+            ? new Date(`${newPilotExpiry}T23:59:59Z`).getTime()
+            : undefined,
           status: newStatus,
           maxPupils: Number(newMaxPupils),
           authModes: newAuthModes,
@@ -451,6 +485,9 @@ export function AdminApp() {
         expiresAt: data.inviteExpiresAt,
       });
       setNewCode("");
+      setNewDisplayName("");
+      setNewMatId("");
+      setNewPilotExpiry("");
       navigateView("schools", "all");
       await loadData();
     } catch (err) {
@@ -494,6 +531,92 @@ export function AdminApp() {
     } finally {
       setBusyCode("");
     }
+  }
+
+  async function handleSaveSchoolSettings(
+    code: string,
+    payload: {
+      displayName: string | null;
+      matId: string | null;
+      pilotExpiresAt: number | null;
+      featureFlags: FeatureFlags;
+    }
+  ) {
+    setSavingSettings(true);
+    setError("");
+    try {
+      const res = await fetch(`${apiBase}/schools/${code}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error(await readErrorMessage(res));
+      setSettingsSchool(null);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save school settings.");
+    } finally {
+      setSavingSettings(false);
+    }
+  }
+
+  async function handleOpenDiagnostics(code: string) {
+    setDiagSchoolCode(code);
+    setDiagData(null);
+    setDiagError("");
+    setDiagLoading(true);
+    try {
+      const res = await fetch(`${apiBase}/schools/${code}/diagnostics`, { cache: "no-store" });
+      if (!res.ok) throw new Error(await readErrorMessage(res));
+      const data = (await res.json()) as SchoolDiagnostics;
+      setDiagData(data);
+    } catch (err) {
+      setDiagError(err instanceof Error ? err.message : "Diagnostics failed.");
+    } finally {
+      setDiagLoading(false);
+    }
+  }
+
+  async function handleCreateMat(name: string, notes: string) {
+    setError("");
+    const res = await fetch(`${apiBase}/mats`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, notes: notes || undefined }),
+    });
+    if (!res.ok) {
+      setError(await readErrorMessage(res));
+      return;
+    }
+    await loadData();
+  }
+
+  async function handleDeleteMat(id: string, name: string) {
+    if (!window.confirm(`Delete MAT "${name}"? Member schools will become independent.`)) return;
+    setError("");
+    const res = await fetch(`${apiBase}/mats/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      setError(await readErrorMessage(res));
+      return;
+    }
+    await loadData();
+  }
+
+  async function handleMatBulkUpdate(
+    matId: string,
+    payload: { featureFlags?: Partial<Record<FeatureFlagKey, boolean>>; pilotExpiresAt?: number | null }
+  ) {
+    setError("");
+    const res = await fetch(`${apiBase}/mats/${matId}/bulk`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      setError(await readErrorMessage(res));
+      return;
+    }
+    await loadData();
   }
 
   async function handleToggleSuspend(school: SchoolRecord) {
@@ -726,11 +849,13 @@ export function AdminApp() {
   const activeCount =
     activeView === "schools"
       ? filteredSchools.length
-      : activeView === "demo"
-        ? demos.length
-        : activeView === "audit"
-          ? filteredAudit.length
-          : null;
+      : activeView === "mats"
+        ? mats.length
+        : activeView === "demo"
+          ? demos.length
+          : activeView === "audit"
+            ? filteredAudit.length
+            : null;
 
   const emptyPilotSchools = useMemo(() => {
     const seededCodes = new Set(demos.map((d) => d.code));
@@ -744,6 +869,7 @@ export function AdminApp() {
         buildViewHref={buildViewHref}
         onNavigate={(view) => navigateView(view)}
         schoolsCount={schools.length}
+        matsCount={mats.length}
         demosCount={demos.length}
         auditCount={auditLog.length}
         operatorEmail={operatorEmail}
@@ -993,11 +1119,24 @@ export function AdminApp() {
             />
           )}
 
+          {activeView === "mats" && (
+            <AdminMatsView
+              loading={loading}
+              mats={mats}
+              matRollups={overview?.mats ?? []}
+              schools={schools}
+              onCreateMat={handleCreateMat}
+              onDeleteMat={handleDeleteMat}
+              onBulkUpdate={handleMatBulkUpdate}
+            />
+          )}
+
           {activeView === "schools" && (
             <SchoolsView
               loading={loading}
               totalSchoolsCount={schools.length}
               schools={filteredSchools}
+              mats={mats}
               summaries={summaries}
               busyCode={busyCode}
               statusFilter={statusFilter}
@@ -1013,6 +1152,9 @@ export function AdminApp() {
                 setError("");
               }}
               onNewInvite={(code) => void handleNewInvite(code)}
+              onOpenSettings={(school) => setSettingsSchool(school)}
+              onOpenWelcome={(school) => setWelcomeSchool(school)}
+              onOpenDiagnostics={(code) => void handleOpenDiagnostics(code)}
               onToggleSuspend={(school) => void handleToggleSuspend(school)}
               onWipeSchool={(code) => void handleWipeSchool(code)}
             />
@@ -1021,12 +1163,19 @@ export function AdminApp() {
           {activeView === "new" && (
             <ProvisionSchoolView
               code={newCode}
+              displayName={newDisplayName}
+              matId={newMatId}
+              pilotExpiry={newPilotExpiry}
+              mats={mats}
               status={newStatus}
               maxPupils={newMaxPupils}
               authModes={newAuthModes}
               creating={creating}
               cancelHref={buildViewHref("schools")}
               onCodeChange={setNewCode}
+              onDisplayNameChange={setNewDisplayName}
+              onMatIdChange={setNewMatId}
+              onPilotExpiryChange={setNewPilotExpiry}
               onStatusChange={setNewStatus}
               onMaxPupilsChange={setNewMaxPupils}
               onToggleAuthMode={toggleAuthMode}
@@ -1043,6 +1192,35 @@ export function AdminApp() {
           )}
         </main>
       </div>
+
+      {settingsSchool && (
+        <SchoolSettingsDrawer
+          school={settingsSchool}
+          mats={mats}
+          saving={savingSettings}
+          onSave={handleSaveSchoolSettings}
+          onClose={() => setSettingsSchool(null)}
+        />
+      )}
+
+      {welcomeSchool && (
+        <WelcomePackModal
+          school={welcomeSchool}
+          setupUrl={setupBanner?.code === welcomeSchool.code ? setupBanner.setupUrl : undefined}
+          onClose={() => setWelcomeSchool(null)}
+        />
+      )}
+
+      {diagSchoolCode && (
+        <TenantDiagnosticsModal
+          schoolCode={diagSchoolCode}
+          loading={diagLoading}
+          error={diagError}
+          diagnostics={diagData}
+          onRefresh={() => void handleOpenDiagnostics(diagSchoolCode)}
+          onClose={() => setDiagSchoolCode(null)}
+        />
+      )}
     </div>
   );
 }

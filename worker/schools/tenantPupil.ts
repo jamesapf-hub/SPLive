@@ -1,5 +1,6 @@
 import { normalizePicturePin, normalizePupilHandle } from "../../src/school/handleGenerator";
 import { randomTokenHex, sha256Hex, verifySecret } from "./crypto";
+import { getPupilAssignedTasks } from "./tenantAssignments";
 import {
   getLondonParts,
   inferTenantAttemptContext,
@@ -20,6 +21,7 @@ import {
   getMeta,
   noStoreJson,
   parseCookie,
+  readFeatureFlags,
   readJsonBody,
   type SqlAdapter,
 } from "./tenantSchema";
@@ -482,12 +484,17 @@ export async function handlePupilRequest(
     }
 
     const logoMeta = getSchoolLogoMeta(sql);
+    const flagsHeader = request.headers.get("X-School-Feature-Flags");
+    const featureFlags = readFeatureFlags(sql, flagsHeader);
+    const assignedTasks = getPupilAssignedTasks(sql, auth.pupil.id, auth.pupil.classId, flagsHeader);
     return noStoreJson({
       pupil: auth.pupil,
       schoolCode: getMeta(sql, "code") ?? request.headers.get("X-School-Code") ?? "",
       schoolName: settings.schoolName,
       ...logoMeta,
       inactivityLogoutMins: auth.inactivityLogoutMins,
+      featureFlags,
+      assignedTasks,
       wallet,
       prefs: {
         calmMode: Number(prefRow?.calm_mode ?? 0) === 1,

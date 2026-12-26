@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PageHeader } from "../../../shared/PageHeader";
+import { useSchoolFeatureFlags } from "../../../shared/schoolFlags";
 import { StartActionBar } from "../../../shared/StartActionBar";
 import { copyShareUrl } from "../../../shared/shareLink";
 import { TONAL_BTN_SHADOW, YEAR_THEME } from "../../../shared/yearMeta";
@@ -56,9 +57,16 @@ export function GpsStartScreen({
   onInstall,
 }: GpsStartScreenProps) {
   const [copied, setCopied] = useState(false);
-  const isTest = mode === "test";
+  const featureFlags = useSchoolFeatureFlags();
+  const isTest = featureFlags.satsMocks && mode === "test";
   const isTimed5 = mode === "timed5";
   const y6 = YEAR_THEME[6];
+
+  useEffect(() => {
+    if (!featureFlags.satsMocks && mode === "test") {
+      onModeChange("practice");
+    }
+  }, [featureFlags.satsMocks, mode, onModeChange]);
 
   const handleShare = async () => {
     const ok = await copyShareUrl(
@@ -103,7 +111,11 @@ export function GpsStartScreen({
         </div>
 
         <div className="blast-controls-col blast-controls-col--wide">
-          <div className="mode-toggle mode-toggle--three" role="tablist" aria-label="Choose mode">
+          <div
+            className={`mode-toggle${featureFlags.satsMocks ? " mode-toggle--three" : ""}`}
+            role="tablist"
+            aria-label="Choose mode"
+          >
             <button
               type="button"
               role="tab"
@@ -124,16 +136,18 @@ export function GpsStartScreen({
             >
               5-Min Test
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={isTest}
-              className={`mode-btn${isTest ? " mode-btn--active" : ""}`}
-              style={isTest ? { background: y6.accent, color: "#FFFFFF" } : undefined}
-              onClick={() => onModeChange("test")}
-            >
-              Mock Test
-            </button>
+            {featureFlags.satsMocks && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isTest}
+                className={`mode-btn${isTest ? " mode-btn--active" : ""}`}
+                style={isTest ? { background: y6.accent, color: "#FFFFFF" } : undefined}
+                onClick={() => onModeChange("test")}
+              >
+                Mock Test
+              </button>
+            )}
           </div>
 
           <div className="tab-panel-slot tab-panel-slot--lg">

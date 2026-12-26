@@ -12,6 +12,14 @@ import { checkY6Answer } from "../maths/year6/marking";
 import { A11yBar } from "../shared/A11yBar";
 import { PageHeader } from "../shared/PageHeader";
 import { QuizResultsView } from "../shared/QuizResultsView";
+import { useSchoolFeatureFlags } from "../shared/schoolFlags";
+import { Scratchpad } from "../shared/Scratchpad";
+import { WorkedExampleModal } from "../maths/components/WorkedExampleModal";
+import {
+  buildWorkedExample,
+  type WorkedExampleSpec,
+} from "../maths/components/workedExampleEngine";
+import { parseCustomPracticeFromSearch } from "../shared/customPractice";
 import {
   SpellingAnswerBox,
   SpellingKeyboard,
@@ -80,6 +88,7 @@ function loadInitialMode(): BlastMode {
   const m = new URLSearchParams(window.location.search).get("mode");
   if (m === "test" || m === "practice" || m === "daily") return m;
   if (m === "smart") return "practice";
+  if (parseCustomPracticeFromSearch(window.location.search).isCustom) return "practice";
   return "daily";
 }
 
@@ -137,6 +146,9 @@ export function DailyBlastApp({
   const [finishedAt, setFinishedAt] = useState("");
   const [copied, setCopied] = useState(false);
   const [scoreCopied, setScoreCopied] = useState(false);
+  const [showPad, setShowPad] = useState(false);
+  const featureFlags = useSchoolFeatureFlags();
+  const [workedSpec, setWorkedSpec] = useState<WorkedExampleSpec | null>(null);
 
   // Per-question draft states
   const [numVal, setNumVal] = useState("");
@@ -877,6 +889,7 @@ export function DailyBlastApp({
                     }}
                     maxLength={Math.max(20, cur.entry.word.length + 6)}
                     extraKeys={extractExtraSpellingKeys(cur.entry.word)}
+                    defaultLayout={year <= 1 ? "abc" : "qwerty"}
                     examLook={isExamActive}
                     canSubmit={spellVal.trim().length > 0 || isSilent}
                   />
@@ -897,6 +910,16 @@ export function DailyBlastApp({
               <button type="button" className="btn-ghost" onClick={() => setPhase("start")}>← Back</button>
               <span className="q-label">Q{index + 1}/{items.length}</span>
               <div className="top-right">
+                {year >= 3 && (
+                  <button
+                    type="button"
+                    className={`sub-chip${showPad ? " sub-chip--active" : ""}`}
+                    aria-pressed={showPad}
+                    onClick={() => setShowPad((v) => !v)}
+                  >
+                    ✎ Working
+                  </button>
+                )}
                 {a11y.readAloud && (
                   <button
                     type="button"
@@ -930,6 +953,9 @@ export function DailyBlastApp({
                     </div>
                   )}
                 </div>
+                {year >= 3 && showPad && featureFlags.scratchpad && (
+                  <Scratchpad resetKey={`blast-${index}`} examLook={isExamActive} />
+                )}
               </div>
 
               <div className="y6-q-right">
@@ -1029,6 +1055,19 @@ export function DailyBlastApp({
                             {checked.correct ? "Correct!" : `Answer: ${expected}`}
                           </span>
                         </div>
+                        {!isSilent && featureFlags.workedExamples && (() => {
+                          const spec = buildWorkedExample(promptText, expected, checked.mistakeHint);
+                          if (!spec) return null;
+                          return (
+                            <button
+                              type="button"
+                              className="sub-chip worked-trigger-btn"
+                              onClick={() => setWorkedSpec(spec)}
+                            >
+                              Show me how
+                            </button>
+                          );
+                        })()}
                       </div>
                     )}
                     {checked ? (
@@ -1110,6 +1149,9 @@ export function DailyBlastApp({
           />
         );
       })()}
+      {workedSpec && (
+        <WorkedExampleModal spec={workedSpec} onClose={() => setWorkedSpec(null)} />
+      )}
     </main>
   );
 }

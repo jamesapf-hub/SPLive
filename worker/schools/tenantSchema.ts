@@ -1,4 +1,10 @@
 import {
+  DEFAULT_FEATURE_FLAGS,
+  normalizeFeatureFlags,
+  parseFeatureFlagsJson,
+  type FeatureFlags,
+} from "../../src/school/featureFlags";
+import {
   ALL_STAFF_AUTH_MODES,
   normalizeAuthModes,
   type StaffAuthMode,
@@ -263,6 +269,29 @@ const SCHEMA_STATEMENTS: readonly string[] = [
     updated_at INTEGER NOT NULL,
     PRIMARY KEY (pupil_id, item_key)
   )`,
+  `CREATE TABLE IF NOT EXISTS class_assignments (
+    id TEXT PRIMARY KEY,
+    class_id TEXT NOT NULL,
+    title TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    skill_id TEXT NOT NULL,
+    target_rounds INTEGER NOT NULL DEFAULT 1,
+    week_start_iso TEXT NOT NULL,
+    due_iso TEXT,
+    archived INTEGER NOT NULL DEFAULT 0,
+    created_by TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS spelling_error_patterns (
+    id TEXT PRIMARY KEY,
+    pupil_id TEXT NOT NULL,
+    class_id TEXT NOT NULL,
+    year_group INTEGER NOT NULL,
+    pattern_key TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 1,
+    backspaces INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  )`,
 ];
 
 export function ensureSchema(sql: SqlAdapter): void {
@@ -308,6 +337,19 @@ export function readAuthModes(sql: SqlAdapter, headerOverride?: string | null): 
   } catch {
     return [...ALL_STAFF_AUTH_MODES];
   }
+}
+
+export function readFeatureFlags(sql: SqlAdapter, headerOverride?: string | null): FeatureFlags {
+  if (headerOverride) {
+    try {
+      return normalizeFeatureFlags(JSON.parse(headerOverride));
+    } catch {
+      // Fall back to stored metadata.
+    }
+  }
+  const raw = getMeta(sql, "feature_flags_json");
+  if (!raw) return { ...DEFAULT_FEATURE_FLAGS };
+  return parseFeatureFlagsJson(raw);
 }
 
 export async function mintStaffInvite(

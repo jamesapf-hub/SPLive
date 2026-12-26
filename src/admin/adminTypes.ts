@@ -1,8 +1,51 @@
+import type { FeatureFlags } from "../school/featureFlags";
 import type { SchoolStatus, StaffAuthMode } from "../school/tenantHost";
+import type { PilotHealthResult } from "./pilotHealth";
 
-export type AdminView = "overview" | "schools" | "demo" | "new" | "audit";
+export type AdminView = "overview" | "schools" | "mats" | "demo" | "new" | "audit";
 export type StatusFilter = "all" | "pilot" | "active" | "suspended";
 export type ThemePreference = "light" | "dark" | "system";
+
+export interface MatRecord {
+  id: string;
+  name: string;
+  notes: string | null;
+  schoolCount: number;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface MatRollup extends MatRecord {
+  activePupilCount: number;
+  activePupils7d: number;
+  rounds7d: number;
+  atRiskCount: number;
+  attentionCount: number;
+}
+
+export interface SchoolDiagnostics {
+  code: string;
+  checkedAt: number;
+  latencyMs: number;
+  schemaOk: boolean;
+  missingTables: string[];
+  tableCounts: Record<string, number>;
+  activeLockouts: number;
+  dpaAccepted: boolean;
+  dpaVersion: string | null;
+  ssoConfigured: {
+    entraTenantId: boolean;
+    googleHostedDomain: boolean;
+    allowedDomainCount: number;
+  };
+  authModes: StaffAuthMode[];
+  featureFlags: FeatureFlags;
+  recentAuditActions: Array<{
+    action: string;
+    actorType: string;
+    createdAt: number;
+  }>;
+}
 
 export interface PublicMetricsDailyPoint {
   day: string;
@@ -43,6 +86,11 @@ export interface AdminOverviewSchoolRow {
   totalQuestions: number;
   hasRosterVault: boolean;
   reachable: boolean;
+  matId?: string | null;
+  displayName?: string | null;
+  pilotExpiresAt?: number | null;
+  featureFlags?: FeatureFlags;
+  health?: PilotHealthResult;
 }
 
 export interface AdminOverviewData {
@@ -62,7 +110,10 @@ export interface AdminOverviewData {
     schoolRounds7d: number;
     schoolQuestionsTotal: number;
     vaultsConfigured: number;
+    atRiskSchools?: number;
+    attentionSchools?: number;
   };
+  mats?: MatRollup[];
   schools: AdminOverviewSchoolRow[];
   updatedAt: number;
 }
@@ -79,6 +130,10 @@ export interface SchoolRecord {
   updatedAt: number;
   deleteAfter: number | null;
   portalUrl: string;
+  matId: string | null;
+  displayName: string | null;
+  pilotExpiresAt: number | null;
+  featureFlags: FeatureFlags;
 }
 
 export interface AuditEntry {
