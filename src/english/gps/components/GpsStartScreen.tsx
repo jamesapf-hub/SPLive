@@ -205,7 +205,7 @@ export function GpsStartScreen({
         </div>
       </div>
 
-      <p className="hub-footer-note">
+      <p className="hub-footer-note" style={{ marginBottom: 6, paddingBottom: 4 }}>
         Original SATs-style practice papers matching KS2 domains, marks &amp; timers — safe alongside school past-paper assessments.
       </p>
     </section>

@@ -87,8 +87,6 @@
   width: 100%;
   max-width: 520px;
   flex-shrink: 0;
-  max-height: min(36dvh, 280px);
-  overflow-y: auto;
   padding-right: 2px;
 }
 
@@ -100,6 +98,14 @@
   border-radius: 14px;
   border: 2px solid var(--border);
   background: #ffffff;
+}
+
+.tv-player-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
 }
 
 .tv-player-badge {
@@ -327,6 +333,12 @@
 }
 
 @media (min-width: 820px) {
+  .card--start.tv-group-card,
+  .card--wide.tv-group-card {
+    width: var(--stage-w);
+    max-width: none;
+  }
+
   .app-shell > .tv-local-controls {
     width: var(--stage-w);
     max-width: none;
@@ -341,6 +353,14 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
+}
+
+.tv-local-action-row > .btn-primary,
+.tv-local-action-row > .btn-secondary {
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 132px;
+  max-width: 280px;
 }
 
 .tv-class-settings-row {
@@ -365,9 +385,50 @@
   .tv-player-row {
     flex-direction: column;
     align-items: stretch;
+    gap: 6px;
+  }
+
+  .tv-player-head {
+    width: 100%;
   }
 
   .tv-player-years {
     justify-content: flex-start;
+  }
+}
+
+@media (max-height: 539px) {
+  .app-shell > .tv-local-controls {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    max-height: none;
+    overflow-y: auto;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .app-shell > .tv-local-controls > .tv-group-card--compact:first-child {
+    flex: 0 0 auto;
+    height: auto;
+    overflow: visible;
+  }
+
+  .tv-setup-body {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
+
+  .tv-setup-body::before,
+  .tv-setup-body::after {
+    display: none;
+  }
+
+  .tv-class-settings-row {
+    max-width: 360px;
+  }
+
+  .tv-class-settings-row > .blast-action-btn {
+    min-width: 96px;
   }
 }

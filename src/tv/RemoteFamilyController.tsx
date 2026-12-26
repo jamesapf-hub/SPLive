@@ -245,10 +245,22 @@ export function RemoteFamilyController({
           <div className="tv-family-list" role="list" aria-label="Players">
             {players.map((p) => (
               <div key={p.id} className="tv-player-row" role="listitem">
-                <span className="tv-player-badge">
-                  <span aria-hidden="true">{p.emoji}</span>
-                  <span>{p.name}</span>
-                </span>
+                <div className="tv-player-head">
+                  <span className="tv-player-badge">
+                    <span aria-hidden="true">{p.emoji}</span>
+                    <span>{p.name}</span>
+                  </span>
+                  {players.length > MIN_FAMILY_PLAYERS && (
+                    <button
+                      type="button"
+                      className="tv-remove-btn"
+                      aria-label={`Remove ${p.name}`}
+                      onClick={() => removePlayer(p.id)}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
                 <div className="tv-player-years" role="radiogroup" aria-label={`${p.name} year group`}>
                   {BLAST_YEARS.map((y) => {
                     const active = p.year === y;
@@ -267,16 +279,6 @@ export function RemoteFamilyController({
                     );
                   })}
                 </div>
-                {players.length > MIN_FAMILY_PLAYERS && (
-                  <button
-                    type="button"
-                    className="tv-remove-btn"
-                    aria-label={`Remove ${p.name}`}
-                    onClick={() => removePlayer(p.id)}
-                  >
-                    ×
-                  </button>
-                )}
               </div>
             ))}
           </div>
@@ -343,7 +345,7 @@ export function RemoteFamilyController({
 
   if (phase === "handoff" && currentScreen) {
     return (
-      <div className="tv-local-controls" style={{ width: "100%" }}>
+      <div className="tv-local-controls">
         {localMode && <TvGroupScreens screen={currentScreen} compact />}
         {!localMode && (
           <section className="card card--rainbow card--start start-screen" style={{ width: "100%" }}>
@@ -375,7 +377,7 @@ export function RemoteFamilyController({
     const isLast = turnIdx + 1 >= queue.length;
 
     return (
-      <div className="tv-local-controls" style={{ width: "100%" }}>
+      <div className="tv-local-controls">
         {localMode && <TvGroupScreens screen={currentScreen} compact />}
 
         <section className="card card--rainbow tv-group-card tv-group-card--compact" style={{ width: "100%" }}>
@@ -518,7 +520,12 @@ export function RemoteFamilyController({
                     autoCapitalize="none"
                     spellCheck={false}
                   />
-                  <button type="submit" className="btn-primary" disabled={!input.trim()}>
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    style={{ maxWidth: "none" }}
+                    disabled={!input.trim()}
+                  >
                     Check Answer
                   </button>
                 </form>
@@ -545,7 +552,7 @@ export function RemoteFamilyController({
 
   // Results phase
   return (
-    <div className="tv-local-controls" style={{ width: "100%" }}>
+    <div className="tv-local-controls">
       {localMode && currentScreen && <TvGroupScreens screen={currentScreen} compact />}
       {!localMode && (
         <section className="card card--rainbow card--start start-screen" style={{ width: "100%" }}>

@@ -72,7 +72,7 @@ function ScoreRing({ score, total, pct }: { score: number; total: number; pct: n
       />
       <text
         x={42}
-        y={39}
+        y={36}
         textAnchor="middle"
         dominantBaseline="central"
         fontSize={22}
@@ -83,7 +83,7 @@ function ScoreRing({ score, total, pct }: { score: number; total: number; pct: n
       </text>
       <text
         x={42}
-        y={57}
+        y={58}
         textAnchor="middle"
         dominantBaseline="central"
         fontSize={11}

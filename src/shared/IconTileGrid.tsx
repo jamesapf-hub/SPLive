@@ -31,11 +31,22 @@ function FitTitle({ title, color }: { title: string; color: string }) {
       void document.fonts.ready.then(fit);
     }
 
-    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+    let rafId = 0;
+    const scheduleFit = () => {
+      if (cancelled) return;
+      if (rafId) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        fit();
+      });
+    };
+
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(scheduleFit) : null;
     ro?.observe(el);
 
     return () => {
       cancelled = true;
+      if (rafId) window.cancelAnimationFrame(rafId);
       ro?.disconnect();
     };
   }, [title]);

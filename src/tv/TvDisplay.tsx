@@ -15,6 +15,7 @@ import {
   speakWord,
   stopSpeaking,
 } from "../words/lib/speech";
+import { A11yBar } from "../shared/A11yBar";
 import { PageHeader } from "../shared/PageHeader";
 import { resolveVoiceAudioUrl } from "../shared/voice";
 import {
@@ -244,14 +245,17 @@ export function TvDisplay({ initialCode = "", onBack }: TvDisplayProps) {
               ← Home
             </button>
             <span className="badge">TV Display • Sound On</span>
-            <button
-              type="button"
-              className="btn-ghost"
-              disabled={allocating}
-              onClick={() => void allocateCode()}
-            >
-              New Code
-            </button>
+            <div className="top-right">
+              <button
+                type="button"
+                className="btn-ghost"
+                disabled={allocating}
+                onClick={() => void allocateCode()}
+              >
+                New Code
+              </button>
+              <A11yBar allowReadAloud={false} />
+            </div>
           </div>
 
           {allocError ? (

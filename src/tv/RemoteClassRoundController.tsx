@@ -443,7 +443,7 @@ export function RemoteClassRoundController({
     const hasAudio = Boolean(cur.audioUrl || cur.audioWordId);
 
     return (
-      <div className="tv-local-controls" style={{ width: "100%" }}>
+      <div className="tv-local-controls">
         {localMode && <TvGroupScreens screen={currentScreen} compact />}
 
         <section className="card card--rainbow tv-group-card tv-group-card--compact" style={{ width: "100%" }}>
@@ -545,7 +545,7 @@ export function RemoteClassRoundController({
   }
 
   return (
-    <div className="tv-local-controls" style={{ width: "100%" }}>
+    <div className="tv-local-controls">
       {localMode && currentScreen && <TvGroupScreens screen={currentScreen} compact />}
       {!localMode && (
         <section className="card card--rainbow card--start start-screen" style={{ width: "100%" }}>

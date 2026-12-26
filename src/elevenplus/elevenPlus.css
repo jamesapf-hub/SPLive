@@ -100,3 +100,20 @@
   margin: 0 auto 14px;
   max-width: 540px;
 }
+
+@media (max-width: 819px) {
+  .nvr-seq-row,
+  .nvr-matrix,
+  .nvr-reflect-wrap {
+    margin: 4px auto 6px;
+  }
+
+  .nvr-choice-grid {
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .nvr-choice-btn {
+    padding: 6px;
+  }
+}

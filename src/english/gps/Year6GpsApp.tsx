@@ -115,18 +115,19 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
     }
   }, [phase, isTimedTest, finalAttempts, practiceAttempts]);
   const [remainingSec, setRemainingSec] = useState(45 * 60);
+  const [spellingFinished, setSpellingFinished] = useState(false);
 
   useEffect(() => {
     saveGpsTracker(tracker);
   }, [tracker]);
 
   useEffect(() => {
-    const isExam = isTimedTest && (phase === "active" || phase === "spelling");
+    const isExam = isTimedTest && (phase === "active" || (phase === "spelling" && !spellingFinished));
     document.body.classList.toggle("exam-body", isExam);
     return () => {
       document.body.classList.remove("exam-body");
     };
-  }, [isTimedTest, phase]);
+  }, [isTimedTest, phase, spellingFinished]);
 
   const finishOfficialTest = useCallback(() => {
     const nextAttempts: GpsAttempt[] = questions.map((q, i) => {
@@ -208,6 +209,7 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
         selectedPaper === "paper2_setB" ||
         selectedPaper === "paper2_fresh"
       ) {
+        setSpellingFinished(false);
         setPhase("spelling");
         return;
       }
@@ -385,6 +387,7 @@ export function Year6GpsApp({ embedded = false, onExit }: Year6GpsAppProps = {})
               : "paper2_setA"
           }
           onBack={() => setPhase("start")}
+          onFinishedChange={setSpellingFinished}
         />
       )}
 

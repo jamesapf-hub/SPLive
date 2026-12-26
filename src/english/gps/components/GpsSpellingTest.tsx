@@ -7,6 +7,7 @@ import { getPaper2SpellingItems, type Paper2Kind } from "../paper2Papers";
 interface GpsSpellingTestProps {
   paperKind?: Paper2Kind;
   onBack: () => void;
+  onFinishedChange?: (finished: boolean) => void;
 }
 
 const PAPER2_LABELS: Record<Paper2Kind, string> = {
@@ -15,7 +16,11 @@ const PAPER2_LABELS: Record<Paper2Kind, string> = {
   paper2_fresh: "Fresh Paper 2: Spelling",
 };
 
-export function GpsSpellingTest({ paperKind = "paper2_setA", onBack }: GpsSpellingTestProps) {
+export function GpsSpellingTest({
+  paperKind = "paper2_setA",
+  onBack,
+  onFinishedChange,
+}: GpsSpellingTestProps) {
   const [items] = useState(() => getPaper2SpellingItems(paperKind));
   const titleLabel = PAPER2_LABELS[paperKind];
   const [index, setIndex] = useState(0);
@@ -85,6 +90,10 @@ export function GpsSpellingTest({ paperKind = "paper2_setA", onBack }: GpsSpelli
     }
     return () => stopAudio();
   }, [finished, index, playDictation, stopAudio]);
+
+  useEffect(() => {
+    onFinishedChange?.(finished);
+  }, [finished, onFinishedChange]);
 
   if (finished) {
     const scored = items.map((it, i) => {

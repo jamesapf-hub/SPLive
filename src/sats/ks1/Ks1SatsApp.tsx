@@ -198,6 +198,40 @@ export function Ks1SatsApp({ onExit }: Ks1SatsAppProps) {
     else finish(rows);
   };
 
+  useEffect(() => {
+    if (phase !== "active" || !qMaths || qMaths.inputType !== "number") return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = document.activeElement;
+      if (
+        target instanceof HTMLElement &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      if (checked === null) {
+        if (e.key >= "0" && e.key <= "9") {
+          e.preventDefault();
+          setInput((v) => (v.length < 4 ? v + e.key : v));
+        } else if (e.key === "Backspace") {
+          e.preventDefault();
+          setInput((v) => v.slice(0, -1));
+        } else if (e.key === "Enter" && input.trim()) {
+          e.preventDefault();
+          handleSubmitMaths(input);
+        }
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        handleNext();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  });
+
   return (
     <main className="app-shell">
       {phase === "start" && (

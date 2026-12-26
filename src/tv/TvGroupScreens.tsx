@@ -4,6 +4,7 @@ import { QuickMathsVisual, hasQuickMathsVisual } from "../maths/quick/VisualMath
 import { DiagramSvg } from "../maths/year6/components/DiagramSvg";
 import { MathDisplay } from "../maths/year6/components/MathDisplay";
 import type { Y6DiagramSpec } from "../maths/year6/types";
+import { A11yBar } from "../shared/A11yBar";
 import { CelebrationEffect } from "../shared/WellDone";
 import type { TvGroupQuestionPayload, TvScreenState } from "./protocol";
 
@@ -95,11 +96,14 @@ export function TvGroupScreens({ screen, compact = false }: TvGroupScreensProps)
           <span className="q-label">
             Round {screen.roundNumber}/{screen.totalRounds}
           </span>
-          <span className="pill pill--soft">
-            {screen.mode === "coop"
-              ? `Team: ${screen.teamScore}/${screen.teamTotal}`
-              : `Turn ${screen.turnNumber}/${screen.totalTurns}`}
-          </span>
+          <div className="top-right">
+            <span className="pill pill--soft">
+              {screen.mode === "coop"
+                ? `Team: ${screen.teamScore}/${screen.teamTotal}`
+                : `Turn ${screen.turnNumber}/${screen.totalTurns}`}
+            </span>
+            {compact && <A11yBar allowReadAloud={false} />}
+          </div>
         </div>
 
         <div className="tv-handoff-stage">
@@ -153,11 +157,14 @@ export function TvGroupScreens({ screen, compact = false }: TvGroupScreensProps)
           <span className="q-label">
             Turn {screen.turnNumber}/{screen.totalTurns}
           </span>
-          <span className="pill pill--soft">
-            {screen.mode === "coop"
-              ? `Team: ${screen.teamScore}/${screen.teamTotal}`
-              : `${screen.activePlayer.score} pts`}
-          </span>
+          <div className="top-right">
+            <span className="pill pill--soft">
+              {screen.mode === "coop"
+                ? `Team: ${screen.teamScore}/${screen.teamTotal}`
+                : `${screen.activePlayer.score} ${screen.activePlayer.score === 1 ? "pt" : "pts"}`}
+            </span>
+            {compact && <A11yBar allowReadAloud={false} />}
+          </div>
         </div>
 
         <GroupQuestionVisuals question={screen.question} />
@@ -271,9 +278,12 @@ export function TvGroupScreens({ screen, compact = false }: TvGroupScreensProps)
           <span className="q-label">
             Q{screen.questionNumber}/{screen.totalQuestions}
           </span>
-          <span className={`pill${screen.timerSec > 0 && screen.remainingSec <= 5 ? " timer-pill--red" : " pill--soft"}`}>
-            {screen.timerSec > 0 ? `${screen.remainingSec}s` : "Class Round"}
-          </span>
+          <div className="top-right">
+            <span className={`pill${screen.timerSec > 0 && screen.remainingSec <= 5 ? " timer-pill--red" : " pill--soft"}`}>
+              {screen.timerSec > 0 ? `${screen.remainingSec}s` : "Class Round"}
+            </span>
+            {compact && <A11yBar allowReadAloud={false} />}
+          </div>
         </div>
 
         {screen.timerSec > 0 && (
